@@ -15,18 +15,19 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
+ * Version details for the enrolment upon approval plugin.
+ *
  * @package    enrol_apply
+ * @copyright  2026 Anderson Blaine
  * @copyright  emeneo.com (http://emeneo.com/)
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @author     Flotter Totte <flottertotte@emeneo.com>
- * @author     Johannes Burk <johannes.burk@sudile.com>
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-
-$plugin->version  = 2023101100;
-$plugin->requires = 2011080100;
-$plugin->maturity = MATURITY_STABLE;
-$plugin->release = 'Enrolment upon approval plugin Version 4.1-a';
 $plugin->component = 'enrol_apply';
+$plugin->version = 2026081000;
+$plugin->requires = 2025100600;
+$plugin->supported = [501, 502];
+$plugin->maturity = MATURITY_STABLE;
+$plugin->release = 'v2.0';
