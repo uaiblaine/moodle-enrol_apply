@@ -1016,10 +1016,10 @@ community translators of the earlier releases. This fork continues from
 
 ## Translations
 
-The package ships English only, as the Moodle plugins directory requires. Translations reach
-sites through [AMOS](https://lang.moodle.org/), Moodle's translation platform. The repository
-keeps a Brazilian Portuguese pack in `lang/pt_br` for development; it is left out of the release
-package and is contributed to AMOS instead.
+The repository keeps a Brazilian Portuguese pack in `lang/pt_br`, which ships in its downloads
+and release zips. The package in the Moodle plugins directory carries English only, as the
+directory requires; sites that install from there get translations through
+[AMOS](https://lang.moodle.org/), Moodle's translation platform, where the pack is contributed.
 
 ## License
 
