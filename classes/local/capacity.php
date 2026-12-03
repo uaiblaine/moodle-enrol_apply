@@ -173,7 +173,7 @@ class capacity {
      * ones is empty.
      *
      * The remedy is to make the number visible, not to change applicants(). Other plugins
-     * (local_dimensions, local_unlistedcourses, theme_boost_union_fundaseg) reach the cap through
+     * (local_dimensions, local_unlistedcourses, a site theme) reach the cap through
      * enrol_apply_plugin::is_full() behind is_callable(), so excluding deferred rows there would
      * silently change the answer for all of them at once. This number is reported beside the
      * other two, and cancelling the rows it counts frees the room.
