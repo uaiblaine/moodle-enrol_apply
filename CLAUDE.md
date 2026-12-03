@@ -533,7 +533,7 @@ backup/                      group mappings, comments and the durable trail, see
   correctly does without.
 
   **`enrol_apply_plugin::is_full()` keeps its name and fronts the APPLICANT question.** Renaming
-  it breaks `local_dimensions`, `local_unlistedcourses` and `theme_institution`
+  it breaks `local_dimensions`, `local_unlistedcourses` and a site theme
   silently, since `is_callable()` would simply start returning false and each would fall back to
   its own unfiltered count.
 
@@ -574,7 +574,7 @@ backup/                      group mappings, comments and the durable trail, see
   "uncapped". Gate `Z`.
 
   **Three plugins outside this repo consumed the old inline count** — `local_dimensions`,
-  `local_unlistedcourses` and `theme_institution` — and all three now delegate here
+  `local_unlistedcourses` and a site theme — and all three now delegate here
   through `is_callable([$plugin, 'is_full'])`, keeping the unfiltered count as the fallback
   because that is what an older `enrol_apply` build genuinely means. Their own tests seat
   occupants with `timeend = 0`, so they stayed green through the divergence and nothing in any
