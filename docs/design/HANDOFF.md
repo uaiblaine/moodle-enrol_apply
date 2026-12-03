@@ -984,7 +984,7 @@ and that is now a standing hazard rather than a one-off.
 |---|---|
 | `moodle-local_dimensions` | [#20](https://github.com/uaiblaine/moodle-local_dimensions/pull/20) |
 | `moodle-local_unlistedcourses` | [#1](https://github.com/uaiblaine/moodle-local_unlistedcourses/pull/1) |
-| `moodle-theme_institution` | [#1](https://github.com/uaiblaine/moodle-theme_institution/pull/1) |
+| the institutional theme | #1 |
 
 All three had **re-implemented this plugin's places-cap arithmetic inline**. When the cap changed
 its answer they went on treating a course as full after its places were freed, while this plugin

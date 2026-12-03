@@ -316,7 +316,7 @@ A copy of what `manage_form()` already does: render the bar with `render_from_te
 `{{{stickyfooter}}}` **inside** `<form id="enrol_apply_review_form">`.
 
 Five constraints, all verified in the compiled sheets of boost on m501 and m502, boost_union and
-institution:
+an institutional child theme:
 
 - **Only the three buttons.** The bar is a fixed 80 px box whose `.sticky-footer-content` carries
   `overflow: hidden` — about 64 px usable, one row, clipped with no scrollbar. The message textarea
@@ -505,7 +505,7 @@ ratchet into a two-click bulk cancel.
 **Two remedies rejected, and one deferred to the owner.**
 
 - *Excluding deferred rows from `applicants()`* — rejected. It changes what `is_full()` **answers**
-  for `local_dimensions`, `local_unlistedcourses` and `theme_institution` at once, all of
+  for `local_dimensions`, `local_unlistedcourses` and a site theme at once, all of
   which reach it through `is_callable()`. Gate `AC` proves only that the method still delegates; it
   cannot see a change in the answer.
 - *A separate cap for deferred rows* — rejected as a setting nobody asked for.

@@ -628,7 +628,7 @@ class enrol_apply_plugin extends enrol_plugin {
      *
      * Delegates to \enrol_apply\local\capacity::applications_closed() and exists for callers
      * outside this plugin, such as local_dimensions, local_unlistedcourses and
-     * theme_institution. For them enrol_apply is an optional dependency, so they
+     * a site theme. For them enrol_apply is an optional dependency, so they
      * guard a method on the plugin object with is_callable() rather than naming a class in
      * this plugin's namespace. Renaming it silently sends them back to their own counts.
      *
