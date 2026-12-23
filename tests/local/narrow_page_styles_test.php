@@ -113,4 +113,35 @@ final class narrow_page_styles_test extends \basic_testcase {
         $dark = $this->declarations(':root[data-bs-theme="dark"] .enrol_apply-qview .enrol_apply-rview-pick');
         $this->assertSame('inherit', $dark['accent-color']);
     }
+
+    /**
+     * A control of the table reached going up stops below the heading row that stays over the rows.
+     *
+     * Changes that must make it fail: the frame scrolling it to its very top (gate FO1).
+     *
+     * @return void
+     */
+    public function test_the_tables_heading_does_not_cover_the_focus(): void {
+        $frame = $this->declarations('.enrol_apply-table .table-responsive');
+        $heading = $this->declarations('.enrol_apply-table table thead th');
+        $this->assertSame('sticky', $heading['position'], 'the premise: the heading stays');
+        $this->assertSame('8.5rem', $frame['scroll-padding-top'] ?? null);
+    }
+
+    /**
+     * The queue's dock, sticky over the rows, has the page scroll clear of it and brings back the control
+     * it appears over. The behaviour is Jest's (js/esm/tests/queue/Dock.test.tsx); this holds the source.
+     *
+     * Changes that must make it fail: no scroll padding (gate FO2), one left behind when the dock goes
+     * (gate FO3), or the focus left under it (gate FO4).
+     *
+     * @return void
+     */
+    public function test_the_dock_does_not_cover_the_focus(): void {
+        $dock = file_get_contents(__DIR__ . '/../../js/esm/src/queue/Dock.tsx');
+        $this->assertMatchesRegularExpression('~page\.scrollPaddingBottom = .+offsetHeight.+px.;\n~', $dock);
+        $this->assertMatchesRegularExpression('~\n        measure\(\);\n~', $dock);
+        $this->assertStringContainsString('page.scrollPaddingBottom = before;', $dock);
+        $this->assertStringContainsString("focused.scrollIntoView({block: 'nearest', inline: 'nearest'});", $dock);
+    }
 }

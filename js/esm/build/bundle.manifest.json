@@ -19,7 +19,7 @@
         "src/datareport/str.ts": "feff9e9e488b097405ea2b94afb1b9f4625dc5bf",
         "src/datareport/types.ts": "567de9ffd7f9e9cf532d81c7ea401ad14852c544",
         "src/queue/Bar.tsx": "48942fda9700f9827e52723083513f4eb17be581",
-        "src/queue/Dock.tsx": "6caa057e47d605013098de5896ea3de107266f6c",
+        "src/queue/Dock.tsx": "dc4a24d8363e8965921fb2cf0b246c3bda1aaf3d",
         "src/queue/Methods.tsx": "123ee7f1583d0908be1a3c14b9e9940bef52444f",
         "src/queue/Parts.tsx": "87cd9c7a2bc50806e97802d65670f1cbf3649943",
         "src/queue/QueueView.tsx": "e5151bdea46dc08d65ab589f6858a72a7c3bd601",

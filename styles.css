@@ -1476,6 +1476,8 @@ body.path-enrol-apply:not(.jsenabled) .enrol_apply-accordion .collapse {
     color: var(--enrol-apply-ink);
     max-height: 70vh;
     overflow: auto;
+    /* A control reached going up stops under the heading row, which stays: room for its three lines. */
+    scroll-padding-top: 8.5rem;
 }
 
 .enrol_apply-table .table-responsive > table {

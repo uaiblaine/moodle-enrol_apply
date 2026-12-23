@@ -46,6 +46,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   folds with the click, or 400 ms after a release no click follows.
 - On a phone, "Previous" and "Next" of the application's page share a line, one at each edge, under the
   link back to the queue; "Next" used to fall to a third place of its own, indented.
+- The keyboard focus is never hidden in the queue. The bar of decisions that appears with the first
+  selection covered controls reached with Tab, some of them wholly; the page now scrolls clear of it, at its
+  own height, and brings back the control it appears over. In the table view the heading row did the same
+  going up.
 - On a dark page the queue's ticked boxes take the theme's control colour, which reads there, no longer
   the brand's.
 - **"Clear all" in the applications report clears the search even when the filters cannot be stored.** The
