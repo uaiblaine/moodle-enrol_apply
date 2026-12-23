@@ -71,6 +71,41 @@ final class queue {
     }
 
     /**
+     * The same predicate as a condition on an id: whether that user enrolment still awaits a decision.
+     *
+     * For a query over the durable records, whose application may have left the queue with nobody
+     * deciding it: unenrolled (no row), past its end date, or never matched to one (id 0). The two
+     * values are integers this class sets, written into the SQL, because the callers put it where a
+     * parameter has no place (a report's base field) or in the same statement more than once.
+     *
+     * @param string $ueid SQL naming the user enrolment id, such as "s.userenrolmentid".
+     * @return string The condition, with no parameters.
+     */
+    public static function awaiting_decision_exists(string $ueid): string {
+        return "EXISTS (SELECT 1 FROM {user_enrolments} ue WHERE ue.id = {$ueid} AND "
+            . self::awaiting_decision_condition('ue') . ')';
+    }
+
+    /**
+     * The same predicate over a {user_enrolments} table a query already joins, under its own alias.
+     *
+     * Not true, and not false either, of a row the join left empty. Its values are written into the SQL
+     * for the reason {@see awaiting_decision_exists()} gives.
+     *
+     * @param string $alias The alias of the joined table.
+     * @return string The condition, with no parameters.
+     */
+    public static function awaiting_decision_condition(string $alias): string {
+        [$wheres, $params] = self::awaiting_decision_where();
+        $replace = ['ue.' => "{$alias}."];
+        foreach ($params as $name => $value) {
+            $replace[":{$name}"] = (string) (int) $value;
+        }
+
+        return strtr(implode(' AND ', $wheres), $replace);
+    }
+
+    /**
      * The same predicate, applied to a user enrolment row that is already loaded.
      *
      * The twin of {@see awaiting_decision_where()}; keep the two in step. Two callers are on

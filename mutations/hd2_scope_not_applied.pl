@@ -1,2 +1,2 @@
 # HD2: the scope narrows the table.
-s#\$conditions\[\] = \[\$scope === .awaiting. \? \$open : "NOT \(\{\$open\}\)", \[\]\];#// Scope dropped.#;
+s#if \(\$scope === .awaiting.\) \{\n.*?\n        \}\n#// Scope dropped.\n#s;

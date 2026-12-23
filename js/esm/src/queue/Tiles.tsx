@@ -33,6 +33,7 @@
  */
 
 import type {ReactElement} from 'react';
+import {ReadError} from '../datareport/Rows';
 import {duration, fill, fillObject, num} from '../datareport/str';
 import type {Kind, SummaryAnswer} from './types';
 
@@ -157,38 +158,12 @@ const WideTiles = ({labels, summary}: {labels: Record<string, string>, summary: 
 );
 
 /**
- * The tiles, their skeleton while the summary loads, or a retry when it failed.
+ * The tiles of one method's queue: its places, its applications against the limit, what waits and whether it is open.
  *
- * @param {object} props See TilesProps.
+ * @param {object} props The strings and the figures.
  * @returns {object} The band of tiles.
  */
-export const Tiles = ({labels, kind, summary, error, onRetry}: TilesProps): ReactElement => {
-    if (summary === null && error) {
-        return (
-            <p className="enrol_apply-rview-error">
-                {labels.loaderror}{' '}
-                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onRetry}>{labels.retry}</button>
-            </p>
-        );
-    }
-    if (summary === null) {
-        return (
-            <div className="enrol_apply-rview-band" aria-busy="true">
-                {Array.from({length: SKELETON_TILES[kind]}, (_, i) => (
-                    <div key={i} className="enrol_apply-rview-tile enrol_apply-rview-sk">
-                        <span className="enrol_apply-rview-skb enrol_apply-rview-skb--w60" />
-                        <span className="enrol_apply-rview-skb enrol_apply-rview-skb--big" />
-                    </div>
-                ))}
-                <span className="visually-hidden" role="status">{labels.loadsummary}</span>
-            </div>
-        );
-    }
-
-    if (kind !== 'method') {
-        return <WideTiles labels={labels} summary={summary} />;
-    }
-
+const MethodTiles = ({labels, summary}: {labels: Record<string, string>, summary: SummaryAnswer}): ReactElement => {
     const methodnote = summary.narrowed ? labels.methodnote : '';
 
     return (
@@ -222,5 +197,41 @@ export const Tiles = ({labels, kind, summary, error, onRetry}: TilesProps): Reac
                 warn={false}
             />
         </div>
+    );
+};
+
+/**
+ * The tiles, their skeleton while the summary loads, or a retry when it failed: over the last figures
+ * where there are some.
+ *
+ * @param {object} props See TilesProps.
+ * @returns {object} The band of tiles.
+ */
+export const Tiles = ({labels, kind, summary, error, onRetry}: TilesProps): ReactElement => {
+    const failed = error ? <ReadError labels={labels} onRetry={onRetry} /> : null;
+    if (summary === null && failed) {
+        return failed;
+    }
+    if (summary === null) {
+        return (
+            <div className="enrol_apply-rview-band" aria-busy="true">
+                {Array.from({length: SKELETON_TILES[kind]}, (_, i) => (
+                    <div key={i} className="enrol_apply-rview-tile enrol_apply-rview-sk">
+                        <span className="enrol_apply-rview-skb enrol_apply-rview-skb--w60" />
+                        <span className="enrol_apply-rview-skb enrol_apply-rview-skb--big" />
+                    </div>
+                ))}
+                <span className="visually-hidden" role="status">{labels.loadsummary}</span>
+            </div>
+        );
+    }
+
+    return (
+        <>
+            {failed}
+            {kind === 'method'
+                ? <MethodTiles labels={labels} summary={summary} />
+                : <WideTiles labels={labels} summary={summary} />}
+        </>
     );
 };

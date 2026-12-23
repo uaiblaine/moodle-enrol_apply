@@ -35,6 +35,11 @@ use enrol_apply\reportbuilder\local\systemreports\course_applications;
 use enrol_apply\reportbuilder\local\systemreports\headless_table;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/seeds_enrolments.php');
+
 /**
  * The rows and the summary the report's web services return, read through the engine.
  *
@@ -53,6 +58,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(headless_table::class)]
 #[CoversClass(course_applications::class)]
 final class headless_report_test extends \core_reportbuilder\tests\core_reportbuilder_testcase {
+    use \enrol_apply\seeds_enrolments;
+
     /** @var int The frozen "now". */
     private const NOW = 1893456000;
 
@@ -157,7 +164,7 @@ final class headless_report_test extends \core_reportbuilder\tests\core_reportbu
             'courseid' => $this->course->id,
             'userid' => $user->id,
             'enrolid' => $this->instance->id,
-            'userenrolmentid' => 0,
+            'userenrolmentid' => $this->enrolment_of_record($fields, (int) $this->instance->id, (int) $user->id),
             'comment' => $shape,
             'status' => submission::STATUS_PENDING,
             'outcomemessage' => '',
@@ -261,6 +268,7 @@ final class headless_report_test extends \core_reportbuilder\tests\core_reportbu
 
         $summary = reportengine::summary($this->report(), []);
         $this->assertSame(6, $summary['total']);
+        $this->assertSame(0, $summary['ended']);
         $this->assertSame($summary['total'], $summary['decided'] + $summary['open'] + $summary['withoutperson']);
         $this->assertFalse($summary['compact']);
     }
@@ -396,6 +404,81 @@ final class headless_report_test extends \core_reportbuilder\tests\core_reportbu
                 reportengine::summary($report, ['measure' => $measure, 'scope' => 'awaiting'])['total'],
                 $measure
             );
+        }
+    }
+
+    /**
+     * An application nobody can decide any more is neither open nor decided: it has a figure of its
+     * own, and only "All" lists it.
+     *
+     * One was unenrolled from its course, one belongs to a record that never held its enrolment, and
+     * one deferral ran past its end date; each is older than every open application, so an age taken
+     * from one shows. To the first response the deferral stays a decision, as it was answered.
+     *
+     * Changes that must make it fail: what is open read from the record alone; the ended rows added
+     * to the open or the decided figure; the entity's wait running to now without the enrolment.
+     *
+     * @return void
+     */
+    public function test_an_application_nobody_can_decide_is_counted_apart(): void {
+        $this->setAdminUser();
+        $old = ['timecreated' => self::NOW - 90 * DAYSECS];
+        $before = [
+            'first' => reportengine::summary($this->report('first'), ['measure' => 'first']),
+            'resolution' => reportengine::summary($this->report('resolution'), ['measure' => 'resolution']),
+        ];
+        $this->assertSame([0, 0], array_column($before, 'ended'), 'the control');
+
+        $this->seed('unenrolled', 'Gil', 0, $old + ['userenrolmentid' => 999999999]);
+        $this->seed('unknown', 'Hugo', 0, $old + ['userenrolmentid' => 0]);
+        $lapsed = $this->pending_enrolment((int) $this->instance->id, (int) get_admin()->id, time() - DAYSECS);
+        $this->seed('lapsed', 'Ines', 0, $old + [
+            'userenrolmentid' => $lapsed,
+            'status' => submission::STATUS_WAITING,
+            'timefirstdecided' => self::NOW - 89 * DAYSECS,
+            'timedecided' => self::NOW - 89 * DAYSECS,
+            'decidedby' => (int) $this->getDataGenerator()->create_user()->id,
+        ]);
+
+        $cases = ['first' => ['unenrolled', 'unknown'], 'resolution' => ['unenrolled', 'unknown', 'lapsed']];
+        foreach ($cases as $measure => $ended) {
+            $all = reportengine::rows($this->report($measure), []);
+            $awaiting = reportengine::rows($this->report($measure), ['scope' => 'awaiting']);
+            $decided = reportengine::rows($this->report($measure), ['scope' => 'decided']);
+            $summary = reportengine::summary($this->report($measure), ['measure' => $measure]);
+
+            $this->assertSame(count($ended), $summary['ended'], $measure);
+            foreach (['open', 'late', 'oldest', 'withoutperson'] as $figure) {
+                $this->assertSame($before[$measure][$figure], $summary[$figure], "{$measure} {$figure}");
+            }
+            $this->assertSame($before[$measure]['decided'] + 3 - count($ended), $summary['decided'], $measure);
+            $this->assertSame(
+                $summary['total'],
+                $summary['decided'] + $summary['open'] + $summary['withoutperson'] + $summary['ended'],
+                $measure
+            );
+            $this->assertSame($summary['total'], $all['total'], $measure);
+            $this->assertSame($summary['open'], $awaiting['total'], $measure);
+            $this->assertSame($summary['decided'] + $summary['withoutperson'], $decided['total'], $measure);
+
+            $listed = array_column($all['rows'], null, 'userid');
+            $this->assertStringContainsString(
+                'open',
+                array_column($listed[$this->applicants['pending']]['cells'], 'html', 'key')['wait'],
+                'the control'
+            );
+            foreach ($ended as $shape) {
+                $id = $this->applicants[$shape];
+                $this->assertNotContains($id, $this->row_ids($awaiting), "{$measure} {$shape}");
+                $this->assertNotContains($id, $this->row_ids($decided), "{$measure} {$shape}");
+                $this->assertFalse($listed[$id]['open'], "{$measure} {$shape}");
+                $this->assertSame(0, $listed[$id]['wait'], "{$measure} {$shape}");
+                $this->assertStringNotContainsString(
+                    'open',
+                    array_column($listed[$id]['cells'], 'html', 'key')['wait'],
+                    "{$measure} {$shape}"
+                );
+            }
         }
     }
 

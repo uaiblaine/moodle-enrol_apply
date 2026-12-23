@@ -30,6 +30,11 @@ use enrol_apply\local\reportpreference;
 use enrol_apply\local\submission;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/seeds_enrolments.php');
+
 /**
  * The three web services, called as a client calls them, through call_external_function().
  *
@@ -46,6 +51,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(report_summary::class)]
 #[CoversClass(set_report_preference::class)]
 final class report_services_test extends \advanced_testcase {
+    use \enrol_apply\seeds_enrolments;
+
     /** @var \stdClass Course carrying the apply instance. */
     private $course;
 
@@ -78,7 +85,7 @@ final class report_services_test extends \advanced_testcase {
                 'courseid' => $this->course->id,
                 'userid' => $user->id,
                 'enrolid' => $this->instance->id,
-                'userenrolmentid' => 0,
+                'userenrolmentid' => $this->enrolment_of_record(['status' => $status], (int) $this->instance->id, (int) $user->id),
                 'comment' => '<b>Bold & < bare</b>',
                 'status' => $status,
                 'outcomemessage' => '',
@@ -155,6 +162,7 @@ final class report_services_test extends \advanced_testcase {
         $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
         $this->assertSame(2, $response['data']['total']);
         $this->assertSame(1, $response['data']['open']);
+        $this->assertSame(0, $response['data']['ended']);
         $this->assertSame('resolution', $response['data']['measure']);
     }
 

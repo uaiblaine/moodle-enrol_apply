@@ -432,6 +432,26 @@ final class backup_test extends \advanced_testcase {
     }
 
     /**
+     * A choice of groups nothing is left of is restored as that, not as no choice, which would join the
+     * method's own groups. The test below is the control: a choice whose groups did not travel is none.
+     *
+     * Changes that must make it fail: the mark read as a list of ids and dropped.
+     *
+     * @return void
+     */
+    public function test_a_choice_of_no_group_travels(): void {
+        global $DB;
+
+        [$course, , $applicant] = $this->create_course_with_application();
+        $this->record_decision($course, $applicant, [], 0);
+        $none = \enrol_apply\local\submission::NO_GROUPS;
+        $DB->set_field('enrol_apply_submission', 'decidedgroups', $none, ['userid' => $applicant->id]);
+
+        $restored = $this->restored_record($this->backup_and_restore($course, true));
+        $this->assertSame($none, (string) $restored->decidedgroups);
+    }
+
+    /**
      * A group that did not travel is dropped rather than carried as a foreign id.
      *
      * The id names a group of another course, which no backup of this one annotates, so it has

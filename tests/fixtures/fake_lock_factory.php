@@ -37,6 +37,9 @@ class fake_lock_factory implements \core\lock\lock_factory {
     /** @var array Every request, in order, as "type/resource". */
     public static $requests = [];
 
+    /** @var array The seconds each request was ready to wait, in the order of $requests. */
+    public static $timeouts = [];
+
     /** @var array Locks granted and not yet released, keyed "type/resource". */
     public static $taken = [];
 
@@ -55,6 +58,7 @@ class fake_lock_factory implements \core\lock\lock_factory {
         $CFG->lock_factory = '\\' . self::class;
         self::$refused = $refused;
         self::$requests = [];
+        self::$timeouts = [];
         self::$taken = [];
     }
 
@@ -116,13 +120,14 @@ class fake_lock_factory implements \core\lock\lock_factory {
      * Grant the lock unless its type is refused or it is already taken.
      *
      * @param string $resource The resource.
-     * @param int $timeout Ignored: the answer is immediate.
+     * @param int $timeout Recorded, not waited: the answer is immediate.
      * @param int $maxlifetime Ignored.
      * @return \core\lock\lock|false The lock, or false.
      */
     public function get_lock($resource, $timeout, $maxlifetime = 86400) {
         $key = $this->type . '/' . $resource;
         self::$requests[] = $key;
+        self::$timeouts[] = (int) $timeout;
         if (in_array($this->type, self::$refused, true) || isset(self::$taken[$key])) {
             return false;
         }

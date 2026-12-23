@@ -315,12 +315,61 @@ final class application_handler_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('enrol', ['id' => $instance->id]));
 
         $this->assertFalse($DB->record_exists('customfield_category', ['id' => $local]));
+        $this->assertFalse($DB->record_exists('customfield_field', ['categoryid' => $local]));
         $this->assertFalse($DB->record_exists('customfield_shared', ['itemid' => $instance->id, 'component' => 'enrol_apply']));
 
         // The controls: the sweep takes orphans only.
         $this->assertTrue($DB->record_exists('customfield_category', ['id' => $otherlocal]));
+        $this->assertTrue($DB->record_exists('customfield_field', ['categoryid' => $otherlocal]));
         $this->assertTrue($DB->record_exists('customfield_shared', ['itemid' => $other->id, 'component' => 'enrol_apply']));
         $this->assertTrue($DB->record_exists('customfield_category', ['id' => $shared]));
+    }
+
+    /**
+     * Fields of a type the site disabled, or no longer has, go with their category; another instance's
+     * and another component's stay.
+     *
+     * Core's loader leaves both out of the category it builds, and deletes only the fields that category holds.
+     *
+     * Changes that must make it fail: the fields core's loader skipped left behind; the rows deleted by
+     * their type rather than by their category.
+     *
+     * @return void
+     */
+    public function test_fields_core_does_not_load_go_with_their_category(): void {
+        global $DB;
+
+        [, $instance] = $this->create_instance();
+        [, $other] = $this->create_instance();
+        $local = $this->create_local_category((int) $instance->id);
+        $kept = $this->create_local_category((int) $other->id);
+        $gone = $this->create_local_category((int) $instance->id + 1000000);
+        $DB->set_field('customfield_field', 'type', 'nosuchtype', ['categoryid' => $gone]);
+        $DB->set_field('customfield_category', 'itemid', $instance->id, ['id' => $gone]);
+        $datum = (object) [
+            'fieldid' => $DB->get_field('customfield_field', 'id', ['categoryid' => $gone]),
+            'instanceid' => 1,
+            'value' => '',
+            'valueformat' => 0,
+            'timecreated' => 1,
+            'timemodified' => 1,
+        ];
+        $DB->insert_record('customfield_data', $datum);
+        \core\plugininfo\customfield::enable_plugin('text', 0);
+        $loaded = \core_customfield\api::get_categories_with_fields('enrol_apply', application_handler::AREA, (int) $instance->id);
+        $this->assertCount(2, $loaded);
+        foreach ($loaded as $category) {
+            $this->assertSame([], $category->get_fields(), 'the premise: core loads neither field');
+        }
+
+        application_handler::delete_for_instance((int) $instance->id);
+
+        foreach ([$local, $gone] as $id) {
+            $this->assertFalse($DB->record_exists('customfield_category', ['id' => $id]));
+            $this->assertFalse($DB->record_exists('customfield_field', ['categoryid' => $id]));
+        }
+        $this->assertFalse($DB->record_exists('customfield_data', ['fieldid' => $datum->fieldid]));
+        $this->assertTrue($DB->record_exists('customfield_field', ['categoryid' => $kept]), 'the control');
     }
 
     /**

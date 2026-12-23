@@ -559,32 +559,43 @@ final class conditions_test extends \advanced_testcase {
     }
 
     /**
-     * With the plugin disabled, deleting the course leaves no condition behind.
+     * With the plugin disabled, deleting the course leaves no condition behind, nor the switch of the
+     * shared category it is between.
+     *
+     * The method asks only what a shared category holds. One with a category of its own is found by it
+     * and cleaned whole, so it would not show whether these two are swept on their own.
+     *
+     * Changes that must make it fail: either sweep left to the methods that own a category.
      *
      * @return void
      */
     public function test_the_course_deleted_observer_sweeps_orphaned_conditions(): void {
         global $DB;
 
+        [$course, $instance] = $this->create_instance();
         [, $other] = $this->create_instance();
-        $shared = $this->enable_shared((int) $this->instance->id);
+        $shared = $this->enable_shared((int) $instance->id);
         $this->enable_shared((int) $other->id, $shared);
+        $this->assertFalse($DB->record_exists('customfield_category', ['component' => 'enrol_apply', 'itemid' => $instance->id]));
         $hasdoc = $this->create_field('checkbox', 'hasdoc', [], $shared);
         $doc = $this->create_field('text', 'doc', [], $shared);
-        $this->condition($doc, $hasdoc, conditions::OPERATOR_CHECKED);
+        $this->condition($doc, $hasdoc, conditions::OPERATOR_CHECKED, [], (int) $instance->id);
         $this->condition($doc, $hasdoc, conditions::OPERATOR_CHECKED, [], (int) $other->id);
 
         $enabled = enrol_get_plugins(true);
         unset($enabled['apply']);
         set_config('enrol_plugins_enabled', implode(',', array_keys($enabled)));
 
-        delete_course($this->course, false);
+        delete_course($course, false);
 
         // The precondition: core skipped the plugin and deleted the instance itself.
-        $this->assertFalse($DB->record_exists('enrol', ['id' => $this->instance->id]));
-        $this->assertFalse($DB->record_exists(conditions::TABLE, ['enrolid' => $this->instance->id]));
+        $this->assertFalse($DB->record_exists('enrol', ['id' => $instance->id]));
+        $this->assertFalse($DB->record_exists(conditions::TABLE, ['enrolid' => $instance->id]));
+        $switch = ['component' => 'enrol_apply', 'area' => application_handler::AREA];
+        $this->assertFalse($DB->record_exists('customfield_shared', $switch + ['itemid' => $instance->id]));
         // The control: the sweep takes orphans only.
         $this->assertTrue($DB->record_exists(conditions::TABLE, ['enrolid' => $other->id]));
+        $this->assertTrue($DB->record_exists('customfield_shared', $switch + ['itemid' => $other->id]));
     }
 
     /**

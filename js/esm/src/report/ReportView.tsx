@@ -33,6 +33,10 @@
  * cannot abort, so each region numbers its requests and drops any answer but the newest. The first
  * load draws skeletons with aria-busy; later ones keep the old rows, dimmed, under a 2 px line.
  *
+ * The filters and the columns are each stored whole, so a choice builds on what the reader last asked
+ * for, the writes go one at a time in the order of the presses, and nothing is read until the newest has
+ * landed: a second choice made while the first loads keeps the first.
+ *
  * The bar, the grid, the cards, the rows' region and the pager are the data report's shared parts
  * (js/esm/src/datareport), which Bar, Grid and Cards here give the report's vocabulary; the band, the
  * queries and the writes are the report's own.
@@ -52,7 +56,7 @@ import {Band} from './Band';
 import {Bar} from './Bar';
 import {Cards} from './Cards';
 import {SIZING} from './cells';
-import {withChoice, without} from './filters';
+import {allValues, withChoice, without} from './filters';
 import {Grid} from './Grid';
 import {getRows, getSummary, resetFilters, setFilters, setPreference} from './repository';
 import type {Column, Filter, Measure, Preference, Preset, RowsAnswer, RowsQuery, Scope, SummaryAnswer, ViewMode,
@@ -105,6 +109,19 @@ const ReportView = (props: ViewProps): ReactElement => {
     // A write of the stored filters in flight: both regions dim at the press, not when the write has answered.
     const [writing, setWriting] = useState(false);
     const writes = useRef(0);
+    const writeseq = useRef(0);
+    const writequeue = useRef<Promise<void>>(Promise.resolve());
+    // The filter values the reader asked for last, while the rows drawn do not carry them yet.
+    const wanted = useRef<Record<string, unknown> | null>(null);
+    // The newest write of the filters failed, so a retry has to send it again before anything is read.
+    const unstored = useRef(false);
+    // The same for the grid: its writes in flight that the rows depend on, and their order.
+    const gridwrites = useRef(0);
+    const gridseq = useRef(0);
+    const gridqueue = useRef<Promise<void>>(Promise.resolve());
+    // What a write held back or made stale, for the read that follows it.
+    const owedfacets = useRef(false);
+    const owedband = useRef(false);
     const [widths, setWidths] = useState<Record<string, number>>({});
     const [counted, setCounted] = useState<Record<string, Filter>>({});
 
@@ -129,22 +146,43 @@ const ReportView = (props: ViewProps): ReactElement => {
     const flushref = useRef<() => void>(() => undefined);
 
     /**
+     * Drop the rows answer in flight, if any: it was asked for before a choice the reader has just made.
+     *
+     * @returns {void}
+     */
+    const dropRows = (): void => {
+        rowsseq.current += 1;
+        owedfacets.current = owedfacets.current || rowshold.current !== null;
+    };
+
+    /**
      * Read a page of rows; an answer to an older request than the newest is dropped.
+     *
+     * While a write the rows depend on is in flight nothing is asked: the write reads them when it lands.
      *
      * @param {object} asked What to read.
      * @param {boolean} facets Whether the panel's counts can have moved, and so are asked for.
      * @returns {void}
      */
     const loadRows = useCallback((asked: RowsQuery, facets: boolean): void => {
+        owedfacets.current = owedfacets.current || facets;
+        if (writes.current > 0 || gridwrites.current > 0) {
+            return;
+        }
+        const count = owedfacets.current;
         const seq = ++rowsseq.current;
         if (!rowshold.current) {
             rowshold.current = hold('enrol_apply/report:rows');
         }
         setRowsloading(true);
-        getRows(enrolid, asked, facets).then((answer) => {
+        getRows(enrolid, asked, count).then((answer) => {
             if (seq !== rowsseq.current) {
                 return;
             }
+            // The rows carry the filters as stored: the next choice builds on them.
+            owedfacets.current = false;
+            wanted.current = null;
+            unstored.current = false;
             if (answer.counted) {
                 setCounted(Object.fromEntries(answer.filters.map((filter) => [filter.name, filter])));
             }
@@ -176,6 +214,11 @@ const ReportView = (props: ViewProps): ReactElement => {
      * @returns {void}
      */
     const loadBand = useCallback((asked: RowsQuery): void => {
+        if (writes.current > 0) {
+            owedband.current = true;
+            return;
+        }
+        owedband.current = false;
         const seq = ++bandseq.current;
         if (!bandhold.current) {
             bandhold.current = hold('enrol_apply/report:band');
@@ -257,6 +300,20 @@ const ReportView = (props: ViewProps): ReactElement => {
     };
 
     /**
+     * Forget a search still waiting for its last key, and release its hold.
+     *
+     * @returns {void}
+     */
+    const dropSearch = (): void => {
+        if (searchtimer.current !== null) {
+            window.clearTimeout(searchtimer.current);
+            searchtimer.current = null;
+        }
+        searchhold.current?.();
+        searchhold.current = null;
+    };
+
+    /**
      * The search as typed: sent 300 ms after the last key, from the minimum length; cleared at once.
      *
      * @param {string} text What the field holds.
@@ -264,22 +321,19 @@ const ReportView = (props: ViewProps): ReactElement => {
      */
     const onSearch = (text: string): void => {
         setSearchtext(text);
-        if (searchtimer.current !== null) {
-            window.clearTimeout(searchtimer.current);
-            searchtimer.current = null;
-        }
         const trimmed = text.trim();
         const applied = trimmed.length >= props.searchmin ? trimmed : '';
         if (applied === query.current.search) {
-            searchhold.current?.();
-            searchhold.current = null;
+            dropSearch();
             return;
         }
         if (text === '') {
-            searchhold.current?.();
-            searchhold.current = null;
+            dropSearch();
             run({search: '', page: 0}, true, true);
             return;
+        }
+        if (searchtimer.current !== null) {
+            window.clearTimeout(searchtimer.current);
         }
         if (!searchhold.current) {
             searchhold.current = hold('enrol_apply/report:search');
@@ -296,23 +350,61 @@ const ReportView = (props: ViewProps): ReactElement => {
      * Store a new set of filter values in core's store, then read both regions again. The regions dim at the
      * press: the write is a round trip of its own, and the reader would otherwise wait for it with nothing moving.
      *
-     * @param {Function} write The write: core's set or reset.
+     * A press made while an earlier one is being stored waits for it, and one overtaken by a newer press is not
+     * sent at all, since the newer set holds its choice too. Answers asked for before the press are dropped.
+     *
+     * @param {Function} change The new set, from the one the reader asked for last; empty for none.
      * @returns {void}
      */
-    const writeFilters = (write: () => Promise<boolean>): void => {
+    const writeFilters = (change: (values: Record<string, unknown>) => Record<string, unknown>): void => {
+        const values = change(wanted.current ?? allValues(filters));
         const release = hold('enrol_apply/report:filters');
+        const seq = ++writeseq.current;
+        wanted.current = values;
         writes.current += 1;
         setWriting(true);
-        write().then(() => {
-            run({page: 0}, true, true);
-            return;
-        }).catch(() => {
-            setRowserror(true);
-        }).finally(() => {
+        dropRows();
+        bandseq.current += 1;
+        owedband.current = owedband.current || bandhold.current !== null;
+
+        writequeue.current = writequeue.current.then(() => {
+            if (seq !== writeseq.current) {
+                return true;
+            }
+            const measure = query.current.measure;
+            return Object.keys(values).length > 0 ? setFilters(reportid, measure, values) : resetFilters(reportid, measure);
+        }).then(() => true, () => false).then((stored) => {
             writes.current -= 1;
-            setWriting(writes.current > 0);
+            if (seq === writeseq.current) {
+                unstored.current = !stored;
+                setWriting(false);
+                if (stored) {
+                    run({page: 0}, true, true);
+                } else {
+                    // What was dropped or held back for this write is still unread, so its region says so too.
+                    setRowserror(true);
+                    setRowsloading(false);
+                    setBanderror((before) => before || owedband.current);
+                    setBandloading(false);
+                }
+            }
             release();
+            return;
         });
+    };
+
+    /**
+     * Do again what failed: the filters that could not be stored, or the read itself.
+     *
+     * @param {Function} read The region's own read.
+     * @returns {void}
+     */
+    const retry = (read: () => void): void => {
+        if (unstored.current) {
+            writeFilters((values) => values);
+        } else {
+            read();
+        }
     };
 
     // The panel draws each filter as the rows last counted it, its applied values as they are now.
@@ -320,8 +412,16 @@ const ReportView = (props: ViewProps): ReactElement => {
         ? {...filter, options: counted[filter.name].options, groupings: counted[filter.name].groupings}
         : filter));
 
+    const allcolumns: Column[] = rows?.columns ?? [];
+    // As the reader left them: a choice is drawn at the press, and no older answer is drawn over it.
+    const chosenkeys = allcolumns.filter((column) => !column.fixed && column.active).map((column) => column.key);
+    const usedefault = rows?.preference.usedefault ?? true;
+
     /**
      * Store the reader's grid; read the rows again afterwards when the columns changed.
+     *
+     * One write at a time, in the order of the presses: each stores the whole grid, so the last to land has to
+     * be the newest. The rows are read once, after it.
      *
      * @param {object} preference The whole grid.
      * @param {boolean} reread Whether the rows depend on it (a column change).
@@ -329,21 +429,26 @@ const ReportView = (props: ViewProps): ReactElement => {
      */
     const writePreference = (preference: Preference, reread: boolean): void => {
         const release = hold('enrol_apply/report:preference');
-        setPreference(enrolid, preference).then(() => {
-            if (reread) {
-                loadRows(query.current, false);
+        const seq = reread ? ++gridseq.current : 0;
+        if (reread) {
+            gridwrites.current += 1;
+            dropRows();
+        }
+        const written = gridqueue.current.then(() => setPreference(enrolid, preference)).then(() => true, () => false);
+        gridqueue.current = written.then((stored) => {
+            gridwrites.current -= reread ? 1 : 0;
+            if (reread && seq === gridseq.current) {
+                if (stored) {
+                    loadRows(query.current, false);
+                } else {
+                    setRowserror(true);
+                    setRowsloading(false);
+                }
             }
+            release();
             return;
-        }).catch(() => {
-            if (reread) {
-                setRowserror(true);
-            }
-        }).finally(release);
+        });
     };
-
-    const allcolumns: Column[] = rows?.columns ?? [];
-    const chosenkeys = allcolumns.filter((column) => !column.fixed && column.active).map((column) => column.key);
-    const usedefault = rows?.preference.usedefault ?? true;
 
     /**
      * The widths as the preference stores them.
@@ -525,7 +630,7 @@ const ReportView = (props: ViewProps): ReactElement => {
                 queueurl={props.queueurl}
                 pendingstatus={props.pendingstatus}
                 onMeasure={onMeasure}
-                onRetry={() => loadBand(query.current)}
+                onRetry={() => retry(() => loadBand(query.current))}
             />
             <Bar
                 labels={labels}
@@ -548,16 +653,15 @@ const ReportView = (props: ViewProps): ReactElement => {
                 formats={props.formats}
                 onScope={(scope: Scope) => run({scope, page: 0}, true, true)}
                 onSearch={onSearch}
-                onFilter={(filter, value) => writeFilters(() => setFilters(reportid, query.current.measure,
-                    withChoice(filters, filter, value)))}
-                onRemoveFilter={(filter) => writeFilters(() => setFilters(reportid, query.current.measure,
-                    without(filters, filter)))}
-                onClearFilters={() => writeFilters(() => resetFilters(reportid, query.current.measure))}
+                onFilter={(filter, value) => writeFilters((values) => withChoice(values, filter, value))}
+                onRemoveFilter={(filter) => writeFilters((values) => without(values, filter))}
+                onClearFilters={() => writeFilters(() => ({}))}
                 onClearAll={() => {
                     setSearchtext('');
+                    dropSearch();
                     query.current = {...query.current, search: ''};
-                    if (filters.some((filter) => filter.applied)) {
-                        writeFilters(() => resetFilters(reportid, query.current.measure));
+                    if (wanted.current !== null || filters.some((filter) => filter.applied)) {
+                        writeFilters(() => ({}));
                     } else {
                         run({page: 0}, true, true);
                     }
@@ -586,7 +690,7 @@ const ReportView = (props: ViewProps): ReactElement => {
                 cards={cards}
                 narrow={narrow}
                 skeleton={{columns: skeleton, lead: 'applicant', widths, sizing: SIZING}}
-                onRetry={() => loadRows(query.current, true)}
+                onRetry={() => retry(() => loadRows(query.current, true))}
             >
                 {body}
             </RowsRegion>

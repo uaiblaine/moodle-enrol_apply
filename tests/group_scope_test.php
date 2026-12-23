@@ -28,6 +28,7 @@ global $CFG;
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
 require_once($CFG->dirroot . '/enrol/apply/edit_form.php');
 require_once($CFG->dirroot . '/enrol/locallib.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * Every surface a decider narrowed by separate groups reaches (docs/design/group-review-scope.md,
@@ -54,6 +55,8 @@ require_once($CFG->dirroot . '/enrol/locallib.php');
 #[CoversClass(\enrol_apply_renderer::class)]
 #[CoversClass(\enrol_apply_edit_form::class)]
 final class group_scope_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var \enrol_apply_plugin The plugin. */
     private $plugin;
 
@@ -138,6 +141,7 @@ final class group_scope_test extends \advanced_testcase {
             $group ? (int) $group->id : 0,
             $group ? submission::KEY_FOR_REVIEW : submission::KEY_NONE
         );
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);

@@ -31,6 +31,11 @@ use enrol_apply\form\application_form;
 use enrol_apply\reportbuilder\local\formatters\submission as submission_formatter;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
+
 /**
  * Tests for the answers to an instance's own application questions.
  *
@@ -43,6 +48,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(submission::class)]
 #[CoversClass(application_form::class)]
 final class answers_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var \enrol_apply_plugin The plugin. */
     private $plugin;
 
@@ -422,6 +429,7 @@ final class answers_test extends \advanced_testcase {
             'applydescription' => '',
             'customfield_motivation' => 'To learn',
         ]);
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 

@@ -37,6 +37,11 @@ use enrol_apply\reportbuilder\local\systemreports\course_applications;
 use enrol_apply\reportbuilder\local\systemreports\headless_table;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/seeds_enrolments.php');
+
 /**
  * The panel's faceted counts, the Columns menu's sets and the download's scope and search.
  *
@@ -58,6 +63,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(course_applications::class)]
 #[CoversClass(groupscope::class)]
 final class report_facets_test extends \core_reportbuilder\tests\core_reportbuilder_testcase {
+    use \enrol_apply\seeds_enrolments;
+
     /** @var int The frozen "now". */
     private const NOW = 1893456000;
 
@@ -175,7 +182,7 @@ final class report_facets_test extends \core_reportbuilder\tests\core_reportbuil
             'courseid' => $this->course->id,
             'userid' => $user->id,
             'enrolid' => $this->instance->id,
-            'userenrolmentid' => 0,
+            'userenrolmentid' => $this->enrolment_of_record($fields, (int) $this->instance->id, (int) $user->id),
             'comment' => $shape,
             'status' => submission::STATUS_PENDING,
             'outcomemessage' => '',
@@ -727,8 +734,8 @@ final class report_facets_test extends \core_reportbuilder\tests\core_reportbuil
      * A parameter only narrows: a scope outside the vocabulary and a search too short read as none,
      * and a narrowed reader's download is their own rows whatever it asks.
      *
-     * Changes that must make it fail: the scope not read through the vocabulary (an unknown one would
-     * read as "decided"); the base conditions replaced by the parameters.
+     * Changes that must make it fail: whatever is neither "all" nor "awaiting" read as
+     * "decided"; the base conditions replaced by the parameters.
      *
      * @return void
      */

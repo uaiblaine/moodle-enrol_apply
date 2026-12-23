@@ -97,6 +97,9 @@ const QueueView = /* @__PURE__ */ __name((props) => {
   const [summaryerror, setSummaryerror] = useState(false);
   const [widths, setWidths] = useState({});
   const rowsseq = useRef(0);
+  const gridwrites = useRef(0);
+  const gridseq = useRef(0);
+  const gridqueue = useRef(Promise.resolve());
   const summaryseq = useRef(0);
   const rowshold = useRef(null);
   const summaryhold = useRef(null);
@@ -117,6 +120,9 @@ const QueueView = /* @__PURE__ */ __name((props) => {
   }, [config]);
   const bycourse = useMethods(clampPage);
   const loadRows = useCallback((asked) => {
+    if (gridwrites.current > 0) {
+      return;
+    }
     const seq = ++rowsseq.current;
     if (!rowshold.current) {
       rowshold.current = hold("enrol_apply/queue:rows");
@@ -239,24 +245,29 @@ const QueueView = /* @__PURE__ */ __name((props) => {
       run({ show: "", sort: "", direction: "asc", page: 0 }, true);
     }
   }, "onView");
-  const onSearch = /* @__PURE__ */ __name((text) => {
-    setSearchtext(text);
+  const dropSearch = /* @__PURE__ */ __name(() => {
     if (searchtimer.current !== null) {
       window.clearTimeout(searchtimer.current);
       searchtimer.current = null;
     }
+    searchhold.current?.();
+    searchhold.current = null;
+  }, "dropSearch");
+  const onSearch = /* @__PURE__ */ __name((text) => {
+    setSearchtext(text);
     const trimmed = text.trim();
     const applied = trimmed.length >= config.searchmin ? trimmed : "";
     if (applied === query.current.search) {
-      searchhold.current?.();
-      searchhold.current = null;
+      dropSearch();
       return;
     }
     if (text === "") {
-      searchhold.current?.();
-      searchhold.current = null;
+      dropSearch();
       run({ search: "", page: 0 }, false);
       return;
+    }
+    if (searchtimer.current !== null) {
+      window.clearTimeout(searchtimer.current);
     }
     if (!searchhold.current) {
       searchhold.current = hold("enrol_apply/queue:search");
@@ -287,16 +298,25 @@ const QueueView = /* @__PURE__ */ __name((props) => {
   const noFilters = /* @__PURE__ */ __name(() => groupdefault !== "" ? { [GROUP]: ANY_GROUP } : {}, "noFilters");
   const writePreference = /* @__PURE__ */ __name((preference, reread) => {
     const release = hold("enrol_apply/queue:preference");
-    setPreference(enrolid, preference).then(() => {
-      if (reread) {
-        loadRows(query.current);
+    const seq = reread ? ++gridseq.current : 0;
+    if (reread) {
+      gridwrites.current += 1;
+      rowsseq.current += 1;
+    }
+    const written = gridqueue.current.then(() => setPreference(enrolid, preference)).then(() => true, () => false);
+    gridqueue.current = written.then((stored) => {
+      gridwrites.current -= reread ? 1 : 0;
+      if (reread && seq === gridseq.current) {
+        if (stored) {
+          loadRows(query.current);
+        } else {
+          setRowserror(true);
+          setRowsloading(false);
+        }
       }
+      release();
       return;
-    }).catch(() => {
-      if (reread) {
-        setRowserror(true);
-      }
-    }).finally(release);
+    });
   }, "writePreference");
   const chosenkeys = allcolumns.filter((column) => !column.fixed && column.active).map((column) => column.key);
   const widthList = /* @__PURE__ */ __name((map) => Object.entries(map).map(([key, width]) => ({ key, width })), "widthList");
@@ -413,7 +433,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 638,
+      lineNumber: 670,
       columnNumber: 9
     }
   );
@@ -446,7 +466,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 665,
+        lineNumber: 697,
         columnNumber: 13
       }
     ),
@@ -467,29 +487,29 @@ const QueueView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 681,
+        lineNumber: 713,
         columnNumber: 17
       }
     ) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-    lineNumber: 664,
+    lineNumber: 696,
     columnNumber: 9
   });
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-root", ref: root, "data-region": "enrol_apply-queueview", children: [
     /* @__PURE__ */ jsxDEV(Tiles, { labels, kind: config.kind, summary, error: summaryerror, onRetry: loadSummary }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 698,
+      lineNumber: 730,
       columnNumber: 13
     }),
     derived.notingroup ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-narrowed", children: labels.notingroup }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 699,
+      lineNumber: 731,
       columnNumber: 35
     }) : /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV(Notices, { labels, narrowed: derived.narrowed, viewonly: derived.viewonly }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 701,
+        lineNumber: 733,
         columnNumber: 21
       }),
       /* @__PURE__ */ jsxDEV(
@@ -517,6 +537,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
           onClearFilters: () => run({ filters: noFilters(), page: 0 }, true),
           onClearAll: () => {
             setSearchtext("");
+            dropSearch();
             run({ filters: noFilters(), search: "", page: 0 }, true);
           },
           onColumn,
@@ -537,7 +558,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-          lineNumber: 702,
+          lineNumber: 734,
           columnNumber: 21
         }
       ),
@@ -560,19 +581,19 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-          lineNumber: 742,
+          lineNumber: 775,
           columnNumber: 25
         }
       ) : listbody
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 700,
+      lineNumber: 732,
       columnNumber: 17
     }),
     sheetFor(labels, offer, sheet, chosen, () => setSheet(null), onCommit)
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-    lineNumber: 697,
+    lineNumber: 729,
     columnNumber: 9
   });
 }, "QueueView");

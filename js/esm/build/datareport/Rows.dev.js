@@ -19,6 +19,19 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  */
 import { CardsSkeleton } from "./Cards";
 import { GridSkeleton } from "./Grid";
+const ReadError = /* @__PURE__ */ __name(({ labels, onRetry }) => /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-error", role: "alert", children: [
+  labels.loaderror,
+  " ",
+  /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-sm btn-outline-secondary", onClick: onRetry, children: labels.retry }, void 0, false, {
+    fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
+    lineNumber: 66,
+    columnNumber: 9
+  })
+] }, void 0, true, {
+  fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
+  lineNumber: 64,
+  columnNumber: 5
+}), "ReadError");
 const RowsContent = /* @__PURE__ */ __name(({
   labels,
   loaded,
@@ -31,18 +44,10 @@ const RowsContent = /* @__PURE__ */ __name(({
   children,
   onRetry
 }) => {
-  const retry = /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-error", children: [
-    labels.loaderror,
-    " ",
-    /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-sm btn-outline-secondary", onClick: onRetry, children: labels.retry }, void 0, false, {
-      fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-      lineNumber: 68,
-      columnNumber: 13
-    })
-  ] }, void 0, true, {
+  const retry = /* @__PURE__ */ jsxDEV(ReadError, { labels, onRetry }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-    lineNumber: 66,
-    columnNumber: 9
+    lineNumber: 78,
+    columnNumber: 19
   });
   if (!loaded && error) {
     return retry;
@@ -51,39 +56,46 @@ const RowsContent = /* @__PURE__ */ __name(({
     return /* @__PURE__ */ jsxDEV(Fragment, { children: [
       cards ? /* @__PURE__ */ jsxDEV(CardsSkeleton, { single: narrow }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-        lineNumber: 77,
+        lineNumber: 85,
         columnNumber: 26
       }) : /* @__PURE__ */ jsxDEV(GridSkeleton, { ...skeleton }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-        lineNumber: 77,
+        lineNumber: 85,
         columnNumber: 62
       }),
       /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", role: "status", children: labels.loading }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-        lineNumber: 78,
+        lineNumber: 86,
         columnNumber: 17
       })
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-      lineNumber: 76,
+      lineNumber: 84,
       columnNumber: 13
     });
   }
   if (total === 0) {
-    return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-empty", children: [
-      /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-empty-title", children: filtered ? labels.nomatch : labels.empty }, void 0, false, {
+    return /* @__PURE__ */ jsxDEV(Fragment, { children: [
+      error ? retry : null,
+      /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-empty", children: [
+        /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-empty-title", children: filtered ? labels.nomatch : labels.empty }, void 0, false, {
+          fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
+          lineNumber: 95,
+          columnNumber: 21
+        }),
+        filtered ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-empty-text", children: labels.nomatchhelp }, void 0, false, {
+          fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
+          lineNumber: 96,
+          columnNumber: 33
+        }) : null
+      ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-        lineNumber: 85,
+        lineNumber: 94,
         columnNumber: 17
-      }),
-      filtered ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-empty-text", children: labels.nomatchhelp }, void 0, false, {
-        fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-        lineNumber: 86,
-        columnNumber: 29
-      }) : null
+      })
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-      lineNumber: 84,
+      lineNumber: 92,
       columnNumber: 13
     });
   }
@@ -92,12 +104,12 @@ const RowsContent = /* @__PURE__ */ __name(({
     children,
     cards ? null : /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-hint", children: labels.scrollhint }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-      lineNumber: 95,
+      lineNumber: 106,
       columnNumber: 29
     })
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-    lineNumber: 92,
+    lineNumber: 103,
     columnNumber: 9
   });
 }, "RowsContent");
@@ -112,12 +124,12 @@ const RowsRegion = /* @__PURE__ */ __name((props) => /* @__PURE__ */ jsxDEV(Frag
       children: [
         props.loading && props.loaded ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-progress" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-          lineNumber: 114,
+          lineNumber: 125,
           columnNumber: 46
         }) : null,
         /* @__PURE__ */ jsxDEV(RowsContent, { ...props }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-          lineNumber: 115,
+          lineNumber: 126,
           columnNumber: 13
         })
       ]
@@ -126,17 +138,18 @@ const RowsRegion = /* @__PURE__ */ __name((props) => /* @__PURE__ */ jsxDEV(Frag
     true,
     {
       fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-      lineNumber: 108,
+      lineNumber: 119,
       columnNumber: 9
     }
   ),
   props.dock ?? null
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-  lineNumber: 107,
+  lineNumber: 118,
   columnNumber: 5
 }), "RowsRegion");
 export {
+  ReadError,
   RowsRegion
 };
 //# sourceMappingURL=Rows.dev.js.map

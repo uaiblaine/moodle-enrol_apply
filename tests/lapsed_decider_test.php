@@ -29,6 +29,7 @@ global $CFG;
 // At file scope so the CoversClass targets below resolve when PHPUnit reads the attribute.
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
 require_once($CFG->dirroot . '/enrol/locallib.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * A reader whose own enrolment in the course grants no access decides and views nothing there.
@@ -65,6 +66,8 @@ require_once($CFG->dirroot . '/enrol/locallib.php');
 #[CoversClass(\enrol_apply\local\groupseats::class)]
 #[CoversClass(\enrol_apply\customfield\application_handler::class)]
 final class lapsed_decider_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var \enrol_apply_plugin The plugin. */
     private $plugin;
 
@@ -810,7 +813,7 @@ final class lapsed_decider_test extends \advanced_testcase {
      * The new-application notice names the chosen group to a recipient who mentors the applicant only
      * where their course role may be used: not to a teacher whose enrolment lapsed, to an active one.
      *
-     * Changes that must make it fail: names_group_to() reading the course capability with
+     * Changes that must make it fail: group_name_for() reading the course capability with
      * has_capability() alone (gate LP7).
      *
      * @return void
@@ -836,6 +839,7 @@ final class lapsed_decider_test extends \advanced_testcase {
             submission::KEY_NONE,
             (int) $chosen->id
         );
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
         $to = static fn(\stdClass $user): array => array_values(array_filter(

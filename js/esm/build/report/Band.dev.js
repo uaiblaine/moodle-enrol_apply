@@ -4,7 +4,8 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
 /**
  * The summary band: how long applications waited, over the rows the reader's table lists.
  *
- * Tiles (median, 90th percentile, still open, decided without a person), the wait's distribution and
+ * Tiles (median, 90th percentile, still open, decided without a person and, when there are any, ended
+ * without a decision), the wait's distribution and
  * the median by method or by group (AR-D5, AR-D7: no breakdown by decider). A reader the separate
  * groups rule narrows gets the compact band, which the summary itself says (compact): the median, what
  * is still open and the decisions without a person (AR-D17). The measure switch (AR-D4) reloads this
@@ -19,35 +20,41 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  */
 import { useState } from "react";
 import { Segmented } from "../datareport/Segmented";
+import { ReadError } from "../datareport/Rows";
 import { duration, fill, fillObject, num } from "../datareport/str";
 const TOP_GROUPS = 8;
 const LATE_DAYS = 7;
 const Tile = /* @__PURE__ */ __name(({ label, value, sub, warn, link }) => /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile" + (warn ? " enrol_apply-rview-tile--warn" : ""), children: [
   /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile-label", children: label }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 68,
+    lineNumber: 70,
     columnNumber: 9
   }),
   /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile-value", children: value }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 69,
+    lineNumber: 71,
     columnNumber: 9
   }),
   /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile-sub", children: sub }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 70,
+    lineNumber: 72,
     columnNumber: 9
   }),
   link ?? null
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-  lineNumber: 67,
+  lineNumber: 69,
   columnNumber: 5
 }), "Tile");
+const EndedTile = /* @__PURE__ */ __name(({ labels, ended }) => ended > 0 ? /* @__PURE__ */ jsxDEV(Tile, { label: labels.ended, value: num(ended), sub: labels.endedsub }, void 0, false, {
+  fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
+  lineNumber: 84,
+  columnNumber: 7
+}) : null, "EndedTile");
 const BarRow = /* @__PURE__ */ __name(({ label, share, figure, warn }) => /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-hrow", role: "listitem", children: [
   /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-hrow-label", title: label, children: label }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 83,
+    lineNumber: 95,
     columnNumber: 9
   }),
   /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-track", "aria-hidden": "true", children: /* @__PURE__ */ jsxDEV(
@@ -60,83 +67,83 @@ const BarRow = /* @__PURE__ */ __name(({ label, share, figure, warn }) => /* @__
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 85,
+      lineNumber: 97,
       columnNumber: 13
     }
   ) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 84,
+    lineNumber: 96,
     columnNumber: 9
   }),
   /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-hrow-n", children: figure }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 90,
+    lineNumber: 102,
     columnNumber: 9
   })
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-  lineNumber: 82,
+  lineNumber: 94,
   columnNumber: 5
 }), "BarRow");
 const BandSkeleton = /* @__PURE__ */ __name(({ compact }) => /* @__PURE__ */ jsxDEV("div", { "aria-hidden": "true", children: [
   /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-band", children: Array.from({ length: compact ? 3 : 4 }, (_, i) => /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile enrol_apply-rview-sk", children: [
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb enrol_apply-rview-skb--w60" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 105,
+      lineNumber: 117,
       columnNumber: 21
     }),
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb enrol_apply-rview-skb--big" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 106,
+      lineNumber: 118,
       columnNumber: 21
     }),
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb enrol_apply-rview-skb--w80" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 107,
+      lineNumber: 119,
       columnNumber: 21
     })
   ] }, i, true, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 104,
+    lineNumber: 116,
     columnNumber: 17
   })) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 102,
+    lineNumber: 114,
     columnNumber: 9
   }),
   compact ? null : /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-dist", children: [0, 1].map((i) => /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-panel enrol_apply-rview-sk", children: [
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb enrol_apply-rview-skb--w40" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 115,
+      lineNumber: 127,
       columnNumber: 25
     }),
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 116,
+      lineNumber: 128,
       columnNumber: 25
     }),
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 117,
+      lineNumber: 129,
       columnNumber: 25
     }),
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 118,
+      lineNumber: 130,
       columnNumber: 25
     })
   ] }, i, true, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 114,
+    lineNumber: 126,
     columnNumber: 21
   })) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 112,
+    lineNumber: 124,
     columnNumber: 13
   })
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-  lineNumber: 101,
+  lineNumber: 113,
   columnNumber: 5
 }), "BandSkeleton");
 const BreakdownPanel = /* @__PURE__ */ __name(({ labels, bymethod, bygroup, methods }) => {
@@ -157,7 +164,7 @@ const BreakdownPanel = /* @__PURE__ */ __name(({ labels, bymethod, bygroup, meth
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 147,
+      lineNumber: 159,
       columnNumber: 9
     }
   ), "row");
@@ -169,7 +176,7 @@ const BreakdownPanel = /* @__PURE__ */ __name(({ labels, bymethod, bygroup, meth
     /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-panel-title", children: [
       /* @__PURE__ */ jsxDEV("span", { children: labels.medianby }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 166,
+        lineNumber: 178,
         columnNumber: 17
       }),
       methods > 1 ? /* @__PURE__ */ jsxDEV(
@@ -185,28 +192,28 @@ const BreakdownPanel = /* @__PURE__ */ __name(({ labels, bymethod, bygroup, meth
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 168,
+          lineNumber: 180,
           columnNumber: 21
         }
       ) : /* @__PURE__ */ jsxDEV("span", { children: labels.bygroup }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 175,
+        lineNumber: 187,
         columnNumber: 21
       })
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 165,
+      lineNumber: 177,
       columnNumber: 13
     }),
     long ? /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-note", children: fill(labels.topgroups, num(TOP_GROUPS)) }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 179,
+        lineNumber: 191,
         columnNumber: 21
       }),
       /* @__PURE__ */ jsxDEV("div", { role: "list", children: bycount.slice(0, TOP_GROUPS).map(row) }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 180,
+        lineNumber: 192,
         columnNumber: 21
       }),
       /* @__PURE__ */ jsxDEV(
@@ -222,7 +229,7 @@ const BreakdownPanel = /* @__PURE__ */ __name(({ labels, bymethod, bygroup, meth
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 181,
+          lineNumber: 193,
           columnNumber: 21
         }
       ),
@@ -241,36 +248,36 @@ const BreakdownPanel = /* @__PURE__ */ __name(({ labels, bymethod, bygroup, meth
           false,
           {
             fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-            lineNumber: 191,
+            lineNumber: 203,
             columnNumber: 29
           }
         ),
         /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-scrolllist", role: "list", children: slowest.length ? slowest.map(row) : /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-note", children: labels.nogroupmatch }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 202,
+          lineNumber: 214,
           columnNumber: 39
         }) }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 199,
+          lineNumber: 211,
           columnNumber: 29
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 190,
+        lineNumber: 202,
         columnNumber: 25
       }) : null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 178,
+      lineNumber: 190,
       columnNumber: 17
     }) : /* @__PURE__ */ jsxDEV("div", { role: "list", children: bycount.map(row) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 207,
+      lineNumber: 219,
       columnNumber: 17
     })
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 164,
+    lineNumber: 176,
     columnNumber: 9
   });
 }, "BreakdownPanel");
@@ -290,7 +297,7 @@ const Band = /* @__PURE__ */ __name(({
   const head = /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-bandhead", children: [
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-bandtitle", children: labels.turnaround }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 222,
+      lineNumber: 234,
       columnNumber: 13
     }),
     /* @__PURE__ */ jsxDEV(
@@ -306,45 +313,38 @@ const Band = /* @__PURE__ */ __name(({
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 223,
+        lineNumber: 235,
         columnNumber: 13
       }
     )
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-    lineNumber: 221,
+    lineNumber: 233,
     columnNumber: 9
   });
+  const failed = error ? /* @__PURE__ */ jsxDEV(ReadError, { labels, onRetry }, void 0, false, {
+    fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
+    lineNumber: 245,
+    columnNumber: 28
+  }) : null;
   let body;
-  if (summary === null && error) {
-    body = /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-error", children: [
-      labels.loaderror,
-      " ",
-      /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-sm btn-outline-secondary", onClick: onRetry, children: labels.retry }, void 0, false, {
-        fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 238,
-        columnNumber: 17
-      })
-    ] }, void 0, true, {
-      fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 236,
-      columnNumber: 13
-    });
+  if (summary === null && failed) {
+    body = failed;
   } else if (summary === null) {
     body = /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV(BandSkeleton, { compact: compactHint }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 244,
+        lineNumber: 253,
         columnNumber: 17
       }),
       /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", role: "status", children: labels.loadband }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 245,
+        lineNumber: 254,
         columnNumber: 17
       })
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 243,
+      lineNumber: 252,
       columnNumber: 13
     });
   } else {
@@ -367,12 +367,13 @@ const Band = /* @__PURE__ */ __name(({
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 259,
+        lineNumber: 268,
         columnNumber: 13
       }
     );
     const most = Math.max(1, ...summary.buckets.map((bucket) => bucket.count));
     body = /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-dim", children: [
+      failed,
       /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-band", children: [
         /* @__PURE__ */ jsxDEV(
           Tile,
@@ -385,28 +386,33 @@ const Band = /* @__PURE__ */ __name(({
           false,
           {
             fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-            lineNumber: 270,
+            lineNumber: 280,
             columnNumber: 21
           }
         ),
         summary.compact ? null : /* @__PURE__ */ jsxDEV(Tile, { label: labels.p90, value: p90 === null ? "\u2013" : duration(labels, p90), sub: labels.p90sub }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 276,
+          lineNumber: 286,
           columnNumber: 25
         }),
         /* @__PURE__ */ jsxDEV(Tile, { label: labels.open, value: num(summary.open), sub: opensub, warn: summary.late > 0, link: queue }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 278,
+          lineNumber: 288,
           columnNumber: 21
         }),
         /* @__PURE__ */ jsxDEV(Tile, { label: labels.withoutperson, value: num(summary.withoutperson), sub: labels.withoutpersonsub }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 279,
+          lineNumber: 289,
+          columnNumber: 21
+        }),
+        /* @__PURE__ */ jsxDEV(EndedTile, { labels, ended: summary.ended }, void 0, false, {
+          fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
+          lineNumber: 290,
           columnNumber: 21
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 269,
+        lineNumber: 279,
         columnNumber: 17
       }),
       summary.compact ? null : /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-dist", children: [
@@ -414,17 +420,17 @@ const Band = /* @__PURE__ */ __name(({
           /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-panel-title", children: [
             /* @__PURE__ */ jsxDEV("span", { children: resolution ? labels.distresolution : labels.distfirst }, void 0, false, {
               fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-              lineNumber: 285,
+              lineNumber: 296,
               columnNumber: 33
             }),
             /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-note", children: fill(labels.decisions, num(summary.decided)) }, void 0, false, {
               fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-              lineNumber: 286,
+              lineNumber: 297,
               columnNumber: 33
             })
           ] }, void 0, true, {
             fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-            lineNumber: 284,
+            lineNumber: 295,
             columnNumber: 29
           }),
           /* @__PURE__ */ jsxDEV("div", { role: "list", children: summary.buckets.map((bucket, index) => {
@@ -447,33 +453,33 @@ const Band = /* @__PURE__ */ __name(({
               false,
               {
                 fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-                lineNumber: 298,
+                lineNumber: 309,
                 columnNumber: 41
               }
             );
           }) }, void 0, false, {
             fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-            lineNumber: 288,
+            lineNumber: 299,
             columnNumber: 29
           })
         ] }, void 0, true, {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 283,
+          lineNumber: 294,
           columnNumber: 25
         }),
         /* @__PURE__ */ jsxDEV(BreakdownPanel, { labels, bymethod: summary.bymethod, bygroup: summary.bygroup, methods }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 309,
+          lineNumber: 320,
           columnNumber: 25
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-        lineNumber: 282,
+        lineNumber: 293,
         columnNumber: 21
       })
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 268,
+      lineNumber: 277,
       columnNumber: 13
     });
   }
@@ -487,7 +493,7 @@ const Band = /* @__PURE__ */ __name(({
       children: [
         loading && summary !== null ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-progress" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-          lineNumber: 323,
+          lineNumber: 334,
           columnNumber: 44
         }) : null,
         head,
@@ -498,7 +504,7 @@ const Band = /* @__PURE__ */ __name(({
     true,
     {
       fileName: "public/enrol/apply/js/esm/src/report/Band.tsx",
-      lineNumber: 317,
+      lineNumber: 328,
       columnNumber: 9
     }
   );

@@ -186,13 +186,14 @@ class course_applications extends system_report {
 
         /* The record's own facts, beside the formatted cells, for a reader that computes with them
            (the headless rows, \enrol_apply\local\reportengine): the dates, the decider and the
-           key's outcome, which say how long a row waited and whether a person decided it. */
+           key's outcome, which say how long a row waited and whether a person decided it, and whether
+           anybody still can. */
         $basefields = "{$alias}.id, {$alias}.userid, {$alias}.userenrolmentid, {$alias}.status, {$alias}.enrolid,"
             . " {$alias}.timecreated, {$alias}.timedecided, {$alias}.decidedby, {$alias}.keyoutcome";
         if (enrol_get_plugin('apply')->first_response_schema_ready()) {
             $basefields .= ", {$alias}.timefirstdecided";
         }
-        $this->add_base_fields($basefields);
+        $this->add_base_fields($basefields . ', ' . reportengine::inqueue_field($alias));
 
         $this->add_report_columns();
         $this->add_report_filters();
@@ -200,10 +201,10 @@ class course_applications extends system_report {
         /* The scope and the name search, where the report's parameters carry them: the headless view's
            download link passes the ones in force (reportengine adds them to its own table instead), so
            core's download.php, which rebuilds the report from its parameters, writes the rows the
-           reader is looking at. Read through the engine's own vocabulary and cleaning, and built by
-           the same method the rows call uses; each is ANDed with the base conditions above, so a
+           reader is looking at. Built by the same method the rows call uses, for which a scope outside
+           its vocabulary narrows nothing; each is ANDed with the base conditions above, so a
            parameter, which a client sets freely, can only narrow what this reader may already read. */
-        $scope = reportengine::scope((string) $this->get_parameter('scope', 'all', PARAM_ALPHA));
+        $scope = (string) $this->get_parameter('scope', 'all', PARAM_ALPHA);
         $search = reportengine::search((string) $this->get_parameter('search', '', PARAM_TEXT));
         foreach (reportengine::conditions($this, $this->measure(), $scope, $search) as [$sql, $params]) {
             $this->add_base_condition_sql("({$sql})", $params);

@@ -1,2 +1,2 @@
-# RB5: the wait of an undecided record is no longer measured to now.
-s#ELSE :\{\$now\} - \{\$alias\}\.timecreated END#ELSE 0 END#;
+# RB5: the wait of an open record is no longer measured to now.
+s#WHEN \{\$inqueue\} THEN :\{\$now\} - \{\$alias\}\.timecreated END#WHEN {\$inqueue} THEN 0 END#g;

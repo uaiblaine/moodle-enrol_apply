@@ -158,6 +158,10 @@ const QueueView = (props: ViewProps): ReactElement => {
     const [widths, setWidths] = useState<Record<string, number>>({});
 
     const rowsseq = useRef(0);
+    // The grid's writes in flight that the rows depend on, the newest one, and the queue they go through.
+    const gridwrites = useRef(0);
+    const gridseq = useRef(0);
+    const gridqueue = useRef<Promise<void>>(Promise.resolve());
     const summaryseq = useRef(0);
     const rowshold = useRef<(() => void) | null>(null);
     const summaryhold = useRef<(() => void) | null>(null);
@@ -192,10 +196,15 @@ const QueueView = (props: ViewProps): ReactElement => {
     /**
      * Read a page of rows; an answer to an older request than the newest is dropped.
      *
+     * While a choice of columns is being stored nothing is asked: the write reads the rows when it lands.
+     *
      * @param {object} asked What to read.
      * @returns {void}
      */
     const loadRows = useCallback((asked: Query): void => {
+        if (gridwrites.current > 0) {
+            return;
+        }
         const seq = ++rowsseq.current;
         if (!rowshold.current) {
             rowshold.current = hold('enrol_apply/queue:rows');
@@ -377,6 +386,20 @@ const QueueView = (props: ViewProps): ReactElement => {
     };
 
     /**
+     * Forget a search still waiting for its last key, and release its hold.
+     *
+     * @returns {void}
+     */
+    const dropSearch = (): void => {
+        if (searchtimer.current !== null) {
+            window.clearTimeout(searchtimer.current);
+            searchtimer.current = null;
+        }
+        searchhold.current?.();
+        searchhold.current = null;
+    };
+
+    /**
      * The search as typed: sent 300 ms after the last key, from the minimum length; cleared at once.
      * It replaces the address rather than adding a step per key.
      *
@@ -385,22 +408,19 @@ const QueueView = (props: ViewProps): ReactElement => {
      */
     const onSearch = (text: string): void => {
         setSearchtext(text);
-        if (searchtimer.current !== null) {
-            window.clearTimeout(searchtimer.current);
-            searchtimer.current = null;
-        }
         const trimmed = text.trim();
         const applied = trimmed.length >= config.searchmin ? trimmed : '';
         if (applied === query.current.search) {
-            searchhold.current?.();
-            searchhold.current = null;
+            dropSearch();
             return;
         }
         if (text === '') {
-            searchhold.current?.();
-            searchhold.current = null;
+            dropSearch();
             run({search: '', page: 0}, false);
             return;
+        }
+        if (searchtimer.current !== null) {
+            window.clearTimeout(searchtimer.current);
         }
         if (!searchhold.current) {
             searchhold.current = hold('enrol_apply/queue:search');
@@ -451,22 +471,34 @@ const QueueView = (props: ViewProps): ReactElement => {
     /**
      * Store the reader's grid; read the rows again afterwards when the columns changed.
      *
+     * One write at a time, in the order of the presses, as each stores the whole grid; the rows are read once,
+     * after the newest, and an answer asked for before the press is dropped: it holds the old columns.
+     *
      * @param {object} preference The whole grid.
      * @param {boolean} reread Whether the rows depend on it (a column change).
      * @returns {void}
      */
     const writePreference = (preference: Preference, reread: boolean): void => {
         const release = hold('enrol_apply/queue:preference');
-        setPreference(enrolid, preference).then(() => {
-            if (reread) {
-                loadRows(query.current);
+        const seq = reread ? ++gridseq.current : 0;
+        if (reread) {
+            gridwrites.current += 1;
+            rowsseq.current += 1;
+        }
+        const written = gridqueue.current.then(() => setPreference(enrolid, preference)).then(() => true, () => false);
+        gridqueue.current = written.then((stored) => {
+            gridwrites.current -= reread ? 1 : 0;
+            if (reread && seq === gridseq.current) {
+                if (stored) {
+                    loadRows(query.current);
+                } else {
+                    setRowserror(true);
+                    setRowsloading(false);
+                }
             }
+            release();
             return;
-        }).catch(() => {
-            if (reread) {
-                setRowserror(true);
-            }
-        }).finally(release);
+        });
     };
 
     const chosenkeys = allcolumns.filter((column) => !column.fixed && column.active).map((column) => column.key);
@@ -722,6 +754,7 @@ const QueueView = (props: ViewProps): ReactElement => {
                         onClearFilters={() => run({filters: noFilters(), page: 0}, true)}
                         onClearAll={() => {
                             setSearchtext('');
+                            dropSearch();
                             run({filters: noFilters(), search: '', page: 0}, true);
                         }}
                         onColumn={onColumn}

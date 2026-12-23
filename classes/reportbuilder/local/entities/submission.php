@@ -25,6 +25,7 @@ use core_reportbuilder\local\filters\text;
 use core_reportbuilder\local\helpers\database;
 use core_reportbuilder\local\report\column;
 use core_reportbuilder\local\report\filter;
+use enrol_apply\local\queue;
 use enrol_apply\local\submission as submissionhelper;
 use enrol_apply\reportbuilder\local\formatters\submission as formatter;
 
@@ -134,7 +135,10 @@ class submission extends base {
 
     /**
      * SQL giving how many seconds a record waited for a first response: to its first decision, to
-     * its last one on a record decided before the first was recorded, or to now while it has none.
+     * its last one on a record decided before the first was recorded, or to now while it has none
+     * and somebody can still decide it. NULL for one that ended undecided: it waits for nobody, and
+     * an average leaves it out. Whatever uses it adds {@see enrolment_join()}, as a subquery here
+     * would sit inside that average.
      *
      * A deferral is a response and a re-decision is not slowness (AR-D4), so a record deferred
      * and approved later waited as long as it took to defer it; {@see resolution_sql()} measures
@@ -151,6 +155,7 @@ class submission extends base {
     protected function wait_sql(): array {
         $alias = $this->get_table_alias('enrol_apply_submission');
         $now = database::generate_param_name();
+        $inqueue = queue::awaiting_decision_condition($this->get_table_alias('user_enrolments'));
         $first = $this->first_response_ready()
             ? "WHEN {$alias}.timefirstdecided > 0 THEN {$alias}.timefirstdecided - {$alias}.timecreated"
             : '';
@@ -158,7 +163,7 @@ class submission extends base {
         return [
             "CASE {$first}
                   WHEN {$alias}.timedecided > 0 THEN {$alias}.timedecided - {$alias}.timecreated
-                  ELSE :{$now} - {$alias}.timecreated END",
+                  WHEN {$inqueue} THEN :{$now} - {$alias}.timecreated END",
             [$now => \core\di::get(\core\clock::class)->time()],
         ];
     }
@@ -166,7 +171,8 @@ class submission extends base {
     /**
      * SQL giving how many seconds a record waited for a resolution: to the decision that settled
      * it (an approval or a cancellation, the last one when there were several), or to now while
-     * it is pending or deferred.
+     * it is pending or deferred and still in the queue; NULL for one that ended without either. It
+     * needs {@see enrolment_join()} too.
      *
      * The clock and the parameter naming as {@see wait_sql()} has them.
      *
@@ -175,13 +181,14 @@ class submission extends base {
     protected function resolution_sql(): array {
         $alias = $this->get_table_alias('enrol_apply_submission');
         $now = database::generate_param_name();
+        $inqueue = queue::awaiting_decision_condition($this->get_table_alias('user_enrolments'));
         // Class constants, integers: interpolated rather than bound, so the expression stays one parameter.
         $settled = submissionhelper::STATUS_APPROVED . ', ' . submissionhelper::STATUS_CANCELLED;
 
         return [
             "CASE WHEN {$alias}.status IN ({$settled}) AND {$alias}.timedecided > 0
                   THEN {$alias}.timedecided - {$alias}.timecreated
-                  ELSE :{$now} - {$alias}.timecreated END",
+                  WHEN {$inqueue} THEN :{$now} - {$alias}.timecreated END",
             [$now => \core\di::get(\core\clock::class)->time()],
         ];
     }
@@ -381,6 +388,7 @@ class submission extends base {
             $this->get_entity_name()
         ))
             ->add_joins($this->get_joins())
+            ->add_join($this->enrolment_join())
             ->set_type(column::TYPE_INTEGER)
             ->add_field($waitsql, 'waittime', $waitparams)
             ->add_field("{$alias}.timedecided", 'waitdecided')
@@ -406,6 +414,7 @@ class submission extends base {
             $this->get_entity_name()
         ))
             ->add_joins($this->get_joins())
+            ->add_join($this->enrolment_join())
             ->set_type(column::TYPE_INTEGER)
             ->add_field($resolutionsql, 'resolutiontime', $resolutionparams)
             ->add_field("{$alias}.status", 'resolutionstatus')
@@ -771,7 +780,8 @@ class submission extends base {
             $waitsql,
             $waitparams
         ))
-            ->add_joins($this->get_joins());
+            ->add_joins($this->get_joins())
+            ->add_join($this->enrolment_join());
 
         [$resolutionsql, $resolutionparams] = $this->resolution_sql();
         $filters[] = (new filter(
@@ -782,7 +792,8 @@ class submission extends base {
             $resolutionsql,
             $resolutionparams
         ))
-            ->add_joins($this->get_joins());
+            ->add_joins($this->get_joins())
+            ->add_join($this->enrolment_join());
 
         $filters[] = (new filter(
             text::class,

@@ -122,6 +122,9 @@ class submission {
     /** @var string The table holding one frozen row per submitted value. */
     public const ANSWER_TABLE = 'enrol_apply_answer';
 
+    /** @var string What decidedgroups holds for a decider's choice nothing is left of: join none, not the method's own. */
+    public const NO_GROUPS = 'none';
+
     /** @var int Length of enrol_apply_answer.fieldkey; a longer key cannot be stored as it was. */
     public const KEY_LENGTH = 100;
 
@@ -838,9 +841,8 @@ class submission {
 
         /* An empty message is written, not skipped: the message belongs to the decision being
            taken, so approving a re-suspended application with the box left empty must not
-           re-send the message typed for the earlier decision. Callers that have nothing to say
-           about the message do not call this at all - the out-of-band approval route passes no
-           operator input and reaches no writer.
+           re-send the message typed for the earlier decision. The approval made from core's "Edit
+           enrolment" has no box at all, so {@see forget_earlier_decision()} clears it there.
 
            Trimmed rather than merely tested for blankness, which keeps the two properties apart:
            whitespace alone is still not a message (it is stored as the empty string, which
@@ -875,9 +877,10 @@ class submission {
      * explanation written for a decision that was superseded.
      *
      * The empty value is written, not skipped, as for the outcome message: otherwise an
-     * application that comes back to the queue - which core's "Edit enrolment" screen and an
-     * expiredaction of suspend both do - is decided a second time carrying the first decision's
-     * reason, with nothing on screen to say so.
+     * application that comes back to the queue, which suspending it from core's "Edit enrolment"
+     * does, is decided a second time carrying the first decision's reason, with nothing on screen
+     * to say so. (An expiredaction of suspend brings none back: it leaves a past timeend, which the
+     * queue excludes.)
      *
      * @param int $userenrolmentid User enrolment the decision applies to.
      * @param string $note What the decider typed, empty for none.
@@ -912,7 +915,8 @@ class submission {
      *
      * Zero and duplicate ids are dropped before the list is joined. An empty list is stored as
      * the empty string and means "the decider chose nothing", which chosen_groups() reports as
-     * null so the caller falls back to the instance's own list.
+     * null so the caller falls back to the instance's own list. A choice nothing is left of is
+     * another fact, written by {@see forget_earlier_decision()} as NO_GROUPS.
      *
      * @param int $userenrolmentid User enrolment the decision applies to.
      * @param array $groupids Group ids the decider chose, already validated by the caller.
@@ -939,17 +943,15 @@ class submission {
     /**
      * The groups the decider chose, or null when no choice is recorded.
      *
-     * Null means "use the instance's own list", and it is the ONLY way of saying nothing here:
-     * a stored value that parses to no ids reads as no choice, never as an empty array. The
-     * sole caller branches on `=== null` and hands anything else to get_in_or_equal(), which
-     * throws on an empty array.
+     * Null means "use the instance's own list": a stored value that parses to no ids reads as no
+     * choice. An empty array means "join none", and comes from NO_GROUPS alone.
      *
      * record_decided_groups() stores only non-zero ids or the empty string, but a restore writes
      * this column from a foreign archive, so "0", a lone comma, or a list whose ids all fail to
      * map are all shapes the parse has to survive.
      *
      * @param int $userenrolmentid User enrolment the decision applies to.
-     * @return array|null Group ids, never empty; null when nothing usable was recorded.
+     * @return array|null Group ids, empty when the choice has nothing left; null when none was recorded.
      */
     public static function chosen_groups(int $userenrolmentid): ?array {
         global $DB;
@@ -965,6 +967,9 @@ class submission {
         $row = reset($rows);
         if (!$row || trim((string) $row->decidedgroups) === '') {
             return null;
+        }
+        if ($row->decidedgroups === self::NO_GROUPS) {
+            return [];
         }
 
         $ids = array_values(array_filter(array_map('intval', explode(',', (string) $row->decidedgroups))));
@@ -1063,9 +1068,9 @@ class submission {
      * A zero is written rather than skipped. It means "no role was chosen, use the instance's
      * own", which is exactly what an approval submitted with the select left alone means - so
      * writing it lets a later decision REPLACE an earlier one. Skipping it would make a stored
-     * role sticky: a row that comes back to the queue, which core's "Edit enrolment" screen and
-     * an expiredaction of "suspend" both do, would be approved a second time with the superseded
-     * role and nothing on screen to say so.
+     * role sticky: a row that comes back to the queue, which suspending it from core's "Edit
+     * enrolment" does, would be approved a second time with the superseded role and nothing on
+     * screen to say so.
      *
      * @param int $userenrolmentid User enrolment the decision applies to.
      * @param int $roleid Role the decider chose, already allowlisted by the caller; 0 for none.
@@ -1082,6 +1087,58 @@ class submission {
                 'id' => $row->id,
                 'decidedrole' => $clean,
             ]);
+        }
+    }
+
+    /**
+     * Forget what an earlier decision said, before an approval made where nobody could say anything.
+     *
+     * Core's "Edit enrolment" gives an application back with no message, no note and no chooser, so
+     * whatever the record holds belongs to an earlier decision: the message would be sent to the
+     * applicant a second time, the note would explain a decision it was not written for, and the
+     * role and the groups would be given again although somebody may have taken them away since.
+     *
+     * The message and the note go. Of the role and the groups the record keeps what the applicant
+     * still holds in the course, by whatever route: forgetting those too would have the approval add
+     * the method's own beside them. A choice of groups none of which is still held stays a choice,
+     * of none: the method's own list may name one the decider had left out. Nothing the applicant
+     * holds is removed here.
+     *
+     * @param int $userenrolmentid User enrolment being approved.
+     * @param int $courseid Its course.
+     * @param int $userid The applicant.
+     * @return void
+     */
+    public static function forget_earlier_decision(int $userenrolmentid, int $courseid, int $userid): void {
+        global $DB;
+
+        self::record_outcome_message($userenrolmentid, '');
+        self::record_decision_note($userenrolmentid, '');
+
+        $role = self::chosen_role($userenrolmentid);
+        if ($role !== null) {
+            $held = $DB->record_exists('role_assignments', [
+                'userid' => $userid,
+                'roleid' => $role,
+                'contextid' => \context_course::instance($courseid)->id,
+            ]);
+            self::record_decided_role($userenrolmentid, $held ? $role : 0);
+        }
+
+        $groups = self::chosen_groups($userenrolmentid);
+        if ($groups) {
+            [$insql, $params] = $DB->get_in_or_equal($groups, SQL_PARAMS_NAMED);
+            $held = $DB->get_fieldset_select(
+                'groups_members',
+                'DISTINCT groupid',
+                "userid = :userid AND groupid {$insql}",
+                ['userid' => $userid] + $params
+            );
+            $left = array_intersect($groups, array_map('intval', $held));
+            self::record_decided_groups($userenrolmentid, $left);
+            if (!$left) {
+                $DB->set_field('enrol_apply_submission', 'decidedgroups', self::NO_GROUPS, ['userenrolmentid' => $userenrolmentid]);
+            }
         }
     }
 

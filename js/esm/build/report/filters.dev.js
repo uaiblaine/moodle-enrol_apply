@@ -51,8 +51,8 @@ const chosen = /* @__PURE__ */ __name((filter) => {
   }
   return String(value);
 }, "chosen");
-const withChoice = /* @__PURE__ */ __name((filters, filter, value) => {
-  const values = without(filters, filter);
+const withChoice = /* @__PURE__ */ __name((set, filter, value) => {
+  const values = without(set, filter);
   if (filter.facet === "waited") {
     values[`${filter.name}_operator`] = value === "" ? ANY_VALUE : DURATION_MINIMUM;
     values[`${filter.name}_value`] = value === "" ? 0 : Number(value);
@@ -66,8 +66,8 @@ const withChoice = /* @__PURE__ */ __name((filters, filter, value) => {
   }
   return values;
 }, "withChoice");
-const without = /* @__PURE__ */ __name((filters, filter) => {
-  const values = allValues(filters);
+const without = /* @__PURE__ */ __name((set, filter) => {
+  const values = { ...set };
   for (const key of Object.keys(values)) {
     if (key.startsWith(`${filter.name}_`)) {
       delete values[key];

@@ -155,18 +155,43 @@ final class reportengine {
     }
 
     /**
-     * SQL that is true of a record still awaiting what the wait measures.
+     * SQL that is true of a record still awaiting what the wait measures, and that somebody can decide.
      *
-     * The first response: no decision yet. The resolution: no approval or cancellation yet, so a
-     * deferred record is open. The same split the entity's wait_sql() and resolution_sql() make
-     * between "to a decision" and "to now", and the one {@see is_open()} applies per row; the two
-     * must agree (test_the_scope_and_the_summary_agree_on_what_is_open).
+     * {@see undecided_sql()} and a user enrolment still in the queue: an applicant unenrolled from the
+     * course, or one whose period ran out, waits for nobody. The same rule {@see is_open()} applies per
+     * row; the two must agree (test_the_scope_and_the_summary_agree_on_what_is_open).
      *
      * @param string $alias The submission table's alias.
      * @param string $measure 'first' or 'resolution'.
      * @return string The condition; integers only, so no parameters.
      */
     public static function open_sql(string $alias, string $measure): string {
+        return '(' . self::undecided_sql($alias, $measure) . ' AND '
+            . queue::awaiting_decision_exists("{$alias}.userenrolmentid") . ')';
+    }
+
+    /**
+     * The field {@see is_open()} reads beside a record's own columns: 1 while its enrolment is in the queue.
+     *
+     * @param string $alias The submission table's alias.
+     * @return string The field, named "inqueue"; no parameters.
+     */
+    public static function inqueue_field(string $alias): string {
+        return 'CASE WHEN ' . queue::awaiting_decision_exists("{$alias}.userenrolmentid") . ' THEN 1 ELSE 0 END AS inqueue';
+    }
+
+    /**
+     * SQL that is true of a record nobody has given what the wait measures.
+     *
+     * The first response: no decision yet. The resolution: no approval or cancellation yet, so a
+     * deferred record is undecided. The same split the entity's wait_sql() and resolution_sql() make
+     * before they measure to a decision, and {@see is_undecided()} per row.
+     *
+     * @param string $alias The submission table's alias.
+     * @param string $measure 'first' or 'resolution'.
+     * @return string The condition; integers only, so no parameters.
+     */
+    protected static function undecided_sql(string $alias, string $measure): string {
         if ($measure === 'resolution') {
             $settled = submission::STATUS_APPROVED . ', ' . submission::STATUS_CANCELLED;
 
@@ -179,11 +204,24 @@ final class reportengine {
     /**
      * Whether a record is still awaiting what the wait measures; {@see open_sql()} per row.
      *
-     * @param stdClass $record The record: status and timedecided.
+     * @param stdClass $record The record: status, timedecided and the {@see inqueue_field()}.
      * @param string $measure 'first' or 'resolution'.
      * @return bool True while open.
      */
     public static function is_open(stdClass $record, string $measure): bool {
+        return self::is_undecided($record, $measure) && (int) $record->inqueue === 1;
+    }
+
+    /**
+     * Whether nobody gave a record what the wait measures; {@see undecided_sql()} per row.
+     *
+     * Undecided and not open, it has ended: nobody can decide it any more.
+     *
+     * @param stdClass $record The record: status and timedecided.
+     * @param string $measure 'first' or 'resolution'.
+     * @return bool True while undecided.
+     */
+    protected static function is_undecided(stdClass $record, string $measure): bool {
         if ($measure === 'resolution') {
             $status = (int) $record->status;
             $settled = $status === submission::STATUS_APPROVED || $status === submission::STATUS_CANCELLED;
@@ -198,11 +236,11 @@ final class reportengine {
      * How many seconds a record waited for what is measured, to now while it is open.
      *
      * The entity's wait_sql() and resolution_sql() in PHP, so a client computes with the same
-     * number the column sorts and filters by. Never negative: a restored record may carry a
-     * decision older than its submission.
+     * number the column sorts and filters by; 0 where they have none, on a record that ended
+     * undecided. Never negative: a restored record may carry a decision older than its submission.
      *
-     * @param stdClass $record The record: status, timecreated, timedecided and, once the schema has
-     *     it, timefirstdecided.
+     * @param stdClass $record The record: status, timecreated, timedecided, the
+     *     {@see inqueue_field()} and, once the schema has it, timefirstdecided.
      * @param string $measure 'first' or 'resolution'.
      * @param int $now The clock's time.
      * @return int Seconds.
@@ -211,6 +249,9 @@ final class reportengine {
         $created = (int) $record->timecreated;
         if (self::is_open($record, $measure)) {
             return max(0, $now - $created);
+        }
+        if (self::is_undecided($record, $measure)) {
+            return 0;
         }
         $first = (int) ($record->timefirstdecided ?? 0);
         $end = $measure === 'first' && $first > 0 ? $first : (int) $record->timedecided;
@@ -356,12 +397,13 @@ final class reportengine {
      * One query over the report table's own FROM and WHERE, the scope and the search included, so
      * the summary cannot count a row the reader's table would not show (section 5 of the study).
      * Each record is open (awaiting what is measured), decided by a person (its wait goes into the
-     * median), or decided without one (a key admission, or no decider): the three counts add up to
-     * the table's total. Percentiles are computed here, over the decided waits, because the DML
+     * median), decided without one (a key admission, or no decider), or ended undecided (nobody can
+     * decide it any more, and it is mixed into none of the others): the four counts add up to the
+     * table's total. Percentiles are computed here, over the decided waits, because the DML
      * layer has no portable percentile.
      *
      * A reader the separate-groups rule narrows gets the compact band (AR-D17): the median, what is
-     * still open and the decisions without a person; no 90th percentile, distribution or breakdown.
+     * still open, what ended undecided and the decisions without a person; no 90th percentile, distribution or breakdown.
      *
      * @param course_applications $report The report, as {@see report()} returned it.
      * @param array $options 'measure' (read here, not from the report), 'scope', 'search'.
@@ -388,10 +430,11 @@ final class reportengine {
         if (enrol_get_plugin('apply')->first_response_schema_ready()) {
             $fields .= ", {$alias}.timefirstdecided";
         }
+        $fields .= ', ' . self::inqueue_field($alias);
         $sql = "SELECT {$fields} FROM {$table->sql->from} WHERE {$table->sql->where}";
 
         $now = \core\di::get(\core\clock::class)->time();
-        $total = $open = $withoutperson = $late = 0;
+        $total = $open = $withoutperson = $ended = $late = 0;
         $oldest = null;
         $waits = [];
         $bymethod = [];
@@ -412,6 +455,10 @@ final class reportengine {
                 if ($age > self::LATE) {
                     $late++;
                 }
+                continue;
+            }
+            if (self::is_undecided($record, $measure)) {
+                $ended++;
                 continue;
             }
             if (!self::decided_by_person($record)) {
@@ -438,6 +485,7 @@ final class reportengine {
             'decided' => count($waits),
             'open' => $open,
             'withoutperson' => $withoutperson,
+            'ended' => $ended,
             'late' => $late,
             'oldest' => $oldest,
             'median' => self::percentile($waits, 0.5),
@@ -528,7 +576,7 @@ final class reportengine {
      *
      * @param course_applications $report The instance whose aliases the SQL uses.
      * @param string $measure A cleaned measure, which the scope reads.
-     * @param string $scope A cleaned scope ({@see scope()}).
+     * @param string $scope A scope; one outside {@see SCOPES} narrows nothing.
      * @param string $search A cleaned search ({@see search()}), '' for none.
      * @return array Each: [the condition, its named parameters].
      */
@@ -537,9 +585,11 @@ final class reportengine {
 
         $alias = $report->submission_alias();
         $conditions = [];
-        if ($scope !== 'all') {
-            $open = self::open_sql($alias, $measure);
-            $conditions[] = [$scope === 'awaiting' ? $open : "NOT ({$open})", []];
+        if ($scope === 'awaiting') {
+            $conditions[] = [self::open_sql($alias, $measure), []];
+        } else if ($scope === 'decided') {
+            // Not "not open": an application that ended undecided is under neither.
+            $conditions[] = ['NOT (' . self::undecided_sql($alias, $measure) . ')', []];
         }
 
         $filter = $report->get_filter('user:fullname');

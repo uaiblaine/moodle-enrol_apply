@@ -1,0 +1,2 @@
+# NM5: one task tells every decider, so one failure stops the rest and a retry repeats the first.
+s#                \$task = new \\enrol_apply\\task\\notify_application\(\);\n                \$task->set_component\('enrol_apply'\);\n                \$task->set_custom_data\(\['submissionid' => \$submissionid, 'recipientid'.*?queue_adhoc_task\(\$task, true\);\n#                \$this->notify_new_application(\$submissionid, (int) \$id);\n#s;

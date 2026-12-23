@@ -6,8 +6,53 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Security
+
+- **A refused applicant no longer sees the course on the refusal** (2026112504). `apply.php` set the
+  course on the page before it asked whether the reader may apply, so the error page carried the
+  course's name, menu and blocks. The rule is now `application_form::require_may_apply()`, asked first
+  by the page and by the modal alike.
+- **An application is decided by one request at a time.** Two deciders, or one pressing twice, could
+  each read it as pending, and an approval could complete on an enrolment the other request had just
+  cancelled, leaving a role and a message to somebody not enrolled. Each decision holds a lock for its
+  application and reads it again under the lock; one somebody else is deciding is skipped, not
+  counted, and reported in a sentence of its own. An enrolment removed from core's own pages in the middle gives nothing either.
+- **`enrol/apply:manageapplications` carries `RISK_PERSONAL`**, as the viewing capability does:
+  whoever decides reads what every applicant submitted.
+
+### Fixed
+
+- **An approval given back from core's "Edit enrolment" no longer repeats an earlier decision.** The
+  message and the internal note of that decision are cleared, and a role or a group it chose is given
+  again only while the applicant still holds it. When none of the chosen groups is held any more, the
+  approval joins none, not the method's own.
+- **The applications report counts apart what nobody can decide any more.** An undecided application
+  whose applicant was unenrolled, or whose end date passed, was "still open" for ever, with a wait that
+  kept growing and pulled the averages of custom reports. It is now "Ended without a decision", a figure
+  of its own (`ended` in `enrol_apply_report_summary`), listed under "All" only, with no wait.
+- **A second filter chosen while the first loads keeps the first** in the applications report. Choices
+  are stored one at a time and build on the one before, an answer overtaken by a newer choice is never
+  drawn, and a filter that could not be stored says so and is sent again by "Retry". The columns of the
+  report and of the queue had the same defect.
+- A failed read is announced to screen readers and shown over an empty list and over the last figures
+  too, and the queue announces the selection from a region that exists before the first tick.
+- An end date in a message is written in the applicant's time zone.
+- Uninstalling removes the questions the methods asked, and deleting a course while the plugin is
+  disabled removes their fields as well as their categories. Fields of a type the site disabled, or
+  no longer has, go too.
+- The help of "Enrolment expiry action" and of the default status says what each option does; two
+  English typing errors.
+
 ### Changed
 
+- **Every notice is sent by a background task**, in its reader's language: a new application, an
+  admission by key, a deferral and a cancellation join the approval, which already was. Applying and
+  deciding in bulk no longer wait for the messages, and nobody is told of an application decided or
+  withdrawn before cron ran. Each decider is told by a task of their own, so one notice that fails is
+  retried alone; a message corrected before cron is sent once, as corrected. New ad-hoc tasks `notify_application` and `notify_decision`.
+- The answers left without their record are swept by the daily purge, no longer on every course
+  deletion, and on a site that keeps its records for ever too.
+- The queue's meters and muted text follow the theme's own tokens where it declares them.
 - Release zips and GitHub downloads now carry `lang/pt_br`, with every other language in the
   repository: many sites install straight from GitHub. The package for the Moodle plugins
   directory stays English-only and is built apart.

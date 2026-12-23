@@ -62,6 +62,7 @@ $string['applicationkeyforreview_body'] = 'Sua chave de {$a} foi aceita. Sua sol
 $string['applicationkeygroupfull_body'] = 'Sua chave de {$a} é válida, mas esse grupo não tem mais vagas. Sua solicitação aguarda uma decisão, e você será avisado assim que ela for analisada.';
 $string['applicationkeynoplace_body'] = 'Sua chave de {$a} é válida, mas este curso não tem mais vagas. Sua solicitação aguarda uma decisão, e você será avisado assim que ela for analisada.';
 $string['applicationkeyunconfirmed_body'] = 'Sua chave de {$a} é válida, mas não foi possível confirmar uma vaga para você agora. Sua solicitação aguarda uma decisão, e você será avisado assim que ela for analisada.';
+$string['applicationsbusy'] = 'Solicitações deixadas como estavam, porque outra decisão sobre elas estava sendo registrada naquele momento: {$a}. Veja como ficaram e decida as que ainda aguardam.';
 $string['applicationsclosednotice'] = 'Este método de inscrição tem {$a->held} de no máximo {$a->limit} solicitações e não aceita mais nenhuma. {$a->deferred} delas estão adiadas, e uma solicitação adiada não é liberada por nada: cancele as que você não precisa mais para abrir espaço.';
 $string['applicationsnonedecided'] = 'Nenhuma solicitação foi decidida. As que você selecionou não aguardam mais decisão, ou não cabe a você decidi-las.';
 $string['applicationsskipped'] = 'Solicitações deixadas como estavam, porque não aguardavam mais decisão ou não cabia a você decidi-las: {$a}';
@@ -299,7 +300,21 @@ $string['eventapplicationapproved'] = 'Solicitação de inscrição aprovada';
 $string['eventapplicationcancelled'] = 'Solicitação de inscrição cancelada';
 $string['eventapplicationdeferred'] = 'Solicitação de inscrição adiada';
 $string['expiredaction'] = 'Ação na expiração da inscrição';
-$string['expiredaction_help'] = 'Selecione a ação a ser executada quando a inscrição do usuário expirar. Observe que alguns dados e configurações do usuário são removidos do curso durante o cancelamento da inscrição.';
+$string['expiredaction_help'] = 'O que acontece com uma inscrição feita por este método quando o prazo dela termina. A pessoa deixa de entrar no curso por ela em qualquer caso; as opções definem o que é mantido.
+
+* **Manter usuário inscrito**: a inscrição, o papel, os grupos e as notas ficam como estão, marcados como fora do prazo.
+* **Desativar inscrição no curso**: a inscrição é suspensa. O papel e os grupos ficam.
+* **Desativar inscrição no curso e remover papéis**: a inscrição é suspensa e o papel dado por este método é removido.
+* **Desinscrever usuário do curso**: a inscrição é excluída, com os grupos, e as notas saem do livro de notas. Não pode ser desfeito.
+
+**Quando usar cada uma**
+
+* As pessoas voltam para outro período e continuam de onde pararam: a primeira opção.
+* A lista de participantes deve mostrar logo quem já saiu: a segunda opção.
+* O papel deste método também conta em relatórios ou restrições e deve acabar com o prazo: a terceira opção.
+* Nada da pessoa deve ficar no curso: a quarta opção.
+
+**Exemplo**: inscrições de 90 dias em um curso renovado todo ano. Com a primeira opção, estender a data final devolve o curso com tudo o que havia nele.';
 $string['expiry_desc'] = '';
 $string['expiry_heading'] = 'Configurações de expiração';
 $string['expirymessageenrolledbody'] = 'Prezado(a) {$a->user},
@@ -546,9 +561,11 @@ $string['notify_help'] = 'Quem recebe uma mensagem quando alguém solicita por e
 * O coordenador quer todas as solicitações, além dos moderadores: quem decide pelo grupo, mais o coordenador pelo nome.
 
 Ninguém é avisado de uma solicitação que não pode decidir: num curso em modo de grupos separados, o moderador só recebe as dos próprios grupos. Os mentores do solicitante e as pessoas que a administração escolheu para o site todo também são avisados.';
+$string['notifyapplicationtask'] = 'Envio de notificações de novas solicitações de inscrição';
 $string['notifyapprovaltask'] = 'Envio de notificação de aprovação de inscrição';
 $string['notifycoursebased'] = 'Notificação de nova solicitação de inscrição (por instância, ex.: professores do curso)';
 $string['notifycoursebased_desc'] = 'Padrão para novas instâncias: notificar todos que possuem a capacidade \'Gerenciar solicitações de inscrição\' no curso correspondente (ex.: professores e gerentes)';
+$string['notifydecisiontask'] = 'Envio de notificação de adiamento ou cancelamento de solicitação';
 $string['notifyglobal'] = 'Notificação de nova solicitação de inscrição (global, ex.: gerentes e administradores)';
 $string['notifyglobal_desc'] = 'Defina quem é notificado sobre novas solicitações de inscrição em qualquer curso.';
 $string['notifygroupdeciders'] = 'Quem decide pelo grupo da solicitação';
@@ -814,6 +831,8 @@ $string['reportviewdistfirst'] = 'Distribuição da primeira resposta';
 $string['reportviewdistresolution'] = 'Distribuição da resolução';
 $string['reportviewdownload'] = 'Baixar';
 $string['reportviewempty'] = 'Nenhuma solicitação foi feita ainda.';
+$string['reportviewended'] = 'Encerradas sem decisão';
+$string['reportviewendedsub'] = 'Sem inscrição no curso ou com o prazo vencido: ninguém pode mais decidir';
 $string['reportviewfilterchip'] = '{$a->title}: {$a->value}';
 $string['reportviewfilters'] = 'Filtros';
 $string['reportviewfilterson'] = 'Filtros em vigor: {$a}';
@@ -1042,7 +1061,12 @@ $string['selectapplicant'] = 'Selecionar {$a}';
 $string['sendexpirynotificationstask'] = 'Envio de notificações de expiração de inscrição';
 $string['startapplication'] = 'Iniciar solicitação';
 $string['status'] = 'Permitir as inscrições existentes';
-$string['status_desc'] = 'Permitir o acesso ao curso a usuários inscritos internamente.';
+$string['status_desc'] = 'Se um método adicionado a um curso começa ativado. Cada curso pode mudar isso depois.
+
+* **Sim**: as pessoas podem enviar solicitações assim que o método é adicionado, e quem ele inscreve entra no curso.
+* **Não**: o método começa desativado. Ninguém envia solicitações por ele, e quem já está inscrito por ele não entra no curso por esse método, até que alguém o ative.
+
+**Exemplo**: os professores adicionam o método enquanto ainda preparam o curso. Com Não, as solicitações só começam quando eles o ativam.';
 $string['status_help'] = 'Liga ou desliga o método inteiro.
 
 * **Sim**: as inscrições aprovadas dão acesso ao curso, e as solicitações podem ser enviadas e decididas.

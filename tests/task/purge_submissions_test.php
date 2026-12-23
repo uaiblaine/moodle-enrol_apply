@@ -465,4 +465,37 @@ final class purge_submissions_test extends \advanced_testcase {
 
         $this->assertNotEmpty((new purge_submissions())->get_name());
     }
+
+    /**
+     * The daily run deletes the frozen answers whose record is gone, and keeps the rest, on a site
+     * that keeps its records for ever too.
+     *
+     * No path of this plugin leaves such a row - each deletes the answers before the record - so
+     * the orphan is made by deleting the record directly, as a hand edit or another tool would.
+     * Every value it holds is something an applicant typed, with nothing left to say whose.
+     *
+     * Changes that must make it fail: the sweep gone, or made only when there is a retention period.
+     *
+     * @return void
+     */
+    public function test_the_daily_run_deletes_answers_whose_record_is_gone(): void {
+        global $DB;
+
+        set_config('retentiondays', 0, 'enrol_apply');
+        $this->assertSame(0, submission::retention_seconds(), 'the precondition: nothing is purged by age');
+        $live = $this->seed(60 * DAYSECS, submission::STATUS_PENDING, 0);
+        $orphaned = $this->seed(60 * DAYSECS, submission::STATUS_PENDING, 0);
+        foreach ([$live, $orphaned] as $id) {
+            submission::write_answers($id, [['key' => 's_city', 'label' => 'City', 'value' => 'Recife']]);
+        }
+        $DB->delete_records('enrol_apply_submission', ['id' => $orphaned]);
+
+        ob_start();
+        (new purge_submissions())->execute();
+        ob_end_clean();
+
+        $this->assertSame(0, $DB->count_records(submission::ANSWER_TABLE, ['submissionid' => $orphaned]));
+        $this->assertSame(1, $DB->count_records(submission::ANSWER_TABLE, ['submissionid' => $live]));
+        $this->assertTrue($DB->record_exists('enrol_apply_submission', ['id' => $live]));
+    }
 }

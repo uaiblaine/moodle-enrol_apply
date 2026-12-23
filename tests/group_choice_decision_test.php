@@ -28,6 +28,7 @@ global $CFG;
 // At file scope so the CoversClass targets below resolve when PHPUnit reads the attribute.
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
 require_once($CFG->dirroot . '/enrol/apply/renderer.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * The decision side of the applicant's group choice (docs/design/applicant-group-choice.md, G5).
@@ -53,6 +54,8 @@ require_once($CFG->dirroot . '/enrol/apply/renderer.php');
 #[CoversClass(\enrol_apply\reportbuilder\local\entities\submission::class)]
 #[CoversClass(\enrol_apply\reportbuilder\local\formatters\submission::class)]
 final class group_choice_decision_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var string A name carrying both characters an escaper rewrites. */
     private const AWKWARD = 'R&D < Team';
 
@@ -176,6 +179,7 @@ final class group_choice_decision_test extends \advanced_testcase {
             submission::KEY_NONE,
             $group ? (int) $group->id : 0
         );
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);

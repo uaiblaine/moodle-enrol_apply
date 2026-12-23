@@ -48,7 +48,26 @@ class purge_submissions extends \core\task\scheduled_task {
      * @return void
      */
     public function execute() {
+        $this->sweep_orphaned_answers();
         $this->purge(new \text_progress_trace());
+    }
+
+    /**
+     * Delete the frozen answers whose application record is gone.
+     *
+     * No path of this plugin leaves any, as each deletes the answers first, but a record deleted by
+     * hand or by another tool would leave every value the applicant typed with nothing left to say
+     * whose it was. Whatever the retention period: an answer without its record is kept for nobody.
+     *
+     * @return void
+     */
+    protected function sweep_orphaned_answers(): void {
+        global $DB;
+
+        $DB->delete_records_select(
+            'enrol_apply_answer',
+            'NOT EXISTS (SELECT 1 FROM {enrol_apply_submission} s WHERE s.id = {enrol_apply_answer}.submissionid)'
+        );
     }
 
     /**

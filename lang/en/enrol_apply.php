@@ -64,6 +64,7 @@ $string['applicationkeyforreview_body'] = 'Your key for {$a} was accepted. Your 
 $string['applicationkeygroupfull_body'] = 'Your key for {$a} is valid, but that group has no seats left. Your application is waiting for a decision, and you will be notified once it has been reviewed.';
 $string['applicationkeynoplace_body'] = 'Your key for {$a} is valid, but this course has no places left. Your application is waiting for a decision, and you will be notified once it has been reviewed.';
 $string['applicationkeyunconfirmed_body'] = 'Your key for {$a} is valid, but a place for you could not be confirmed just now. Your application is waiting for a decision, and you will be notified once it has been reviewed.';
+$string['applicationsbusy'] = 'Applications left alone, because another decision on them was being recorded at that moment: {$a}. See how they stand now, and decide the ones still waiting.';
 $string['applicationsclosednotice'] = 'This enrolment method holds {$a->held} of a maximum {$a->limit} applications and is accepting no more. {$a->deferred} of them are deferred, and a deferred application is freed by nothing: cancel the ones you no longer need to make room.';
 $string['applicationsnonedecided'] = 'No application was decided. The ones you selected are no longer awaiting a decision, or are not yours to decide.';
 $string['applicationsskipped'] = 'Applications left alone, because they were no longer awaiting a decision or were not yours to decide: {$a}';
@@ -301,7 +302,21 @@ $string['eventapplicationapproved'] = 'Enrolment application approved';
 $string['eventapplicationcancelled'] = 'Enrolment application cancelled';
 $string['eventapplicationdeferred'] = 'Enrolment application deferred';
 $string['expiredaction'] = 'Enrolment expiry action';
-$string['expiredaction_help'] = 'Select action to carry out when user enrolment expires. Please note that some user data and settings are purged from course during course unenrolment.';
+$string['expiredaction_help'] = 'What happens to an enrolment given by this method once its period ends. The person can no longer enter the course through it, whatever you choose; the options decide what is kept.
+
+* **Keep user enrolled**: the enrolment, its role, its groups and its grades stay as they are, marked as not current.
+* **Disable course enrolment**: the enrolment is suspended. The role and the groups stay.
+* **Disable course enrolment and remove roles**: the enrolment is suspended and the role this method gave is removed.
+* **Unenrol user from course**: the enrolment is deleted, with the groups, and the grades leave the gradebook. It cannot be undone.
+
+**When to use each one**
+
+* People come back for another period and continue where they stopped: the first option.
+* The participants list should show at a glance who has left: the second option.
+* A role from this method also counts in reports or restrictions, and should end with the period: the third option.
+* Nothing of the person should stay in the course: the fourth option.
+
+**Example**: enrolments of 90 days in a course people renew every year. With the first option, extending the end date gives back the course with everything in it.';
 $string['expiry_desc'] = '';
 $string['expiry_heading'] = 'Expiry settings';
 $string['expirymessageenrolledbody'] = 'Dear {$a->user},
@@ -548,9 +563,11 @@ $string['notify_help'] = 'Who gets a message when somebody applies through this 
 * The coordinator wants every application beside the moderators: the deciders of the group, plus the coordinator by name.
 
 Nobody is told of an application they cannot decide: in a course in separate groups mode, a moderator hears only of their own groups. The applicant\'s mentors and the people the administration chose for the whole site are told as well.';
+$string['notifyapplicationtask'] = 'Apply enrolment send new application notifications task';
 $string['notifyapprovaltask'] = 'Apply enrolment send approval notification task';
 $string['notifycoursebased'] = 'New enrolment application notification (instance based, eg. course teachers)';
-$string['notifycoursebased_desc'] = 'Default for new instances: Notify everyone who have the \'Manage apply enrolment\' capability for the corresponding course (eg. teachers and managers)';
+$string['notifycoursebased_desc'] = 'Default for new instances: Notify everyone who has the \'Manage apply enrolment\' capability for the corresponding course (eg. teachers and managers)';
+$string['notifydecisiontask'] = 'Apply enrolment send deferral and cancellation notification task';
 $string['notifyglobal'] = 'New enrolment application notification (global, eg. global managers and admins)';
 $string['notifyglobal_desc'] = 'Define who gets notified about new enrolment applications for any course.';
 $string['notifygroupdeciders'] = 'The deciders of the application\'s group';
@@ -594,7 +611,7 @@ $string['placestaken'] = '{$a->taken} of {$a->limit}';
 $string['placestakenlabel'] = 'Places taken';
 $string['placestakennolimit'] = '{$a}, no limit';
 $string['pluginname'] = 'Course enrol confirmation';
-$string['pluginname_desc'] = 'With this plug-in users can apply to be enrolled in a course. A teacher or site manager will then have to approve the enrolment before the user gets enroled.';
+$string['pluginname_desc'] = 'With this plug-in users can apply to be enrolled in a course. A teacher or site manager will then have to approve the enrolment before the user gets enrolled.';
 $string['pluginname_keyonly'] = 'Enrolment with a group key';
 $string['pluginname_keyreview'] = 'Application with a group key';
 $string['presetchosen'] = 'Chosen';
@@ -816,6 +833,8 @@ $string['reportviewdistfirst'] = 'Distribution of the first response';
 $string['reportviewdistresolution'] = 'Distribution of the resolution';
 $string['reportviewdownload'] = 'Download';
 $string['reportviewempty'] = 'No application has been made yet.';
+$string['reportviewended'] = 'Ended without a decision';
+$string['reportviewendedsub'] = 'No longer enrolled, or past the end date: nobody can decide them';
 $string['reportviewfilterchip'] = '{$a->title}: {$a->value}';
 $string['reportviewfilters'] = 'Filters';
 $string['reportviewfilterson'] = 'Filters: {$a} in force';
@@ -1044,7 +1063,12 @@ $string['selectapplicant'] = 'Select {$a}';
 $string['sendexpirynotificationstask'] = 'Apply enrolment send expiry notifications task';
 $string['startapplication'] = 'Start application';
 $string['status'] = 'Allow existing enrolments';
-$string['status_desc'] = 'Allow course access of internally enrolled users.';
+$string['status_desc'] = 'Whether a method added to a course starts enabled. Each course can change it afterwards.
+
+* **Yes**: people can apply as soon as the method is added, and whoever it enrols can enter the course.
+* **No**: the method starts disabled. Nobody can apply through it, and people already enrolled through it cannot enter the course by it, until somebody enables it.
+
+**Example**: teachers add the method while still preparing the course. With No, applications begin only when they enable it.';
 $string['status_help'] = 'Switches the whole method on or off.
 
 * **Yes**: approved enrolments give access to the course, and applications can be sent and decided.

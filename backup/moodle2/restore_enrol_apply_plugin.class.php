@@ -343,13 +343,15 @@ class restore_enrol_apply_plugin extends restore_enrol_plugin {
      *
      * Dropping is safe because \enrol_apply\local\submission::chosen_groups() reads a value
      * naming no group as "no choice recorded", which puts the enrolment method's own list
-     * back in charge. It must not return an empty array there: its caller passes the result
-     * to get_in_or_equal(), which throws on one.
+     * back in charge. The mark of a choice nothing is left of names no group either, and travels.
      *
      * @param string $decidedgroups Comma-separated group ids as the archive carries them.
      * @return string Comma-separated group ids in this site, empty when none mapped.
      */
     protected function mapped_groups(string $decidedgroups): string {
+        if ($decidedgroups === \enrol_apply\local\submission::NO_GROUPS) {
+            return $decidedgroups;
+        }
         $mapped = [];
 
         foreach (array_filter(array_map('intval', explode(',', $decidedgroups))) as $old) {

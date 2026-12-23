@@ -47,6 +47,45 @@ final class decision {
     /** @var int[] User enrolment ids the last confirm apply() call decided, see confirmed_ids(). */
     private static array $confirmed = [];
 
+    /** @var int How many applications the last apply() call left alone because another request was deciding them. */
+    private static int $busy = 0;
+
+    /**
+     * What to tell the operator of the last apply() call.
+     *
+     * Each decision method silently skips a row it will not act on - no longer awaiting a decision, in
+     * a course this operator may not decide in, or with its enrolment gone - and only the method knows
+     * which rows it reached. One another request was deciding is told apart, since it may still wait.
+     *
+     * A skipped row is a warning beside the message, not an error: somebody else may be working the same
+     * queue, so one selection can legitimately hold both.
+     *
+     * @param int $posted How many ids were posted.
+     * @param int $decided What apply() returned.
+     * @return array 'message', 'success' (whether anything was decided) and 'warnings', a list.
+     */
+    public static function outcome(int $posted, int $decided): array {
+        $skipped = $posted - $decided - self::$busy;
+        $busy = self::$busy > 0 ? get_string('applicationsbusy', 'enrol_apply', self::$busy) : '';
+        $warnings = $skipped > 0 ? [get_string('applicationsskipped', 'enrol_apply', $skipped)] : [];
+
+        // Nothing but busy rows: that sentence is the whole answer.
+        if ($decided === 0 && $skipped <= 0 && $busy !== '') {
+            return ['message' => $busy, 'success' => false, 'warnings' => []];
+        }
+        if ($busy !== '') {
+            $warnings[] = $busy;
+        }
+
+        return [
+            'message' => $decided > 0
+                ? get_string('applicationsupdated', 'enrol_apply')
+                : get_string('applicationsnonedecided', 'enrol_apply'),
+            'success' => $decided > 0,
+            'warnings' => $warnings,
+        ];
+    }
+
     /**
      * The user enrolments the last apply() call confirmed, which the posted list may exceed.
      *
@@ -106,8 +145,8 @@ final class decision {
      * Apply one posted decision.
      *
      * An id that names no {user_enrolments} row lands in the group carrying the plain message, so
-     * the decision method still meets it and skips it, and manage.php's "left alone" count, which
-     * is the posted count minus the returned one, stays right. A message keyed by a method none
+     * the decision method still meets it and skips it, and the "left alone" count of
+     * {@see outcome()} stays right. A message keyed by a method none
      * of the posted rows belongs to selects nothing and so changes nothing.
      *
      * @param string $action confirm, wait or cancel: manage.php's formaction.
@@ -133,8 +172,12 @@ final class decision {
 
         $decided = 0;
         self::$confirmed = [];
+        self::$busy = 0;
+        // One object for every group: once it missed a lock it waits for no other.
+        $plugin = enrol_get_plugin('apply');
         foreach (self::groups($userenrolmentids, $message, $messages) as $group) {
-            $decided += self::decide($action, $group['ids'], $group['message'], $decision);
+            $decided += self::decide($plugin, $action, $group['ids'], $group['message'], $decision);
+            self::$busy += count($plugin->get_busy_enrolment_ids());
         }
 
         return $decided;
@@ -187,15 +230,20 @@ final class decision {
     /**
      * One call of the decision method the action names.
      *
+     * @param \enrol_apply_plugin $plugin The plugin.
      * @param string $action confirm, wait or cancel.
      * @param array $ids User enrolment ids.
      * @param string $message Message for these applicants.
      * @param array $decision Chosen groups, role and note.
      * @return int How many of them were decided.
      */
-    protected static function decide(string $action, array $ids, string $message, array $decision): int {
-        $plugin = enrol_get_plugin('apply');
-
+    protected static function decide(
+        \enrol_apply_plugin $plugin,
+        string $action,
+        array $ids,
+        string $message,
+        array $decision
+    ): int {
         if ($action === 'confirm') {
             $count = (int) $plugin->confirm_enrolment($ids, $message, $decision);
             self::$confirmed = array_merge(self::$confirmed, $plugin->get_confirmed_enrolment_ids());

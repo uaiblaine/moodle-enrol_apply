@@ -22,6 +22,7 @@ defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/fake_lock_factory.php');
 require_once($CFG->dirroot . '/enrol/locallib.php');
 
 /**
@@ -686,6 +687,32 @@ final class operations_test extends \advanced_testcase {
                 get_string('bulkdecided', 'enrol_apply', 1),
                 get_string('bulkunchanged', 'enrol_apply', 1),
             ],
+            $this->notifications()
+        );
+    }
+
+    /**
+     * An application a colleague is deciding is neither counted as decided nor called unchanged.
+     *
+     * Changes that must make it fail: the busy rows left in the "did not change" count.
+     *
+     * @return void
+     */
+    public function test_an_application_being_decided_elsewhere_is_reported_apart(): void {
+        global $CFG;
+
+        $busy = $this->applicant();
+        $mine = $this->applicant();
+        $this->setUser($this->teacher());
+        \enrol_apply\fake_lock_factory::install();
+        \enrol_apply\fake_lock_factory::$taken['enrol_apply_decision/' . $this->ueid($busy)] = true;
+        [$manager, $users] = $this->selection([$busy, $mine]);
+
+        (new confirm_operation($manager, $this->plugin))->process($manager, $users, (object) ['outcomemessage' => '']);
+        unset($CFG->lock_factory);
+
+        $this->assertEqualsCanonicalizing(
+            [get_string('bulkdecided', 'enrol_apply', 1), get_string('applicationsbusy', 'enrol_apply', 1)],
             $this->notifications()
         );
     }

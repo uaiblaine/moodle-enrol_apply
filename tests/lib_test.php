@@ -27,6 +27,11 @@ namespace enrol_apply;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
+
 /**
  * Tests for the enrol_apply plugin application state machine.
  *
@@ -37,6 +42,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
  */
 #[CoversClass(\enrol_apply_plugin::class)]
 final class lib_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var \stdClass Course the apply instance belongs to. */
     protected $course;
 
@@ -356,15 +363,18 @@ final class lib_test extends \advanced_testcase {
      * than by widening it. Unlike create_application(), this leaves an enrol_apply_submission
      * row. The current user is left as it is: apply() takes the applicant as an argument.
      *
-     * The notifications apply() sends are caught and returned, because a message sink cannot be
-     * nested: opening one replaces whichever sink the caller had open.
+     * The notices apply() queues are sent here, caught and returned, because a message sink cannot
+     * be nested: opening one replaces whichever sink the caller had open.
      *
      * @param \stdClass $applicant User the application is for.
      * @param \stdClass|null $instance Enrol instance applied to, this test's own by default.
      * @param \stdClass|null $data Submitted form data, an empty comment by default.
-     * @return array The messages apply() sent.
+     * @return array The messages the application sent.
      */
     protected function apply_for(\stdClass $applicant, ?\stdClass $instance = null, ?\stdClass $data = null): array {
+        global $USER;
+
+        $previous = $USER;
         $sink = $this->redirectMessages();
 
         $method = new \ReflectionMethod(\enrol_apply_plugin::class, 'apply');
@@ -376,8 +386,10 @@ final class lib_test extends \advanced_testcase {
             $data ?? (object) ['applydescription' => '']
         );
 
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
+        $this->setUser($previous);
 
         return $messages;
     }
@@ -584,6 +596,7 @@ final class lib_test extends \advanced_testcase {
 
         $sink = $this->redirectMessages();
         $this->plugin->wait_enrolment([$ueid]);
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -1588,6 +1601,7 @@ final class lib_test extends \advanced_testcase {
 
         $sink = $this->redirectMessages();
         $this->plugin->wait_enrolment([$ueid]);
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -1619,6 +1633,7 @@ final class lib_test extends \advanced_testcase {
 
         $sink = $this->redirectMessages();
         $this->plugin->wait_enrolment([$ueid]);
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 

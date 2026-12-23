@@ -31,6 +31,8 @@ defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/fake_lock_factory.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * Tests for a queue decision whose selection spans enrolment methods (MQ-D15).
@@ -46,6 +48,8 @@ require_once($CFG->dirroot . '/enrol/apply/lib.php');
  */
 #[CoversClass(decision::class)]
 final class decision_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var \enrol_apply_plugin The plugin. */
     protected $plugin;
 
@@ -144,6 +148,7 @@ final class decision_test extends \advanced_testcase {
     protected function sent(callable $decide): array {
         $sink = $this->redirectMessages();
         $decide();
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -214,6 +219,7 @@ final class decision_test extends \advanced_testcase {
         $sink = $this->redirectMessages();
         $decided = decision::apply('wait', $ids, 'Plain', [], ['note' => '']);
         $this->assertSame(2, $decided);
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $this->assertCount(2, $sink->get_messages());
         $sink->close();
     }
@@ -244,6 +250,29 @@ final class decision_test extends \advanced_testcase {
         $this->assertSame('For the students', $this->recorded($this->studentue));
         $this->assertSame(ENROL_USER_SUSPENDED, (int) $DB->get_field('user_enrolments', 'status', ['id' => $this->moderatorue]));
         $this->assertSame('', $this->recorded($this->moderatorue));
+    }
+
+    /**
+     * With the lock store down, a selection spanning methods waits for one lock, not for one a method.
+     *
+     * Changes that must make it fail: a plugin object of its own for each method.
+     *
+     * @return void
+     */
+    public function test_a_missed_lock_is_waited_for_once_across_methods(): void {
+        global $CFG;
+
+        $this->setAdminUser();
+        \enrol_apply\fake_lock_factory::install(['enrol_apply_decision']);
+        $decided = decision::apply('wait', [$this->studentue, $this->moderatorue], '', [
+            (int) $this->students->id => 'For the students',
+            (int) $this->moderators->id => 'For the moderators',
+        ], ['note' => '']);
+        unset($CFG->lock_factory);
+
+        $this->assertSame(0, $decided);
+        $this->assertSame([5, 0], \enrol_apply\fake_lock_factory::$timeouts);
+        $this->assertSame(get_string('applicationsbusy', 'enrol_apply', 2), decision::outcome(2, $decided)['message']);
     }
 
     /**

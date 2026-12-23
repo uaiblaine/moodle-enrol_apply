@@ -114,4 +114,42 @@ final class apply_page_test extends \advanced_testcase {
             'the url the browser posts to carries both ids by their own names'
         );
     }
+
+    /**
+     * Somebody refused the form is shown nothing of the course: the page still belongs to the site when
+     * the refusal is thrown, so the error page carries no course name, menu or blocks.
+     *
+     * The control is the same page for somebody who may apply, which is the course's.
+     *
+     * Changes that must make it fail: the course set on the page before the access is checked.
+     *
+     * @return void
+     */
+    public function test_a_refused_reader_gets_no_course_on_the_page(): void {
+        global $DB, $PAGE;
+
+        $plugin = enrol_get_plugin('apply');
+        $course = $this->getDataGenerator()->create_course(['fullname' => 'Private seminar']);
+        $instanceid = (int) $plugin->add_instance($course, $plugin->get_instance_defaults());
+        $cohort = $this->getDataGenerator()->create_cohort();
+        $DB->set_field('enrol', 'customint5', $cohort->id, ['id' => $instanceid]);
+        $member = $this->getDataGenerator()->create_user();
+        cohort_add_member($cohort->id, $member->id);
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        try {
+            $this->run_page(['instance' => $instanceid]);
+            $this->fail('the form was offered to somebody outside the cohort');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('cantenrol', $e->errorcode);
+        }
+        $this->assertSame((int) SITEID, (int) $PAGE->course->id);
+        $this->assertStringNotContainsString('Private seminar', $PAGE->heading . $PAGE->title);
+
+        $PAGE = new \moodle_page();
+        $this->setUser($member);
+        $this->run_page(['instance' => $instanceid]);
+        $this->assertSame((int) $course->id, (int) $PAGE->course->id);
+        $this->assertSame('Private seminar', $PAGE->heading);
+    }
 }

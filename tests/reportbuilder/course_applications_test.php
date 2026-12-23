@@ -1723,6 +1723,23 @@ final class course_applications_test extends \core_reportbuilder\tests\core_repo
     }
 
     /**
+     * Every capability that shows what applicants submitted says so on the permissions pages.
+     *
+     * Deciding shows no less than viewing does. The control is a capability that shows none of it.
+     *
+     * @return void
+     */
+    public function test_every_capability_that_reads_applications_is_risk_flagged(): void {
+        $definitions = load_capability_def('enrol_apply');
+
+        foreach (['manageapplications', 'viewapplications', 'viewreports'] as $name) {
+            $risks = $definitions["enrol/apply:{$name}"]['riskbitmask'] ?? 0;
+            $this->assertSame(RISK_PERSONAL, $risks & RISK_PERSONAL, $name);
+        }
+        $this->assertSame(0, ($definitions['enrol/apply:config']['riskbitmask'] ?? 0) & RISK_PERSONAL);
+    }
+
+    /**
      * The comment column reaches the reader, and the download, whole.
      *
      * format_text(FORMAT_PLAIN) would be wrong here: it is s() then nl2br(), so an apostrophe

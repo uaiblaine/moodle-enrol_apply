@@ -19,37 +19,38 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+import { ReadError } from "../datareport/Rows";
 import { duration, fill, fillObject, num } from "../datareport/str";
 const SKELETON_TILES = { method: 4, site: 4, mentees: 2 };
 const percent = /* @__PURE__ */ __name((value, total) => Math.min(100, Math.max(0, Math.round(value * 100 / total))), "percent");
 const Tile = /* @__PURE__ */ __name(({ label, value, sub, meter, warn }) => /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile" + (warn ? " enrol_apply-rview-tile--warn" : ""), role: "listitem", children: [
   /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile-label", children: label }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-    lineNumber: 72,
+    lineNumber: 73,
     columnNumber: 9
   }),
   /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile-value", children: value }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-    lineNumber: 73,
+    lineNumber: 74,
     columnNumber: 9
   }),
   meter !== null ? /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-qview-meter" + (warn ? " enrol_apply-qview-meter--warn" : ""), "aria-hidden": "true", children: /* @__PURE__ */ jsxDEV("span", { style: { width: `${meter}%` } }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-    lineNumber: 76,
+    lineNumber: 77,
     columnNumber: 17
   }) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-    lineNumber: 75,
+    lineNumber: 76,
     columnNumber: 13
   }) : null,
   sub !== "" ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile-sub", children: sub }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-    lineNumber: 79,
+    lineNumber: 80,
     columnNumber: 23
   }) : null
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-  lineNumber: 71,
+  lineNumber: 72,
   columnNumber: 5
 }), "Tile");
 const shortDate = /* @__PURE__ */ __name((time) => {
@@ -76,7 +77,7 @@ const AwaitingTile = /* @__PURE__ */ __name(({ labels, summary }) => {
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-      lineNumber: 109,
+      lineNumber: 110,
       columnNumber: 9
     }
   );
@@ -84,7 +85,7 @@ const AwaitingTile = /* @__PURE__ */ __name(({ labels, summary }) => {
 const WideTiles = /* @__PURE__ */ __name(({ labels, summary }) => /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-band", role: "list", "data-region": "enrol_apply-tiles", children: [
   /* @__PURE__ */ jsxDEV(AwaitingTile, { labels, summary }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-    lineNumber: 130,
+    lineNumber: 131,
     columnNumber: 9
   }),
   /* @__PURE__ */ jsxDEV(
@@ -100,7 +101,7 @@ const WideTiles = /* @__PURE__ */ __name(({ labels, summary }) => /* @__PURE__ *
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-      lineNumber: 131,
+      lineNumber: 132,
       columnNumber: 9
     }
   ),
@@ -118,7 +119,7 @@ const WideTiles = /* @__PURE__ */ __name(({ labels, summary }) => /* @__PURE__ *
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-        lineNumber: 140,
+        lineNumber: 141,
         columnNumber: 17
       }
     ),
@@ -135,72 +136,21 @@ const WideTiles = /* @__PURE__ */ __name(({ labels, summary }) => /* @__PURE__ *
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-        lineNumber: 147,
+        lineNumber: 148,
         columnNumber: 17
       }
     )
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-    lineNumber: 139,
+    lineNumber: 140,
     columnNumber: 13
   }) : null
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-  lineNumber: 129,
+  lineNumber: 130,
   columnNumber: 5
 }), "WideTiles");
-const Tiles = /* @__PURE__ */ __name(({ labels, kind, summary, error, onRetry }) => {
-  if (summary === null && error) {
-    return /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-error", children: [
-      labels.loaderror,
-      " ",
-      /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-sm btn-outline-secondary", onClick: onRetry, children: labels.retry }, void 0, false, {
-        fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-        lineNumber: 170,
-        columnNumber: 17
-      })
-    ] }, void 0, true, {
-      fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-      lineNumber: 168,
-      columnNumber: 13
-    });
-  }
-  if (summary === null) {
-    return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-band", "aria-busy": "true", children: [
-      Array.from({ length: SKELETON_TILES[kind] }, (_, i) => /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile enrol_apply-rview-sk", children: [
-        /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb enrol_apply-rview-skb--w60" }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-          lineNumber: 179,
-          columnNumber: 25
-        }),
-        /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb enrol_apply-rview-skb--big" }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-          lineNumber: 180,
-          columnNumber: 25
-        })
-      ] }, i, true, {
-        fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-        lineNumber: 178,
-        columnNumber: 21
-      })),
-      /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", role: "status", children: labels.loadsummary }, void 0, false, {
-        fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-        lineNumber: 183,
-        columnNumber: 17
-      })
-    ] }, void 0, true, {
-      fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-      lineNumber: 176,
-      columnNumber: 13
-    });
-  }
-  if (kind !== "method") {
-    return /* @__PURE__ */ jsxDEV(WideTiles, { labels, summary }, void 0, false, {
-      fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-      lineNumber: 189,
-      columnNumber: 16
-    });
-  }
+const MethodTiles = /* @__PURE__ */ __name(({ labels, summary }) => {
   const methodnote = summary.narrowed ? labels.methodnote : "";
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-band", role: "list", "data-region": "enrol_apply-tiles", children: [
     summary.places > 0 ? /* @__PURE__ */ jsxDEV(
@@ -216,7 +166,7 @@ const Tiles = /* @__PURE__ */ __name(({ labels, kind, summary, error, onRetry })
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-        lineNumber: 197,
+        lineNumber: 172,
         columnNumber: 17
       }
     ) : null,
@@ -233,13 +183,13 @@ const Tiles = /* @__PURE__ */ __name(({ labels, kind, summary, error, onRetry })
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-        lineNumber: 207,
+        lineNumber: 182,
         columnNumber: 17
       }
     ) : null,
     /* @__PURE__ */ jsxDEV(AwaitingTile, { labels, summary }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-      lineNumber: 216,
+      lineNumber: 191,
       columnNumber: 13
     }),
     /* @__PURE__ */ jsxDEV(
@@ -255,13 +205,68 @@ const Tiles = /* @__PURE__ */ __name(({ labels, kind, summary, error, onRetry })
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-        lineNumber: 217,
+        lineNumber: 192,
         columnNumber: 13
       }
     )
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
-    lineNumber: 195,
+    lineNumber: 170,
+    columnNumber: 9
+  });
+}, "MethodTiles");
+const Tiles = /* @__PURE__ */ __name(({ labels, kind, summary, error, onRetry }) => {
+  const failed = error ? /* @__PURE__ */ jsxDEV(ReadError, { labels, onRetry }, void 0, false, {
+    fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+    lineNumber: 211,
+    columnNumber: 28
+  }) : null;
+  if (summary === null && failed) {
+    return failed;
+  }
+  if (summary === null) {
+    return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-band", "aria-busy": "true", children: [
+      Array.from({ length: SKELETON_TILES[kind] }, (_, i) => /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-tile enrol_apply-rview-sk", children: [
+        /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb enrol_apply-rview-skb--w60" }, void 0, false, {
+          fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+          lineNumber: 220,
+          columnNumber: 25
+        }),
+        /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb enrol_apply-rview-skb--big" }, void 0, false, {
+          fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+          lineNumber: 221,
+          columnNumber: 25
+        })
+      ] }, i, true, {
+        fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+        lineNumber: 219,
+        columnNumber: 21
+      })),
+      /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", role: "status", children: labels.loadsummary }, void 0, false, {
+        fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+        lineNumber: 224,
+        columnNumber: 17
+      })
+    ] }, void 0, true, {
+      fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+      lineNumber: 217,
+      columnNumber: 13
+    });
+  }
+  return /* @__PURE__ */ jsxDEV(Fragment, { children: [
+    failed,
+    kind === "method" ? /* @__PURE__ */ jsxDEV(MethodTiles, { labels, summary }, void 0, false, {
+      fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+      lineNumber: 233,
+      columnNumber: 19
+    }) : /* @__PURE__ */ jsxDEV(WideTiles, { labels, summary }, void 0, false, {
+      fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+      lineNumber: 234,
+      columnNumber: 19
+    })
+  ] }, void 0, true, {
+    fileName: "public/enrol/apply/js/esm/src/queue/Tiles.tsx",
+    lineNumber: 230,
     columnNumber: 9
   });
 }, "Tiles");

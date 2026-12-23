@@ -32,6 +32,11 @@ use enrol_apply\reportbuilder\local\entities\submission as submissionentity;
 use enrol_apply\reportbuilder\local\formatters\submission as submissionformatter;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/seeds_enrolments.php');
+
 /**
  * Tests for the wait to a first response, the wait to a resolution and the first decision's date,
  * read through a custom report over the plugin's datasource.
@@ -44,6 +49,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(submissionentity::class)]
 #[CoversClass(submissionformatter::class)]
 final class first_response_report_test extends \core_reportbuilder\tests\core_reportbuilder_testcase {
+    use \enrol_apply\seeds_enrolments;
+
     /** @var int The frozen "now" every test reads. */
     private const NOW = 1893456000;
 
@@ -91,7 +98,7 @@ final class first_response_report_test extends \core_reportbuilder\tests\core_re
             'courseid' => $this->course->id,
             'userid' => $applicant->id,
             'enrolid' => $this->instance->id,
-            'userenrolmentid' => 0,
+            'userenrolmentid' => $this->enrolment_of_record($fields, (int) $this->instance->id, (int) $applicant->id),
             'comment' => $name,
             'status' => submission::STATUS_PENDING,
             'outcomemessage' => '',
@@ -185,6 +192,69 @@ final class first_response_report_test extends \core_reportbuilder\tests\core_re
             'once' => ['6 h'],
             'pending' => ['4 d, open'],
         ], $rows);
+    }
+
+    /**
+     * An application nobody can decide any more has stopped waiting: no wait at all while nothing
+     * answered it, and a deferral keeps the wait to its answer without an open one under it.
+     *
+     * The control is the same two shapes still in the queue, above.
+     *
+     * Changes that must make it fail: either expression running to now without the enrolment; the
+     * deferral's line written without a resolution to measure.
+     *
+     * @return void
+     */
+    public function test_the_wait_of_an_application_nobody_can_decide_does_not_run_on(): void {
+        $this->seed('pending', ['timecreated' => self::NOW - 4 * DAYSECS]);
+        $created = self::NOW - 5 * DAYSECS;
+        $deferral = [
+            'status' => submission::STATUS_WAITING,
+            'timecreated' => $created,
+            'timefirstdecided' => $created + 2 * HOURSECS,
+            'timedecided' => $created + 2 * HOURSECS,
+        ];
+        $this->seed('goneundecided', ['timecreated' => $created, 'userenrolmentid' => 999999999]);
+        $this->seed('gonedeferred', $deferral + ['userenrolmentid' => 999999998]);
+
+        $this->assertSame([
+            'gonedeferred' => ['2 h', ''],
+            'goneundecided' => ['', ''],
+            'pending' => ['4 d, open', '4 d, open'],
+        ], $this->rows(['submission:waittime', 'submission:resolutiontime']));
+    }
+
+    /**
+     * An average over the waits leaves out what nobody can decide, unenrolled or past its end date, and
+     * reads the enrolment through the entity's own join: a subquery inside an aggregate is refused by
+     * some databases and costs a probe per row on the others.
+     *
+     * Changes that must make it fail: the ended waits running on; a subquery in either expression.
+     *
+     * @return void
+     */
+    public function test_an_average_leaves_out_what_nobody_can_decide(): void {
+        $this->seed('open', ['timecreated' => self::NOW - 4 * DAYSECS]);
+        $this->seed('alsoopen', ['timecreated' => self::NOW - 2 * DAYSECS]);
+        $this->seed('gone', ['timecreated' => self::NOW - 90 * DAYSECS, 'userenrolmentid' => 999999999]);
+        $lapsed = $this->pending_enrolment((int) $this->instance->id, (int) get_admin()->id, time() - DAYSECS);
+        $this->seed('lapsed', ['timecreated' => self::NOW - 90 * DAYSECS, 'userenrolmentid' => $lapsed]);
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_reportbuilder');
+        $report = $generator->create_report(['name' => 'Average', 'source' => applications::class, 'default' => 0]);
+        foreach (['submission:waittime', 'submission:resolutiontime'] as $column) {
+            $generator->create_column([
+                'reportid' => $report->get('id'),
+                'uniqueidentifier' => $column,
+                'aggregation' => 'avg',
+            ]);
+        }
+        $this->assertSame([['3 d', '3 d']], array_map('array_values', $this->get_custom_report_content($report->get('id'))));
+
+        $columns = (new submissionentity())->initialise()->get_columns();
+        foreach (['waittime', 'resolutiontime'] as $name) {
+            $this->assertStringNotContainsStringIgnoringCase('select', implode(' ', $columns[$name]->get_fields()), $name);
+        }
     }
 
     /**

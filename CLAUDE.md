@@ -76,6 +76,7 @@ mdl ci moodle-enrol_apply --matrix       # every leg GitHub runs, before any pus
 mdl phpunit m503 enrol_apply             # targeted tests
 mdl behat m503 @enrol_apply              # Behat smoke tests
 mdl grunt m503 enrol/apply               # rebuild amd/build and js/esm/build (commit with src)
+mdl ci moodle-enrol_apply --only jest    # the React views' tests (js/esm/tests)
 mdl purge m503                           # after template or renderer changes
 
 mdl mutate moodle-enrol_apply mutations/gates.conf --dry-run   # patterns only, seconds
@@ -132,7 +133,8 @@ classes/observers.php        course_deleted, orphan cleanup for the plugin-disab
 classes/privacy/provider.php full provider: three personal-data tables, two personal-data roles
 classes/local/reportpersistents.php  which report builder persistents are the plugin's; their deletions (D146)
 classes/task/                sync_enrolments, send_expiry_notifications, purge_submissions (scheduled);
-                             notify_approval (adhoc: the approval message)
+                             notify_approval, notify_decision (deferral, cancellation), notify_application
+                             (adhoc: every message of the plugin)
 backup/                      group mappings, comments and the durable trail, see below
 ```
 
@@ -238,8 +240,30 @@ backup/                      group mappings, comments and the durable trail, see
   whose `get_setting()` is not null. The subject and the body fall back independently, and they
   want **opposite spellings** of the course name — the body is HTML and goes through
   `update_mail_content()`, which escapes what it substitutes; the subject is not HTML and is
-  escaped again by the message sink, so it takes the plain spelling. Still unfixed and recorded
-  rather than half-done: every applicant notification is composed in the DECIDER's language.
+  escaped again by the message sink, so it takes the plain spelling.
+
+- **Every notice is queued, and its task decides again whether there is anything to tell.**
+  `apply()` queues `notify_application`, `wait_enrolment()` and `cancel_enrolment()` queue
+  `notify_decision` and `complete_approval()` queues `notify_approval`: a message per decider or per
+  applicant was sent inside the submission locks or the decision loop. A task holds ids and reads the
+  rest from the durable record, stays silent when the application was decided, withdrawn or erased
+  meanwhile, and composes each message under `in_language_of()` its reader (a task's own language is
+  the site's), dates in the reader's time zone. A test that reads a notice runs the task first
+  (`tests/fixtures/sends_notices.php`; it leaves the administrator logged in). Gates `NQ1`-`NQ7`.
+  A new application is fanned out: the first `notify_application` queues one per recipient, so a notice
+  that fails is retried alone. The two decision tasks carry `message_digest()`, because core takes a
+  running task for an equal one just queued: a corrected message has a task of its own, and a task whose
+  digest is no longer the record's stays silent. An empty box over an application already deferred
+  corrects the note and leaves the message, which may not have been sent. Gates `NM1`-`NM6`.
+
+- **An application is decided under its own lock (`enrol_apply_decision`), on the row read once the
+  lock is held.** `pending_one_at_a_time()` is the one loop of the three decision methods; an
+  application another request is deciding is skipped and not counted. Core's own pages take no such
+  lock, and `update_user_enrol()` returns in silence when the row is gone, so `activate()` and
+  `wait_enrolment()` read the enrolment again before giving or recording anything, and `activate()`
+  returns whether it did. Gates `QL1`-`QL5`. The busy ones are `get_busy_enrolment_ids()`, told apart by
+  `decision::outcome()` and the bulk operations; after one lock did not come the object waits for no
+  other, so a batch with the lock store down waits once (`NM7`-`NM10`).
 
 - **`?userenrol=` is a page, not a narrower queue, and it is tested before `id=` for that
   reason.** It used to render the queue's table filtered to one row, bulk bar and all,
@@ -335,7 +359,7 @@ backup/                      group mappings, comments and the durable trail, see
   `reviewable_in_course()`, `confirm_enrolment()`'s `choosedecision`, the review renderer
   (`decision_controls_context()`, `reads_course_groups()`, `history_context()`,
   `enrolments_context()`, `capacity_context()`, `identity_context()`), the snapshot masking
-  (`visible_keys()`'s identity gate), the notices (`names_group_to()`, which the admission's naming now
+  (`visible_keys()`'s identity gate), the notices (`group_name_for()`, which the admission's naming now
   goes through too), `groupseats::overfilled_named_to()`, the bulk menu and `process()`, and the
   fields handler's `can_view()`. Behind `require_login($course)` it answers as `has_capability()` for a
   reader admitted by enrolment, so shared code may call it. Gates `LP6`-`LP25`.
@@ -1343,7 +1367,11 @@ backup/                      group mappings, comments and the durable trail, see
   report instance it built and `narrow()`), so the base conditions, the stored filters and the masking
   are the page's; it appends only the scope (`open_sql()`, which `is_open()` must mirror) and the name
   search (the report's own `user:fullname` filter field SQL). The summary reads that table's FROM and
-  WHERE, so `decided + open + withoutperson` is the rows' total. The columns are a server fact: the
+  WHERE, so `decided + open + withoutperson + ended` is the rows' total. "Open" also asks that somebody
+  can still decide (`queue::awaiting_decision_exists()`): an application whose applicant was unenrolled
+  or whose period ran out is `ended`, listed under "All" alone, and its wait is NULL in the entity (gates
+  `EN1`-`EN6`); a test that seeds an undecided record gives it an enrolment
+  (`tests/fixtures/seeds_enrolments.php`). The columns are a server fact: the
   report reads `reportpreference` in `initialise()` and intersects it with `column_catalogue()`, and
   `active_keys()` maps catalogue keys to column identifiers, which are the same on every instance
   (each instance generates its own aliases, so never carry an alias across). No preference means the
@@ -1932,8 +1960,9 @@ backup/                      group mappings, comments and the durable trail, see
   through core's `core_form_dynamic_form` web service; `apply.php` renders the same class on a
   page for a browser with no JavaScript. `dynamic_form::__construct()` runs
   `validate_context()` and `check_access_for_dynamic_submission()` **only when the AJAX web
-  service built it**, so `apply.php` calls the access check itself and the method is widened to
-  public for that reason. A guard the second transport cannot reach is not a guard.
+  service built it**, so `apply.php` asks the same rule itself, `require_may_apply()`, and before
+  `set_course()`: a refusal is printed on that page, which would otherwise show the course's name and
+  blocks to somebody who may not enter it (gate `RP1`). A guard the second transport cannot reach is not a guard.
 
   Two things about that page transport bite hard and silently. A `dynamic_form` adds **no
   action buttons** — the modal supplies its own Save — so rendered on a page it produces a form
@@ -2162,8 +2191,8 @@ backup/                      group mappings, comments and the durable trail, see
   `docs/design/custom-application-fields.md`), so privacy, pseudonymisation, retention and backup
   each handle one copy. Every path that deletes records deletes their answers FIRST, through
   `submission::delete_answers()` (a condition on the record table: the rows carry no user, course
-  or date of their own) or `submission::delete()`; the `course_deleted` observer sweeps any row
-  whose record is gone anyway. A decider's erasure never touches them. `submission::write_answers()`
+  or date of their own) or `submission::delete()`; the daily `purge_submissions` sweeps any row
+  whose record is gone anyway, whatever the retention. A decider's erasure never touches them. `submission::write_answers()`
   is the one writer — submission, the 2026101300 upgrade and the restore of an old archive's
   envelope all go through it — and `answer_record()` is the one check, which a restored
   `<answer>` row takes too. Core's `test_table_coverage` cannot see the table (no `userid`, no key
@@ -2295,6 +2324,13 @@ backup/                      group mappings, comments and the durable trail, see
   message, and an empty decision still clears an earlier one. `confirm_enrolment()`'s gate is
   `array_key_exists('groups', ...)` and not `!empty(...)` for the same reason — a caller with
   nothing to say about the groups omits the key, which is what the out-of-band route does.
+
+  Not setting is not enough there: core's "Edit enrolment" has no box, so before it completes an
+  approval the plugin did not write itself, the observer calls `submission::forget_earlier_decision()`.
+  The message and the note go; the role and the groups stay on the record only while the applicant still
+  holds them in the course, by any route (owner, 2026-12). Gates `FE1`-`FE7`. A choice of groups
+  none of which is still held is stored as `submission::NO_GROUPS`: `chosen_groups()` reads it as an
+  empty array, join none, where the empty string is no choice and joins the method's own (`NM11`-`NM13`).
 
 - **A decision's own data must be written BEFORE the enrolment is mutated, and never through
   `submission::decide()`.** `complete_approval()` runs **twice** for a queue approval:

@@ -29,7 +29,7 @@ import type {CardField} from '../datareport/Cards';
 import {Grid as DataGrid} from '../datareport/Grid';
 import type {Selection} from '../datareport/types';
 import {ApplicantCell, CellLine, CourseMethod, SIZING, cellHtml} from './cells';
-import {Dock} from './Dock';
+import {Dock, SelectionStatus} from './Dock';
 import {Sheet} from './Sheet';
 import type {SheetValues} from './Sheet';
 import type {Column, Decision, DecisionProps, Row} from './types';
@@ -177,14 +177,15 @@ export const RowsBody = (props: BodyProps): ReactElement => {
 };
 
 /**
- * The dock under the rows, only while a reader who decides has something selected.
+ * What is under the rows for a reader who decides: the selection's announcement, always there, and the dock
+ * while something is selected.
  *
  * @param {object} labels The strings.
  * @param {object} offer What the sheet may offer, null for a reader who may not decide.
  * @param {boolean} decides Whether this reader decides.
  * @param {Array} chosen The selected rows.
  * @param {Function} onDecide Open the sheet for a decision.
- * @returns {object} The dock, or null.
+ * @returns {object} The two, or null.
  */
 export const dockFor = (
     labels: Record<string, string>,
@@ -192,17 +193,21 @@ export const dockFor = (
     decides: boolean,
     chosen: Row[],
     onDecide: (decision: Decision, button: HTMLButtonElement) => void,
-): ReactElement | null => (offer !== null && decides && chosen.length > 0
-    ? (
-        <Dock
-            labels={labels}
-            count={chosen.length}
-            methods={new Set(chosen.map((row) => row.method.id)).size}
-            actions={offer.actions}
-            onDecide={onDecide}
-        />
-    )
-    : null);
+): ReactElement | null => {
+    if (offer === null || !decides) {
+        return null;
+    }
+    const methods = new Set(chosen.map((row) => row.method.id)).size;
+
+    return (
+        <>
+            <SelectionStatus labels={labels} count={chosen.length} methods={methods} />
+            {chosen.length > 0
+                ? <Dock labels={labels} count={chosen.length} methods={methods} actions={offer.actions} onDecide={onDecide} />
+                : null}
+        </>
+    );
+};
 
 /**
  * The decision sheet, only while a decision is open over a selection.

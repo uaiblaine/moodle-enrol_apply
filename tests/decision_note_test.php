@@ -157,8 +157,8 @@ final class decision_note_test extends \advanced_testcase {
     /**
      * Everything sent to the applicant while the callback ran, subject and body alike.
      *
-     * The adhoc queue is drained because approval does not notify synchronously:
-     * complete_approval() queues a task and the message is only built when it runs.
+     * The adhoc queue is drained because no decision notifies synchronously: each queues a task and
+     * the message is only built when it runs.
      *
      * @param \stdClass $applicant Recipient to filter on.
      * @param callable $decide What to run while the sink is open.

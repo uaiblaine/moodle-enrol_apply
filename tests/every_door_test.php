@@ -78,7 +78,7 @@ final class every_door_test extends \basic_testcase {
                 . 'page refuses anybody without a row on the instance.',
         ],
         'apply.php' => [
-            'pattern' => '~\$form->check_access_for_dynamic_submission\(\);~',
+            'pattern' => '~application_form::require_may_apply\(\$instance\);~',
             'reason' => 'The application form without JavaScript: the form\'s own access check (guest, log-in-as, '
                 . 'the applicant\'s own row, allow_apply()), the one core runs for the modal.',
         ],

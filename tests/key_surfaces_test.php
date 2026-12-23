@@ -28,6 +28,7 @@ defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * Tests for what each surface says about a group key (docs/design/group-enrolment-key.md, K6).
@@ -47,6 +48,8 @@ require_once($CFG->dirroot . '/enrol/apply/lib.php');
 #[CoversClass(\enrol_apply_plugin::class)]
 #[CoversClass(\enrol_apply\local\groupvisibility::class)]
 final class key_surfaces_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var string The key of the keyed group. */
     private const KEY = 'Turma-A-2027';
 
@@ -127,6 +130,7 @@ final class key_surfaces_test extends \advanced_testcase {
         $this->plugin->submit_application($this->instance, (int) $applicant->id, (object) ($data + [
             'applydescription' => '',
         ]));
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 

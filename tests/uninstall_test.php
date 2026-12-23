@@ -23,6 +23,7 @@ use core_reportbuilder\local\models\user_filter;
 use core_reportbuilder\local\report\base;
 use core_reportbuilder\manager;
 use core_reportbuilder\system_report_factory;
+use enrol_apply\customfield\application_handler;
 use enrol_apply\local\queuepreference;
 use enrol_apply\local\reportpreference;
 use enrol_apply\reportbuilder\datasource\applications;
@@ -110,5 +111,44 @@ final class uninstall_test extends \advanced_testcase {
         }
         $this->assertSame('kept', get_user_preferences('enrol_other_report_columns', null, $reader));
         $this->assertSame('kept', get_user_preferences(queuepreference::NAME . 'x', null, $reader));
+    }
+
+    /**
+     * The uninstall deletes the questions the methods ask, with what applicants of a method wrote of the shared
+     * categories it uses; another component's questions and the shared category itself stay.
+     *
+     * Changes that must make it fail: the questions or the shared rows left behind, or cut by nothing.
+     *
+     * @return void
+     */
+    public function test_the_plugins_questions_go(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $plugin = enrol_get_plugin('apply');
+        $course = $this->getDataGenerator()->create_course();
+        $instanceid = (int) $plugin->add_instance($course, $plugin->get_instance_defaults());
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_customfield');
+        $own = ['component' => 'enrol_apply', 'area' => application_handler::AREA, 'itemid' => $instanceid];
+        $mine = $generator->create_category($own);
+        $myfield = $generator->create_field(['categoryid' => $mine->get('id'), 'shortname' => 'mine', 'type' => 'text']);
+        $theirs = $generator->create_category(['component' => 'core_course', 'area' => 'course', 'itemid' => 0]);
+        $theirfield = $generator->create_field(['categoryid' => $theirs->get('id'), 'shortname' => 'theirs', 'type' => 'text']);
+        $shared = ['categoryid' => $theirs->get('id'), 'timecreated' => 1, 'timemodified' => 1, 'usermodified' => 2];
+        $DB->insert_record('customfield_shared', (object) ($shared + $own));
+        // A method that asks nothing of its own, only what the shared category holds.
+        $DB->insert_record('customfield_shared', (object) ($shared + ['itemid' => $instanceid + 1] + $own));
+        $other = ['component' => 'core_course', 'area' => 'course', 'itemid' => 7];
+        $DB->insert_record('customfield_shared', (object) ($shared + $other));
+
+        $this->assertTrue(xmldb_enrol_apply_uninstall());
+
+        $this->assertFalse($DB->record_exists('customfield_category', ['id' => $mine->get('id')]));
+        $this->assertFalse($DB->record_exists('customfield_field', ['id' => $myfield->get('id')]));
+        $this->assertFalse($DB->record_exists('customfield_shared', ['component' => 'enrol_apply']));
+        // The controls.
+        $this->assertTrue($DB->record_exists('customfield_category', ['id' => $theirs->get('id')]));
+        $this->assertTrue($DB->record_exists('customfield_field', ['id' => $theirfield->get('id')]));
+        $this->assertTrue($DB->record_exists('customfield_shared', ['component' => 'core_course']));
     }
 }
