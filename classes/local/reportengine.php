@@ -576,7 +576,7 @@ final class reportengine {
      *
      * @param course_applications $report The instance whose aliases the SQL uses.
      * @param string $measure A cleaned measure, which the scope reads.
-     * @param string $scope A cleaned scope ({@see scope()}).
+     * @param string $scope A scope; one outside {@see SCOPES} narrows nothing.
      * @param string $search A cleaned search ({@see search()}), '' for none.
      * @return array Each: [the condition, its named parameters].
      */

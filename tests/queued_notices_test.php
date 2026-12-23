@@ -168,17 +168,30 @@ final class queued_notices_test extends \advanced_testcase {
      * An application sends nothing while the applicant waits, and its notice goes out from the
      * task with what the applicant typed.
      *
-     * Changes that must make it fail: the notice sent from apply(); the comment or the answers not
+     * What the request leaves is one task naming the record and nobody: who decides is worked out by
+     * that task, not by the applicant's request under the locks that serialise submissions.
+     *
+     * Changes that must make it fail: the deciders worked out, or told, from apply(); the comment or the answers not
      * rebuilt from the record.
      *
      * @return void
      */
     public function test_applying_sends_nothing_and_the_task_tells_the_deciders(): void {
+        global $DB;
+
         $applicant = null;
         $inrequest = $this->sent(function () use (&$applicant): void {
             [$applicant] = $this->apply();
         });
         $this->assertSame([], $inrequest, 'the applicant waited for no message');
+        $record = $DB->get_field('enrol_apply_submission', 'id', ['userid' => $applicant->id], MUST_EXIST);
+        $this->assertSame(
+            [['submissionid' => (int) $record]],
+            array_map(
+                static fn(string $data): array => json_decode($data, true),
+                array_values($DB->get_fieldset('task_adhoc', 'customdata', ['component' => 'enrol_apply']))
+            )
+        );
 
         $messages = $this->delivered();
         $this->assertSame([(int) $this->teacher->id], array_map(static fn($m): int => (int) $m->useridto, $messages));
@@ -247,7 +260,8 @@ final class queued_notices_test extends \advanced_testcase {
 
     /**
      * An admission by key is announced from the task too, naming the key's group, and not once the
-     * admitted person has left.
+     * admitted person has left, nor once somebody suspended them: they are back in the queue then, and
+     * the notice says that nothing waits for a decision.
      *
      * Changes that must make it fail: the admission announced as an application; the key's group not
      * read from the record; the enrolment not read again.
@@ -282,6 +296,10 @@ final class queued_notices_test extends \advanced_testcase {
 
         $user = $enter();
         $this->plugin->unenrol_user($this->instance, (int) $user->id);
+        $this->assertSame([], $this->delivered());
+
+        $user = $enter();
+        $this->plugin->update_user_enrol($this->instance, (int) $user->id, ENROL_USER_SUSPENDED);
         $this->assertSame([], $this->delivered());
     }
 
@@ -325,8 +343,9 @@ final class queued_notices_test extends \advanced_testcase {
     }
 
     /**
-     * A deferral approved before cron is not announced: the applicant reads the approval alone. A
-     * cancelled applicant who applied again is still told of the cancellation.
+     * A deferral approved before cron is not announced: the applicant reads the approval alone, also
+     * when neither carries a message, which leaves the same words on the record. A cancelled applicant
+     * who applied again is still told of the cancellation.
      *
      * Changes that must make it fail: the deferral's task not reading the enrolment again; the
      * cancellation's asking for one that is gone.
@@ -334,13 +353,14 @@ final class queued_notices_test extends \advanced_testcase {
      * @return void
      */
     public function test_a_deferral_overtaken_by_an_approval_is_not_announced(): void {
-        [$applicant, $ueid] = $this->apply();
-        $this->delivered();
-
-        $this->plugin->wait_enrolment([$ueid], 'Wait for the list');
-        $this->plugin->confirm_enrolment([$ueid]);
-        $types = array_map(static fn(\stdClass $m): string => $m->eventtype, $this->delivered());
-        $this->assertSame(['confirmation'], $types);
+        foreach (['Wait for the list', ''] as $words) {
+            [, $ueid] = $this->apply();
+            $this->delivered();
+            $this->plugin->wait_enrolment([$ueid], $words);
+            $this->plugin->confirm_enrolment([$ueid]);
+            $types = array_map(static fn(\stdClass $m): string => $m->eventtype, $this->delivered());
+            $this->assertSame(['confirmation'], $types, $words);
+        }
 
         [$other, $otherueid] = $this->apply();
         $this->delivered();

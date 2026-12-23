@@ -734,8 +734,8 @@ final class report_facets_test extends \core_reportbuilder\tests\core_reportbuil
      * A parameter only narrows: a scope outside the vocabulary and a search too short read as none,
      * and a narrowed reader's download is their own rows whatever it asks.
      *
-     * Changes that must make it fail: the scope not read through the vocabulary (an unknown one would
-     * read as "decided"); the base conditions replaced by the parameters.
+     * Changes that must make it fail: whatever is neither "all" nor "awaiting" read as
+     * "decided"; the base conditions replaced by the parameters.
      *
      * @return void
      */

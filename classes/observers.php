@@ -80,7 +80,9 @@ class observers {
             );
         }
 
-        // The application fields key off the {enrol} row through the itemid.
+        /* The application fields key off the {enrol} row through the itemid. A method that owns a
+           category is cleaned whole; one that asks only what a shared category holds is found by none,
+           and its switch and its conditions are swept below. */
         $params = ['component' => 'enrol_apply', 'area' => application_handler::AREA];
         $orphans = $DB->get_fieldset_select(
             'customfield_category',
@@ -99,7 +101,6 @@ class observers {
             $params
         );
 
-        // The display conditions; the ones between fields of a shared category outlive every field deletion above.
         $DB->delete_records_select(
             conditions::TABLE,
             'NOT EXISTS (SELECT 1 FROM {enrol} e WHERE e.id = {' . conditions::TABLE . '}.enrolid)'

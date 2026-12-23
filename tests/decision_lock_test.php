@@ -21,6 +21,7 @@ use enrol_apply\local\decision;
 use enrol_apply\local\submission;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -209,14 +210,18 @@ final class decision_lock_test extends \advanced_testcase {
     }
 
     /**
-     * An application cancelled while an approval waited for the lock is not approved: the row is read
-     * under the lock.
+     * An application approved while a cancellation or a deferral waited for the lock keeps its approval:
+     * the row is read under the lock. Read before it, the application would still look pending, and the
+     * second decision would unenrol somebody just approved, or put them back in the queue.
      *
      * Changes that must make it fail: the application read before the lock is held.
      *
+     * @param string $method The decision that waited.
      * @return void
      */
-    public function test_an_application_is_read_once_its_lock_is_held(): void {
+    #[TestWith(['cancel_enrolment'])]
+    #[TestWith(['wait_enrolment'])]
+    public function test_an_application_is_read_once_its_lock_is_held(string $method): void {
         [$applicant, $ueid] = $this->application();
         $plugin = new class ($this->plugin) extends \enrol_apply_plugin {
             /** @var \enrol_apply_plugin The other request. */
@@ -232,21 +237,21 @@ final class decision_lock_test extends \advanced_testcase {
             }
 
             /**
-             * Let the other request cancel the application first, as one that held the lock would.
+             * Let the other request approve the application first, as one that held the lock would.
              *
              * @param int $userenrolmentid The user enrolment.
              * @return \core\lock\lock|null The lock.
              */
             protected function lock_decision(int $userenrolmentid): ?\core\lock\lock {
-                $this->other->cancel_enrolment([$userenrolmentid]);
+                $this->other->confirm_enrolment([$userenrolmentid]);
 
                 return parent::lock_decision($userenrolmentid);
             }
         };
 
-        $this->assertSame(0, $plugin->confirm_enrolment([$ueid]));
-        $this->assertSame([null, submission::STATUS_CANCELLED, 0], $this->state($applicant, $ueid));
-        $this->assertSame([], $plugin->get_confirmed_enrolment_ids());
+        $this->assertSame(0, $plugin->{$method}([$ueid], 'Too late'));
+        $this->assertSame([ENROL_USER_ACTIVE, submission::STATUS_APPROVED, 1], $this->state($applicant, $ueid));
+        $this->assertSame('', submission::outcome_message($ueid));
     }
 
     /**
