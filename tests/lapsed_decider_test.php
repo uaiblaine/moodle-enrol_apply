@@ -836,6 +836,7 @@ final class lapsed_decider_test extends \advanced_testcase {
             submission::KEY_NONE,
             (int) $chosen->id
         );
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
         $to = static fn(\stdClass $user): array => array_values(array_filter(

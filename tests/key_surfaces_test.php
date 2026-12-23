@@ -127,6 +127,7 @@ final class key_surfaces_test extends \advanced_testcase {
         $this->plugin->submit_application($this->instance, (int) $applicant->id, (object) ($data + [
             'applydescription' => '',
         ]));
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 

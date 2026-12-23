@@ -284,6 +284,10 @@ class application_handler extends \core_customfield\handler {
      * but a condition between two fields of a shared category survives the fields, so the
      * instance's rows are deleted by enrolid as well.
      *
+     * Works for an instance already gone. The categories come from get_categories_with_fields()
+     * because core's api::delete_category() deletes only the fields a category object already
+     * holds, and one made by category_controller::create() holds none.
+     *
      * @param int $enrolid The enrol instance id.
      * @return void
      */

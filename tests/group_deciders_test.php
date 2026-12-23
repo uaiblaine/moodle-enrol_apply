@@ -141,7 +141,7 @@ final class group_deciders_test extends \advanced_testcase {
      * @return array The user enrolment id, the applicant and the messages the notice sent.
      */
     private function apply_for(\stdClass $instance, \stdClass $group): array {
-        global $USER;
+        global $PAGE, $USER;
 
         $previous = $USER;
         $this->setAdminUser();
@@ -155,6 +155,10 @@ final class group_deciders_test extends \advanced_testcase {
             (int) $group->id,
             submission::KEY_FOR_REVIEW
         );
+        // Cron gives each task a page of its own; the tests' has its address set.
+        $page = $PAGE;
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $PAGE = $page;
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);

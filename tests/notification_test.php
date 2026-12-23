@@ -155,6 +155,7 @@ final class notification_test extends \advanced_testcase {
 
         $sink = $this->redirectMessages();
         $result = $this->plugin->submit_application($this->instance, $applicant->id, (object) ['applydescription' => '']);
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -191,6 +192,7 @@ final class notification_test extends \advanced_testcase {
         $this->setAdminUser();
         $sink = $this->redirectMessages();
         $this->assertSame(1, $this->plugin->wait_enrolment([$ueid]));
+        $this->runAdhocTasks(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -279,7 +281,7 @@ final class notification_test extends \advanced_testcase {
      * @return array Ids of the users told of it, ascending.
      */
     private function told(\stdClass $fixture, int $groupid, string $route = 'key'): array {
-        global $USER;
+        global $DB, $USER;
 
         $submission = \enrol_apply\local\submission::class;
         $previous = $USER;
@@ -302,6 +304,14 @@ final class notification_test extends \advanced_testcase {
             $outcome,
             $route === 'chosen' ? $groupid : 0
         );
+        if ($route === 'admitted') {
+            // Written on its own, apply() leaves the enrolment pending; admit() activates it in the same step.
+            $DB->set_field('user_enrolments', 'status', ENROL_USER_ACTIVE, [
+                'enrolid' => $fixture->instance->id,
+                'userid' => $applicant->id,
+            ]);
+        }
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);

@@ -19,8 +19,6 @@ namespace enrol_apply;
 use core\event\course_deleted;
 use core\event\user_deleted;
 use core\event\user_enrolment_updated;
-use core_customfield\api;
-use core_customfield\category_controller;
 use core_customfield\event\field_deleted;
 use enrol_apply\customfield\application_handler;
 use enrol_apply\local\conditions;
@@ -55,10 +53,9 @@ class observers {
      *
      * enrol_apply_submission is deliberately not swept here: it is not an orphan, it is the
      * durable trail, and \enrol_apply\hook_callbacks::before_course_deleted() has already
-     * pseudonymised it while the course context still existed. Its frozen answers are swept
-     * when their record is gone, which no path of this plugin produces - each deletes the answers
-     * first - but a record deleted by hand or by another tool would otherwise leave every value
-     * the applicant typed with nothing left to say whose it was.
+     * pseudonymised it while the course context still existed. Frozen answers whose record is
+     * gone are the daily task's ({@see \enrol_apply\task\purge_submissions}): no course deletion
+     * makes any, and looking for them reads the whole table.
      *
      * @param course_deleted $event The dispatched event.
      * @return void
@@ -83,29 +80,23 @@ class observers {
             );
         }
 
-        /* The application fields key off the {enrol} row through the itemid. Categories go through
-           core's API, which also deletes their fields and the files of their descriptions. */
+        // The application fields key off the {enrol} row through the itemid.
         $params = ['component' => 'enrol_apply', 'area' => application_handler::AREA];
         $orphans = $DB->get_fieldset_select(
             'customfield_category',
-            'id',
+            'DISTINCT itemid',
             'component = :component AND area = :area
              AND NOT EXISTS (SELECT 1 FROM {enrol} e WHERE e.id = {customfield_category}.itemid)',
             $params
         );
-        foreach ($orphans as $categoryid) {
-            api::delete_category(category_controller::create((int) $categoryid));
+        foreach ($orphans as $enrolid) {
+            application_handler::delete_for_instance((int) $enrolid);
         }
         $DB->delete_records_select(
             'customfield_shared',
             'component = :component AND area = :area
              AND NOT EXISTS (SELECT 1 FROM {enrol} e WHERE e.id = {customfield_shared}.itemid)',
             $params
-        );
-
-        $DB->delete_records_select(
-            'enrol_apply_answer',
-            'NOT EXISTS (SELECT 1 FROM {enrol_apply_submission} s WHERE s.id = {enrol_apply_answer}.submissionid)'
         );
 
         // The display conditions; the ones between fields of a shared category outlive every field deletion above.
@@ -225,6 +216,12 @@ class observers {
         $instance = $DB->get_record('enrol', ['id' => $userenrolment->enrolid, 'enrol' => 'apply']);
         if (!$instance) {
             return;
+        }
+
+        /* The plugin's own activation has just recorded what its decider chose. Any other write carried
+           no choice at all, so what the record holds is an earlier decision's. */
+        if (!approvalwrite::is_own($userenrolmentid)) {
+            submission::forget_earlier_decision($userenrolmentid, (int) $instance->courseid, (int) $userenrolment->userid);
         }
 
         enrol_get_plugin('apply')->complete_approval($instance, (int) $userenrolment->userid, $userenrolmentid);

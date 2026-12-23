@@ -13,7 +13,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
 import { Cards as DataCards } from "../datareport/Cards";
 import { Grid as DataGrid } from "../datareport/Grid";
 import { ApplicantCell, CellLine, CourseMethod, SIZING, cellHtml } from "./cells";
-import { Dock } from "./Dock";
+import { Dock, SelectionStatus } from "./Dock";
 import { Sheet } from "./Sheet";
 const CARD_FIXED = ["applicant", "course", "wait", "group"];
 const cardFields = /* @__PURE__ */ __name((shown, row) => shown.filter((column) => !CARD_FIXED.includes(column.key) && cellHtml(row, column.key).trim() !== "").map((column) => ({ key: column.key, title: column.title, content: /* @__PURE__ */ jsxDEV(CellLine, { html: cellHtml(row, column.key) }, void 0, false, {
@@ -160,26 +160,31 @@ const RowsBody = /* @__PURE__ */ __name((props) => {
     }
   );
 }, "RowsBody");
-const dockFor = /* @__PURE__ */ __name((labels, offer, decides, chosen, onDecide) => offer !== null && decides && chosen.length > 0 ? /* @__PURE__ */ jsxDEV(
-  Dock,
-  {
-    labels,
-    count: chosen.length,
-    methods: new Set(chosen.map((row) => row.method.id)).size,
-    actions: offer.actions,
-    onDecide
-  },
-  void 0,
-  false,
-  {
-    fileName: "public/enrol/apply/js/esm/src/queue/Parts.tsx",
-    lineNumber: 197,
-    columnNumber: 9
+const dockFor = /* @__PURE__ */ __name((labels, offer, decides, chosen, onDecide) => {
+  if (offer === null || !decides) {
+    return null;
   }
-) : null, "dockFor");
+  const methods = new Set(chosen.map((row) => row.method.id)).size;
+  return /* @__PURE__ */ jsxDEV(Fragment, { children: [
+    /* @__PURE__ */ jsxDEV(SelectionStatus, { labels, count: chosen.length, methods }, void 0, false, {
+      fileName: "public/enrol/apply/js/esm/src/queue/Parts.tsx",
+      lineNumber: 204,
+      columnNumber: 13
+    }),
+    chosen.length > 0 ? /* @__PURE__ */ jsxDEV(Dock, { labels, count: chosen.length, methods, actions: offer.actions, onDecide }, void 0, false, {
+      fileName: "public/enrol/apply/js/esm/src/queue/Parts.tsx",
+      lineNumber: 206,
+      columnNumber: 19
+    }) : null
+  ] }, void 0, true, {
+    fileName: "public/enrol/apply/js/esm/src/queue/Parts.tsx",
+    lineNumber: 203,
+    columnNumber: 9
+  });
+}, "dockFor");
 const sheetFor = /* @__PURE__ */ __name((labels, offer, decision, chosen, onClose, onCommit) => offer !== null && decision !== null && chosen.length > 0 ? /* @__PURE__ */ jsxDEV(Sheet, { labels, decision, rows: chosen, offer, onClose, onCommit }, void 0, false, {
   fileName: "public/enrol/apply/js/esm/src/queue/Parts.tsx",
-  lineNumber: 226,
+  lineNumber: 231,
   columnNumber: 7
 }) : null, "sheetFor");
 export {

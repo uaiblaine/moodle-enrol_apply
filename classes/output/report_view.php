@@ -255,6 +255,8 @@ class report_view implements renderable, templatable {
             'waitdayshours' => get_string('waitdayshours', 'enrol_apply'),
             'waithours' => get_string('waithours', 'enrol_apply'),
             'waitminutes' => get_string('waitminutes', 'enrol_apply'),
+            'ended' => get_string('reportviewended', 'enrol_apply'),
+            'endedsub' => get_string('reportviewendedsub', 'enrol_apply'),
             'withoutperson' => get_string('reportviewwithoutperson', 'enrol_apply'),
             'withoutpersonsub' => get_string('reportviewwithoutpersonsub', 'enrol_apply'),
         ];

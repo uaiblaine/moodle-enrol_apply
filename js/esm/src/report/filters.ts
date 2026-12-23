@@ -111,13 +111,13 @@ export const chosen = (filter: Filter): string => {
 /**
  * The whole set with one facet's filter set to an option, or released with '', in its class's own keys.
  *
- * @param {Array} filters The report's filters.
+ * @param {object} set Every filter value of the report ({@link allValues}).
  * @param {object} filter The filter being set.
  * @param {string} value The option, or '' for any.
  * @returns {object} The set to store.
  */
-export const withChoice = (filters: Filter[], filter: Filter, value: string): Record<string, unknown> => {
-    const values = without(filters, filter);
+export const withChoice = (set: Record<string, unknown>, filter: Filter, value: string): Record<string, unknown> => {
+    const values = without(set, filter);
     if (filter.facet === 'waited') {
         values[`${filter.name}_operator`] = value === '' ? ANY_VALUE : DURATION_MINIMUM;
         values[`${filter.name}_value`] = value === '' ? 0 : Number(value);
@@ -136,12 +136,12 @@ export const withChoice = (filters: Filter[], filter: Filter, value: string): Re
 /**
  * The whole set without one filter's values.
  *
- * @param {Array} filters The report's filters.
+ * @param {object} set Every filter value of the report ({@link allValues}).
  * @param {object} filter The filter to remove.
  * @returns {object} The set to store.
  */
-export const without = (filters: Filter[], filter: Filter): Record<string, unknown> => {
-    const values = allValues(filters);
+export const without = (set: Record<string, unknown>, filter: Filter): Record<string, unknown> => {
+    const values = {...set};
     for (const key of Object.keys(values)) {
         if (key.startsWith(`${filter.name}_`)) {
             delete values[key];

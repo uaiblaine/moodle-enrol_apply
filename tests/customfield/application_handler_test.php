@@ -315,10 +315,12 @@ final class application_handler_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('enrol', ['id' => $instance->id]));
 
         $this->assertFalse($DB->record_exists('customfield_category', ['id' => $local]));
+        $this->assertFalse($DB->record_exists('customfield_field', ['categoryid' => $local]));
         $this->assertFalse($DB->record_exists('customfield_shared', ['itemid' => $instance->id, 'component' => 'enrol_apply']));
 
         // The controls: the sweep takes orphans only.
         $this->assertTrue($DB->record_exists('customfield_category', ['id' => $otherlocal]));
+        $this->assertTrue($DB->record_exists('customfield_field', ['categoryid' => $otherlocal]));
         $this->assertTrue($DB->record_exists('customfield_shared', ['itemid' => $other->id, 'component' => 'enrol_apply']));
         $this->assertTrue($DB->record_exists('customfield_category', ['id' => $shared]));
     }

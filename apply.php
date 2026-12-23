@@ -48,10 +48,18 @@ $pageurl = new moodle_url('/enrol/apply/apply.php', [
     'instance' => $instance->id,
     'id' => $course->id,
 ]);
+$PAGE->set_context(context_system::instance());
+$PAGE->set_url($pageurl);
+
+/* Before the page takes anything from the course: a refusal is printed on this page, and with the
+   course set it would show its name, its menu and its blocks to somebody who may not enter it. It
+   covers the log-in-as session, guests, course visibility, an application already submitted,
+   allow_apply() and the applicant cap. */
+\enrol_apply\form\application_form::require_may_apply($instance);
+
 $PAGE->set_course($course);
 $PAGE->set_context($context->get_parent_context());
 $PAGE->set_pagelayout('incourse');
-$PAGE->set_url($pageurl);
 $PAGE->set_title(get_string('checkyourdetails', 'enrol_apply'));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->add_body_class('limitedwidth');
@@ -61,11 +69,6 @@ $PAGE->add_body_class('limitedwidth');
    output. The browser then posts to "instance=N&amp;id=M" and the second id arrives as
    "amp;id". */
 $form = new \enrol_apply\form\application_form($pageurl->out(false), ['showbuttons' => true]);
-
-/* The parent constructor runs this only for the AJAX transport, so the page transport calls
-   it here. It covers the log-in-as session, guests, course visibility, an application already
-   submitted, allow_apply() and the applicant cap. */
-$form->check_access_for_dynamic_submission();
 
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/enrol/index.php', ['id' => $course->id]));

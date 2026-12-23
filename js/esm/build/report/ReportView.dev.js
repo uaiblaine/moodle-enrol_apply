@@ -21,6 +21,10 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * cannot abort, so each region numbers its requests and drops any answer but the newest. The first
  * load draws skeletons with aria-busy; later ones keep the old rows, dimmed, under a 2 px line.
  *
+ * The filters and the columns are each stored whole, so a choice builds on what the reader last asked
+ * for, the writes go one at a time in the order of the presses, and nothing is read until the newest has
+ * landed: a second choice made while the first loads keeps the first.
+ *
  * The bar, the grid, the cards, the rows' region and the pager are the data report's shared parts
  * (js/esm/src/datareport), which Bar, Grid and Cards here give the report's vocabulary; the band, the
  * queries and the writes are the report's own.
@@ -38,7 +42,7 @@ import { Band } from "./Band";
 import { Bar } from "./Bar";
 import { Cards } from "./Cards";
 import { SIZING } from "./cells";
-import { withChoice, without } from "./filters";
+import { allValues, withChoice, without } from "./filters";
 import { Grid } from "./Grid";
 import { getRows, getSummary, resetFilters, setFilters, setPreference } from "./repository";
 const SEARCH_DELAY = 300;
@@ -70,6 +74,15 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   const [banderror, setBanderror] = useState(false);
   const [writing, setWriting] = useState(false);
   const writes = useRef(0);
+  const writeseq = useRef(0);
+  const writequeue = useRef(Promise.resolve());
+  const wanted = useRef(null);
+  const unstored = useRef(false);
+  const gridwrites = useRef(0);
+  const gridseq = useRef(0);
+  const gridqueue = useRef(Promise.resolve());
+  const owedfacets = useRef(false);
+  const owedband = useRef(false);
   const [widths, setWidths] = useState({});
   const [counted, setCounted] = useState({});
   const dimmed = /* @__PURE__ */ __name((loading) => loading || writing, "dimmed");
@@ -84,16 +97,28 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   const widthhold = useRef(null);
   const pendingwidths = useRef(null);
   const flushref = useRef(() => void 0);
+  const dropRows = /* @__PURE__ */ __name(() => {
+    rowsseq.current += 1;
+    owedfacets.current = owedfacets.current || rowshold.current !== null;
+  }, "dropRows");
   const loadRows = useCallback((asked, facets) => {
+    owedfacets.current = owedfacets.current || facets;
+    if (writes.current > 0 || gridwrites.current > 0) {
+      return;
+    }
+    const count = owedfacets.current;
     const seq = ++rowsseq.current;
     if (!rowshold.current) {
       rowshold.current = hold("enrol_apply/report:rows");
     }
     setRowsloading(true);
-    getRows(enrolid, asked, facets).then((answer) => {
+    getRows(enrolid, asked, count).then((answer) => {
       if (seq !== rowsseq.current) {
         return;
       }
+      owedfacets.current = false;
+      wanted.current = null;
+      unstored.current = false;
       if (answer.counted) {
         setCounted(Object.fromEntries(answer.filters.map((filter) => [filter.name, filter])));
       }
@@ -117,6 +142,11 @@ const ReportView = /* @__PURE__ */ __name((props) => {
     });
   }, [enrolid]);
   const loadBand = useCallback((asked) => {
+    if (writes.current > 0) {
+      owedband.current = true;
+      return;
+    }
+    owedband.current = false;
     const seq = ++bandseq.current;
     if (!bandhold.current) {
       bandhold.current = hold("enrol_apply/report:band");
@@ -173,24 +203,29 @@ const ReportView = /* @__PURE__ */ __name((props) => {
     setViewState(chosen);
     rememberView(VIEW_KEY, chosen);
   }, "setView");
-  const onSearch = /* @__PURE__ */ __name((text) => {
-    setSearchtext(text);
+  const dropSearch = /* @__PURE__ */ __name(() => {
     if (searchtimer.current !== null) {
       window.clearTimeout(searchtimer.current);
       searchtimer.current = null;
     }
+    searchhold.current?.();
+    searchhold.current = null;
+  }, "dropSearch");
+  const onSearch = /* @__PURE__ */ __name((text) => {
+    setSearchtext(text);
     const trimmed = text.trim();
     const applied = trimmed.length >= props.searchmin ? trimmed : "";
     if (applied === query.current.search) {
-      searchhold.current?.();
-      searchhold.current = null;
+      dropSearch();
       return;
     }
     if (text === "") {
-      searchhold.current?.();
-      searchhold.current = null;
+      dropSearch();
       run({ search: "", page: 0 }, true, true);
       return;
+    }
+    if (searchtimer.current !== null) {
+      window.clearTimeout(searchtimer.current);
     }
     if (!searchhold.current) {
       searchhold.current = hold("enrol_apply/report:search");
@@ -202,38 +237,73 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       searchhold.current = null;
     }, SEARCH_DELAY);
   }, "onSearch");
-  const writeFilters = /* @__PURE__ */ __name((write) => {
+  const writeFilters = /* @__PURE__ */ __name((change) => {
+    const values = change(wanted.current ?? allValues(filters));
     const release = hold("enrol_apply/report:filters");
+    const seq = ++writeseq.current;
+    wanted.current = values;
     writes.current += 1;
     setWriting(true);
-    write().then(() => {
-      run({ page: 0 }, true, true);
-      return;
-    }).catch(() => {
-      setRowserror(true);
-    }).finally(() => {
+    dropRows();
+    bandseq.current += 1;
+    owedband.current = owedband.current || bandhold.current !== null;
+    writequeue.current = writequeue.current.then(() => {
+      if (seq !== writeseq.current) {
+        return true;
+      }
+      const measure = query.current.measure;
+      return Object.keys(values).length > 0 ? setFilters(reportid, measure, values) : resetFilters(reportid, measure);
+    }).then(() => true, () => false).then((stored) => {
       writes.current -= 1;
-      setWriting(writes.current > 0);
+      if (seq === writeseq.current) {
+        unstored.current = !stored;
+        setWriting(false);
+        if (stored) {
+          run({ page: 0 }, true, true);
+        } else {
+          setRowserror(true);
+          setRowsloading(false);
+          setBanderror((before) => before || owedband.current);
+          setBandloading(false);
+        }
+      }
       release();
+      return;
     });
   }, "writeFilters");
+  const retry = /* @__PURE__ */ __name((read) => {
+    if (unstored.current) {
+      writeFilters((values) => values);
+    } else {
+      read();
+    }
+  }, "retry");
   const filters = (rows?.filters ?? []).map((filter) => counted[filter.name] ? { ...filter, options: counted[filter.name].options, groupings: counted[filter.name].groupings } : filter);
-  const writePreference = /* @__PURE__ */ __name((preference, reread) => {
-    const release = hold("enrol_apply/report:preference");
-    setPreference(enrolid, preference).then(() => {
-      if (reread) {
-        loadRows(query.current, false);
-      }
-      return;
-    }).catch(() => {
-      if (reread) {
-        setRowserror(true);
-      }
-    }).finally(release);
-  }, "writePreference");
   const allcolumns = rows?.columns ?? [];
   const chosenkeys = allcolumns.filter((column) => !column.fixed && column.active).map((column) => column.key);
   const usedefault = rows?.preference.usedefault ?? true;
+  const writePreference = /* @__PURE__ */ __name((preference, reread) => {
+    const release = hold("enrol_apply/report:preference");
+    const seq = reread ? ++gridseq.current : 0;
+    if (reread) {
+      gridwrites.current += 1;
+      dropRows();
+    }
+    const written = gridqueue.current.then(() => setPreference(enrolid, preference)).then(() => true, () => false);
+    gridqueue.current = written.then((stored) => {
+      gridwrites.current -= reread ? 1 : 0;
+      if (reread && seq === gridseq.current) {
+        if (stored) {
+          loadRows(query.current, false);
+        } else {
+          setRowserror(true);
+          setRowsloading(false);
+        }
+      }
+      release();
+      return;
+    });
+  }, "writePreference");
   const widthList = /* @__PURE__ */ __name((map) => Object.entries(map).map(([key, width]) => ({ key, width })), "widthList");
   const onColumn = /* @__PURE__ */ __name((key, on) => {
     const next = on ? [...chosenkeys, key] : chosenkeys.filter((chosen) => chosen !== key);
@@ -314,7 +384,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   if (rows !== null) {
     body = cards ? /* @__PURE__ */ jsxDEV(Cards, { labels, columns: shown, identity, rows: rows.rows, single: narrow }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 489,
+      lineNumber: 600,
       columnNumber: 13
     }) : /* @__PURE__ */ jsxDEV(
       Grid,
@@ -334,7 +404,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 491,
+        lineNumber: 602,
         columnNumber: 13
       }
     );
@@ -350,7 +420,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-root", ref: root, "data-region": "enrol_apply-reportview", children: [
     rows?.narrowed ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-narrowed", children: labels.narrowed }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 516,
+      lineNumber: 627,
       columnNumber: 31
     }) : null,
     /* @__PURE__ */ jsxDEV(
@@ -366,13 +436,13 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         queueurl: props.queueurl,
         pendingstatus: props.pendingstatus,
         onMeasure,
-        onRetry: () => loadBand(query.current)
+        onRetry: () => retry(() => loadBand(query.current))
       },
       void 0,
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 517,
+        lineNumber: 628,
         columnNumber: 13
       }
     ),
@@ -399,22 +469,15 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         formats: props.formats,
         onScope: (scope) => run({ scope, page: 0 }, true, true),
         onSearch,
-        onFilter: (filter, value) => writeFilters(() => setFilters(
-          reportid,
-          query.current.measure,
-          withChoice(filters, filter, value)
-        )),
-        onRemoveFilter: (filter) => writeFilters(() => setFilters(
-          reportid,
-          query.current.measure,
-          without(filters, filter)
-        )),
-        onClearFilters: () => writeFilters(() => resetFilters(reportid, query.current.measure)),
+        onFilter: (filter, value) => writeFilters((values) => withChoice(values, filter, value)),
+        onRemoveFilter: (filter) => writeFilters((values) => without(values, filter)),
+        onClearFilters: () => writeFilters(() => ({})),
         onClearAll: () => {
           setSearchtext("");
+          dropSearch();
           query.current = { ...query.current, search: "" };
-          if (filters.some((filter) => filter.applied)) {
-            writeFilters(() => resetFilters(reportid, query.current.measure));
+          if (wanted.current !== null || filters.some((filter) => filter.applied)) {
+            writeFilters(() => ({}));
           } else {
             run({ page: 0 }, true, true);
           }
@@ -437,7 +500,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 530,
+        lineNumber: 641,
         columnNumber: 13
       }
     ),
@@ -453,14 +516,14 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         cards,
         narrow,
         skeleton: { columns: skeleton, lead: "applicant", widths, sizing: SIZING },
-        onRetry: () => loadRows(query.current, true),
+        onRetry: () => retry(() => loadRows(query.current, true)),
         children: body
       },
       void 0,
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 579,
+        lineNumber: 689,
         columnNumber: 13
       }
     ),
@@ -481,7 +544,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 594,
+        lineNumber: 704,
         columnNumber: 17
       }
     ) : null,
@@ -491,22 +554,22 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         " ",
         /* @__PURE__ */ jsxDEV("a", { href: props.retentionurl, children: labels.retentionchange }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-          lineNumber: 609,
+          lineNumber: 719,
           columnNumber: 57
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 609,
+        lineNumber: 719,
         columnNumber: 50
       }) : null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 607,
+      lineNumber: 717,
       columnNumber: 17
     }) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-    lineNumber: 515,
+    lineNumber: 626,
     columnNumber: 9
   });
 }, "ReportView");

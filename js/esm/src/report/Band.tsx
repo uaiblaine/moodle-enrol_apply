@@ -16,7 +16,8 @@
 /**
  * The summary band: how long applications waited, over the rows the reader's table lists.
  *
- * Tiles (median, 90th percentile, still open, decided without a person), the wait's distribution and
+ * Tiles (median, 90th percentile, still open, decided without a person and, when there are any, ended
+ * without a decision), the wait's distribution and
  * the median by method or by group (AR-D5, AR-D7: no breakdown by decider). A reader the separate
  * groups rule narrows gets the compact band, which the summary itself says (compact): the median, what
  * is still open and the decisions without a person (AR-D17). The measure switch (AR-D4) reloads this
@@ -33,6 +34,7 @@
 import {useState} from 'react';
 import type {ReactElement} from 'react';
 import {Segmented} from '../datareport/Segmented';
+import {ReadError} from '../datareport/Rows';
 import {duration, fill, fillObject, num} from '../datareport/str';
 import type {Breakdown, Measure, SummaryAnswer} from './types';
 
@@ -71,6 +73,16 @@ const Tile = ({label, value, sub, warn, link}: {label: string, value: string, su
         {link ?? null}
     </div>
 );
+
+/**
+ * The applications that ended without a decision, drawn only when there are some.
+ *
+ * @param {object} props The strings and the count.
+ * @returns {object|null} The tile, or nothing.
+ */
+const EndedTile = ({labels, ended}: {labels: Record<string, string>, ended: number}): ReactElement | null => (ended > 0
+    ? <Tile label={labels.ended} value={num(ended)} sub={labels.endedsub} />
+    : null);
 
 /**
  * One row of a bar list: label, bar, figure.
@@ -230,14 +242,11 @@ export const Band = ({labels, summary, loading, error, compactHint, measure, met
         </div>
     );
 
+    const failed = error ? <ReadError labels={labels} onRetry={onRetry} /> : null;
+
     let body: ReactElement;
-    if (summary === null && error) {
-        body = (
-            <p className="enrol_apply-rview-error">
-                {labels.loaderror}{' '}
-                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onRetry}>{labels.retry}</button>
-            </p>
-        );
+    if (summary === null && failed) {
+        body = failed;
     } else if (summary === null) {
         body = (
             <>
@@ -266,6 +275,7 @@ export const Band = ({labels, summary, loading, error, compactHint, measure, met
         const most = Math.max(1, ...summary.buckets.map((bucket) => bucket.count));
         body = (
             <div className="enrol_apply-rview-dim">
+                {failed}
                 <div className="enrol_apply-rview-band">
                     <Tile
                         label={resolution ? labels.medianresolution : labels.medianfirst}
@@ -277,6 +287,7 @@ export const Band = ({labels, summary, loading, error, compactHint, measure, met
                     )}
                     <Tile label={labels.open} value={num(summary.open)} sub={opensub} warn={summary.late > 0} link={queue} />
                     <Tile label={labels.withoutperson} value={num(summary.withoutperson)} sub={labels.withoutpersonsub} />
+                    <EndedTile labels={labels} ended={summary.ended} />
                 </div>
                 {summary.compact ? null : (
                     <div className="enrol_apply-rview-dist">

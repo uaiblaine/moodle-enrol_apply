@@ -133,9 +133,7 @@ final class outcome_message_test extends \advanced_testcase {
         $sink = $this->redirectMessages();
         $decide();
 
-        /* Approval notifies from \enrol_apply\task\notify_approval, queued by
-           complete_approval(), so the queue is drained here. Deferral and cancellation notify
-           inside the decision loop and leave nothing to drain. */
+        // Every decision queues its message, so the queue is drained here.
         while ($task = \core\task\manager::get_next_adhoc_task(time() + 1)) {
             ob_start();
             $task->execute();

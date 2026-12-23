@@ -51,8 +51,11 @@ $capabilities = [
      * Consequence: context_user::get_capabilities() lists only CONTEXT_USER capabilities
      * (plus a hardcoded moodle/grade:viewall), so this one does not appear when overriding
      * permissions on a user. Defining the mentor role still works, because
-     * admin/roles/define.php lists every capability. See the README for the setup. */
+     * admin/roles/define.php lists every capability. See the README for the setup.
+     *
+     * RISK_PERSONAL: whoever decides reads everything the viewing capability shows, below. */
     'enrol/apply:manageapplications' => [
+        'riskbitmask' => RISK_PERSONAL,
         'captype' => 'write',
         'contextlevel' => CONTEXT_COURSE,
         'archetypes' => [

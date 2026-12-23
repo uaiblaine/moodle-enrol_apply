@@ -118,6 +118,7 @@ final class key_only_test extends \advanced_testcase {
         $result = $this->plugin->submit_application($this->instance, (int) $applicant->id, (object) ($data + [
             'applydescription' => 'Please',
         ]));
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 

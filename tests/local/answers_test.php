@@ -422,6 +422,7 @@ final class answers_test extends \advanced_testcase {
             'applydescription' => '',
             'customfield_motivation' => 'To learn',
         ]);
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 

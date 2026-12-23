@@ -55,6 +55,19 @@ type RowsRegionProps = {
 };
 
 /**
+ * A region that could not be read: the message, announced as it appears, and a retry.
+ *
+ * @param {object} props The strings (loaderror, retry) and what the retry does.
+ * @returns {object} The line.
+ */
+export const ReadError = ({labels, onRetry}: {labels: Record<string, string>, onRetry: () => void}): ReactElement => (
+    <p className="enrol_apply-rview-error" role="alert">
+        {labels.loaderror}{' '}
+        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onRetry}>{labels.retry}</button>
+    </p>
+);
+
+/**
  * What the region holds: the first load's skeleton, an error with a retry, the empty state, or the rows.
  *
  * @param {object} props See RowsRegionProps.
@@ -62,12 +75,7 @@ type RowsRegionProps = {
  */
 const RowsContent = ({labels, loaded, error, total, filtered, cards, narrow, skeleton, children,
         onRetry}: RowsRegionProps): ReactElement => {
-    const retry = (
-        <p className="enrol_apply-rview-error">
-            {labels.loaderror}{' '}
-            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onRetry}>{labels.retry}</button>
-        </p>
-    );
+    const retry = <ReadError labels={labels} onRetry={onRetry} />;
     if (!loaded && error) {
         return retry;
     }
@@ -81,10 +89,13 @@ const RowsContent = ({labels, loaded, error, total, filtered, cards, narrow, ske
     }
     if (total === 0) {
         return (
-            <div className="enrol_apply-rview-empty">
-                <p className="enrol_apply-rview-empty-title">{filtered ? labels.nomatch : labels.empty}</p>
-                {filtered ? <p className="enrol_apply-rview-empty-text">{labels.nomatchhelp}</p> : null}
-            </div>
+            <>
+                {error ? retry : null}
+                <div className="enrol_apply-rview-empty">
+                    <p className="enrol_apply-rview-empty-title">{filtered ? labels.nomatch : labels.empty}</p>
+                    {filtered ? <p className="enrol_apply-rview-empty-text">{labels.nomatchhelp}</p> : null}
+                </div>
+            </>
         );
     }
 

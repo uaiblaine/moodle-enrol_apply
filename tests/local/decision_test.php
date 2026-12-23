@@ -144,6 +144,7 @@ final class decision_test extends \advanced_testcase {
     protected function sent(callable $decide): array {
         $sink = $this->redirectMessages();
         $decide();
+        $this->runAdhocTasks(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -214,6 +215,7 @@ final class decision_test extends \advanced_testcase {
         $sink = $this->redirectMessages();
         $decided = decision::apply('wait', $ids, 'Plain', [], ['note' => '']);
         $this->assertSame(2, $decided);
+        $this->runAdhocTasks(\enrol_apply\task\notify_decision::class);
         $this->assertCount(2, $sink->get_messages());
         $sink->close();
     }

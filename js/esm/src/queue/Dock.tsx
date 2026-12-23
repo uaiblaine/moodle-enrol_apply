@@ -22,7 +22,8 @@
  * is: it is cleared
  * whenever the page, the scope, a filter, the search or the sort changes. On the queues that span
  * methods it adds how many methods the selection spans, when more than one, because the sheet then asks a
- * message per method. Drawn only while something is selected; the view keeps it out otherwise.
+ * message per method. Drawn only while something is selected; the view keeps it out otherwise, so what
+ * announces the count is {@link SelectionStatus}, which is on the page before there is anything to say.
  *
  * @module     enrol_apply/queue/Dock
  * @copyright  2026 Anderson Blaine
@@ -44,6 +45,19 @@ type DockProps = {
 };
 
 /**
+ * What a screen reader hears of the selection: the dock's count, from a live region that outlives the dock.
+ *
+ * @param {object} props The strings, how many rows are selected and how many methods they span.
+ * @returns {object} The region, empty while nothing is selected.
+ */
+export const SelectionStatus = ({labels, count, methods}: {labels: Record<string, string>, count: number,
+        methods: number}): ReactElement => (
+    <span className="visually-hidden" role="status" data-region="enrol_apply-selected">
+        {count > 0 ? fill(labels.selected, num(count)) + (methods > 1 ? ' ' + fill(labels.dockmethods, num(methods)) : '') : ''}
+    </span>
+);
+
+/**
  * The dock.
  *
  * @param {object} props See DockProps.
@@ -51,7 +65,7 @@ type DockProps = {
  */
 export const Dock = ({labels, count, methods, actions, onDecide}: DockProps): ReactElement => (
     <div className="enrol_apply-qview-dock" role="region" aria-label={labels.dock} data-region="enrol_apply-dock">
-        <span className="enrol_apply-qview-dockcount" aria-live="polite">
+        <span className="enrol_apply-qview-dockcount">
             {fill(labels.selected, num(count))}
             {methods > 1 ? (
                 <span className="enrol_apply-qview-dockmethods">{' ' + fill(labels.dockmethods, num(methods))}</span>

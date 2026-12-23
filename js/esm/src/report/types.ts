@@ -134,6 +134,8 @@ export type SummaryAnswer = {
     decided: number,
     open: number,
     withoutperson: number,
+    /** Never decided, and nobody can decide them any more: in no other figure but the total. */
+    ended: number,
     late: number,
     oldest: number | null,
     median: number | null,

@@ -186,13 +186,14 @@ class course_applications extends system_report {
 
         /* The record's own facts, beside the formatted cells, for a reader that computes with them
            (the headless rows, \enrol_apply\local\reportengine): the dates, the decider and the
-           key's outcome, which say how long a row waited and whether a person decided it. */
+           key's outcome, which say how long a row waited and whether a person decided it, and whether
+           anybody still can. */
         $basefields = "{$alias}.id, {$alias}.userid, {$alias}.userenrolmentid, {$alias}.status, {$alias}.enrolid,"
             . " {$alias}.timecreated, {$alias}.timedecided, {$alias}.decidedby, {$alias}.keyoutcome";
         if (enrol_get_plugin('apply')->first_response_schema_ready()) {
             $basefields .= ", {$alias}.timefirstdecided";
         }
-        $this->add_base_fields($basefields);
+        $this->add_base_fields($basefields . ', ' . reportengine::inqueue_field($alias));
 
         $this->add_report_columns();
         $this->add_report_filters();

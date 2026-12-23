@@ -64,7 +64,7 @@ fork's; it does not list which features are which, so this file does not either.
   action script checks no capability of its own.
 - A report builder datasource, "Enrolment applications", for site-wide custom reports.
 - Scheduled tasks `sync_enrolments`, `send_expiry_notifications`, `purge_submissions`; adhoc
-  task `notify_approval`. Hooks `before_user_enrolment_updated` and `before_course_deleted`;
+  tasks `notify_application`, `notify_approval` and `notify_decision`. Hooks `before_user_enrolment_updated` and `before_course_deleted`;
   one observer, `course_deleted`. Five message providers. No file serving.
 - Backup and restore of group mappings, comments and the application record.
 - The privacy provider is a full one (metadata, request and userlist) declaring

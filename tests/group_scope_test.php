@@ -123,7 +123,7 @@ final class group_scope_test extends \advanced_testcase {
      * @return array The user enrolment id, the applicant and the messages the notice sent.
      */
     private function apply_for(?\stdClass $group, ?int $timecreated = null): array {
-        global $DB, $USER;
+        global $DB, $PAGE, $USER;
 
         $previous = $USER;
         $this->setAdminUser();
@@ -138,6 +138,10 @@ final class group_scope_test extends \advanced_testcase {
             $group ? (int) $group->id : 0,
             $group ? submission::KEY_FOR_REVIEW : submission::KEY_NONE
         );
+        // Cron gives each task a page of its own; the tests' has its address set.
+        $page = $PAGE;
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $PAGE = $page;
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);

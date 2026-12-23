@@ -3,7 +3,7 @@
 A Moodle enrolment plugin that inserts an approval step into course enrolment. A user
 applies for a course, optionally leaving a comment; the enrolment is created suspended,
 so it grants no access; a teacher or manager then confirms it, defers it to a waiting
-list, or cancels it. Applicants are notified of the decision by message and e-mail.
+list, or cancels it. Applicants are notified of the decision by message and e-mail. Every message goes out with cron.
 
 ## Compatibility
 
@@ -479,8 +479,8 @@ teachers the way the capabilities around it are. The report it opens shows the p
 details every applicant submitted, for every application the course has ever had, decided
 ones included and long after the enrolment itself has gone — a wider disclosure than
 deciding on the queue in front of you. A site that wants its teachers to have it should
-grant it to them on purpose. It carries `RISK_PERSONAL`, so Moodle flags it as such on the
-role definition screens.
+grant it to them on purpose. It carries `RISK_PERSONAL`, as deciding and viewing applications do, so
+Moodle flags it as such on the role definition screens.
 
 Which profile details appear is a second, separate question, and the answer is core's:
 a reader without `moodle/site:viewuseridentity` in the course sees the applicant's name and
@@ -646,9 +646,10 @@ all of them.
 
 The report opens in its own view, drawn in the page from the web services below:
 a turnaround band over the rows listed (the median wait, the 90th percentile, how many are still
-open, with a link to the queue for a reader who may open it, and how many were decided without a
-person, then the wait's distribution and the median by method or by group; a reader narrowed by
-separate groups gets the median, the open count and the decisions without a person only), measured
+open, with a link to the queue for a reader who may open it, how many were decided without a
+person and, when there are any, how many ended without a decision, because the applicant is no longer
+enrolled or the end date passed; then the wait's distribution and the median by method or by group; a
+reader narrowed by separate groups gets the median and the counts only), measured
 to the first response or to the resolution; a bar with the scope (all, awaiting a response,
 decided), the count, Filters, Columns, View and Download, a search by name (from two characters)
 and a chip for each filter in force; a grid whose heading row and Applicant column stay in view as
@@ -685,8 +686,9 @@ no guest):
   page. The answer also lists the columns the reader may choose, the three column sets, and the
   report's filters with, unless the caller asks for none, how many rows each option would list.
 - `enrol_apply_report_summary`: for the same rows, how many were decided by a person, are still
-  open (and how many for more than a week, and the oldest), or were decided without a person (a
-  key admission); the median wait; and, for a reader not narrowed by separate groups, the 90th
+  open (and how many for more than a week, and the oldest), were decided without a person (a
+  key admission), or ended without a decision (nobody can decide them any more; no other figure
+  counts them); the median wait; and, for a reader not narrowed by separate groups, the 90th
   percentile, a histogram and the median by method and by group. A group the reader may not see is
   not named in it.
 - `enrol_apply_set_report_preference`: stores the columns the reader chose and the widths they gave
@@ -947,8 +949,8 @@ reader changes or clears them, and deleted with the reader's account, with the e
 with the course.
 
 Uninstalling the plugin removes, beyond what Moodle removes itself, the reports the report builder
-kept for the applications report, every reader's filter values on them, and the three user
-preferences above.
+kept for the applications report, every reader's filter values on them, the questions the methods
+asked (custom fields; a category shared across the site stays), and the three user preferences above.
 
 An approval also writes core rows: a role assignment and group memberships stamped with
 `enrol_apply`, and the enrolment itself. The plugin never writes the applicant's profile unless

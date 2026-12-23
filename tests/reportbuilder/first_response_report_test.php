@@ -32,6 +32,11 @@ use enrol_apply\reportbuilder\local\entities\submission as submissionentity;
 use enrol_apply\reportbuilder\local\formatters\submission as submissionformatter;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/seeds_enrolments.php');
+
 /**
  * Tests for the wait to a first response, the wait to a resolution and the first decision's date,
  * read through a custom report over the plugin's datasource.
@@ -44,6 +49,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(submissionentity::class)]
 #[CoversClass(submissionformatter::class)]
 final class first_response_report_test extends \core_reportbuilder\tests\core_reportbuilder_testcase {
+    use \enrol_apply\seeds_enrolments;
+
     /** @var int The frozen "now" every test reads. */
     private const NOW = 1893456000;
 
@@ -91,7 +98,7 @@ final class first_response_report_test extends \core_reportbuilder\tests\core_re
             'courseid' => $this->course->id,
             'userid' => $applicant->id,
             'enrolid' => $this->instance->id,
-            'userenrolmentid' => 0,
+            'userenrolmentid' => $this->enrolment_of_record($fields, (int) $this->instance->id, (int) $applicant->id),
             'comment' => $name,
             'status' => submission::STATUS_PENDING,
             'outcomemessage' => '',
@@ -185,6 +192,36 @@ final class first_response_report_test extends \core_reportbuilder\tests\core_re
             'once' => ['6 h'],
             'pending' => ['4 d, open'],
         ], $rows);
+    }
+
+    /**
+     * An application nobody can decide any more has stopped waiting: no wait at all while nothing
+     * answered it, and a deferral keeps the wait to its answer without an open one under it.
+     *
+     * The control is the same two shapes still in the queue, above.
+     *
+     * Changes that must make it fail: either expression running to now without the enrolment; the
+     * deferral's line written without a resolution to measure.
+     *
+     * @return void
+     */
+    public function test_the_wait_of_an_application_nobody_can_decide_does_not_run_on(): void {
+        $this->seed('pending', ['timecreated' => self::NOW - 4 * DAYSECS]);
+        $created = self::NOW - 5 * DAYSECS;
+        $deferral = [
+            'status' => submission::STATUS_WAITING,
+            'timecreated' => $created,
+            'timefirstdecided' => $created + 2 * HOURSECS,
+            'timedecided' => $created + 2 * HOURSECS,
+        ];
+        $this->seed('goneundecided', ['timecreated' => $created, 'userenrolmentid' => 999999999]);
+        $this->seed('gonedeferred', $deferral + ['userenrolmentid' => 999999998]);
+
+        $this->assertSame([
+            'gonedeferred' => ['2 h', ''],
+            'goneundecided' => ['', ''],
+            'pending' => ['4 d, open', '4 d, open'],
+        ], $this->rows(['submission:waittime', 'submission:resolutiontime']));
     }
 
     /**

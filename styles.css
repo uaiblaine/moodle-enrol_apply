@@ -15,10 +15,11 @@
 .enrol_apply-qview,
 [data-enrol-apply-report] {
     --enrol-apply-line: var(--dimensions-line, var(--bs-border-color, #dee2e6));
-    --enrol-apply-muted: var(--bs-secondary-color, #6c757d);
-    --enrol-apply-fill: var(--bs-primary, #0f6cbf);
+    --enrol-apply-muted: var(--dimensions-ink-muted, var(--bs-secondary-color, #6c757d));
+    --enrol-apply-fill: var(--dimensions-brand-fill, var(--bs-primary, #0f6cbf));
+    /* No family link: the family has no solid warning fill, and its edge is too pale for a meter. */
     --enrol-apply-warn: var(--bs-warning, #f0ad4e);
-    --enrol-apply-track: var(--bs-secondary-bg, #e9ecef);
+    --enrol-apply-track: var(--dimensions-surface-inset, var(--bs-secondary-bg, #e9ecef));
     /* The foreground that pairs with --enrol-apply-track and the surface. Bootstrap designs them
        together, so they are read together: an ancestor that recolours text without moving the
        --bs-* tokens would otherwise put light text on a light fill. */

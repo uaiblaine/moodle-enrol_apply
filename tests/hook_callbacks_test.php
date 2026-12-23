@@ -30,6 +30,7 @@ use enrol_apply\local\keyattempts;
 use enrol_apply\local\queue;
 use enrol_apply\local\submission;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Tests for the hook callbacks: what course deletion does to the durable application trail, and
@@ -531,6 +532,128 @@ final class hook_callbacks_test extends \advanced_testcase {
         $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_ACTIVE);
         $this->assertSame(ENROL_USER_ACTIVE, (int) $DB->get_field('user_enrolments', 'status', ['id' => $ueid]));
         $this->assertCount(1, $DB->get_records('task_adhoc', $notify));
+    }
+
+    /**
+     * An approval undone and given back from "Edit enrolment" carries nothing of the first decision's
+     * words, whoever gives it back, and gives back only what the applicant still holds through the method.
+     *
+     * The controls: the queue's own approval keeps the message and the note it was given, and a role the
+     * applicant holds by another route is never touched.
+     *
+     * Changes that must make it fail: the message or the note left on the record; the role the first
+     * decision chose given again after somebody took it away; a role still held cleared.
+     *
+     * @param bool $choosedecision Whether the second approver holds enrol/apply:choosedecision.
+     * @return void
+     */
+    #[DataProvider('choosedecision_provider')]
+    public function test_a_second_approval_from_edit_enrolment_carries_no_earlier_words(bool $choosedecision): void {
+        global $DB;
+
+        [$course, $instance, $applicant, $ueid] = $this->create_course_with_application();
+        $context = \context_course::instance($course->id);
+        $teacher = (int) $DB->get_field('role', 'id', ['shortname' => 'teacher'], MUST_EXIST);
+        $chosen = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+        $dropped = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+        // Held by another route: a manual role of the same kind the method gives.
+        role_assign((int) $instance->roleid, $applicant->id, $context->id);
+
+        $this->assertSame(1, $this->plugin->confirm_enrolment([$ueid], 'Welcome, bring the form', [
+            'groups' => [$chosen->id, $dropped->id],
+            'roleid' => $teacher,
+            'note' => 'Accepted on the phone',
+        ]));
+        $record = $DB->get_record('enrol_apply_submission', ['userenrolmentid' => $ueid], '*', MUST_EXIST);
+        $this->assertSame('Welcome, bring the form', $record->outcomemessage);
+        $this->assertSame('Accepted on the phone', $record->decisionnote);
+        $this->assertSame($teacher, (int) $record->decidedrole);
+
+        // Suspended, and one of the groups taken away by hand.
+        $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_SUSPENDED);
+        groups_remove_member($dropped->id, $applicant->id);
+
+        $approver = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $editing = (int) $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        if (!$choosedecision) {
+            role_change_permission($editing, $context, 'enrol/apply:choosedecision', CAP_PREVENT);
+        }
+        $this->setUser($approver);
+        $this->assertSame($choosedecision, has_capability('enrol/apply:choosedecision', $context));
+        $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_ACTIVE);
+
+        $record = $DB->get_record('enrol_apply_submission', ['userenrolmentid' => $ueid], '*', MUST_EXIST);
+        $this->assertSame((int) $approver->id, (int) $record->decidedby, 'the second approval was recorded');
+        $this->assertSame('', (string) $record->outcomemessage);
+        $this->assertSame('', (string) $record->decisionnote);
+        // Still held through the method, so still the application's role, and nothing is added beside it.
+        $this->assertSame($teacher, (int) $record->decidedrole);
+        $this->assertSame(
+            [$teacher],
+            array_map('intval', $DB->get_fieldset('role_assignments', 'roleid', [
+                'userid' => $applicant->id,
+                'component' => 'enrol_apply',
+            ]))
+        );
+        $this->assertTrue($DB->record_exists('role_assignments', [
+            'userid' => $applicant->id,
+            'component' => '',
+            'roleid' => $instance->roleid,
+        ]));
+        $this->assertTrue(groups_is_member($chosen->id, $applicant->id));
+        $this->assertFalse(groups_is_member($dropped->id, $applicant->id), 'a group taken away stays taken away');
+    }
+
+    /**
+     * Whether the second approver may choose the groups and the role of an approval.
+     *
+     * @return array Whether they hold the capability.
+     */
+    public static function choosedecision_provider(): array {
+        return ['who may choose' => [true], 'who may not' => [false]];
+    }
+
+    /**
+     * A role the first decision chose and somebody then took away is not given back by "Edit enrolment",
+     * which gives the method's own.
+     *
+     * @return void
+     */
+    public function test_a_chosen_role_taken_away_is_not_given_back(): void {
+        global $DB;
+
+        [$course, $instance, $applicant, $ueid] = $this->create_course_with_application();
+        $teacher = (int) $DB->get_field('role', 'id', ['shortname' => 'teacher'], MUST_EXIST);
+        $this->plugin->confirm_enrolment([$ueid], '', ['groups' => [], 'roleid' => $teacher]);
+        $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_SUSPENDED);
+        role_unassign($teacher, $applicant->id, \context_course::instance($course->id)->id, 'enrol_apply', $instance->id);
+
+        $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_ACTIVE);
+        $this->assertSame(
+            [(int) $instance->roleid],
+            array_map('intval', $DB->get_fieldset('role_assignments', 'roleid', ['userid' => $applicant->id]))
+        );
+        $this->assertSame(0, (int) $DB->get_field('enrol_apply_submission', 'decidedrole', ['userenrolmentid' => $ueid]));
+    }
+
+    /**
+     * What a deferral said is not repeated as the words of an approval made from "Edit enrolment".
+     *
+     * @return void
+     */
+    public function test_a_deferrals_words_are_not_the_approvals(): void {
+        global $DB;
+
+        [, $instance, $applicant, $ueid] = $this->create_course_with_application();
+        $this->plugin->wait_enrolment([$ueid], 'Send your document', ['note' => 'No document yet']);
+        $record = $DB->get_record('enrol_apply_submission', ['userenrolmentid' => $ueid], '*', MUST_EXIST);
+        $this->assertSame('Send your document', $record->outcomemessage);
+
+        $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_ACTIVE);
+        $record = $DB->get_record('enrol_apply_submission', ['userenrolmentid' => $ueid], '*', MUST_EXIST);
+        $this->assertSame(submission::STATUS_APPROVED, (int) $record->status);
+        $this->assertSame('', (string) $record->outcomemessage);
+        $this->assertSame('', (string) $record->decisionnote);
     }
 
     /**

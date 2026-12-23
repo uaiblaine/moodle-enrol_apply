@@ -1029,17 +1029,29 @@ class application_form extends dynamic_form {
     }
 
     /**
-     * Everything that decides whether this user may apply, on both transports.
+     * Refuse the form to whoever may not apply, as the parent does when the AJAX web service built it.
      *
-     * Public rather than protected: the parent runs this only when the form was built by the
-     * AJAX web service ($isajaxsubmission), so the page transport in apply.php calls it itself.
+     * The page transport asks {@see self::require_may_apply()} itself, before there is a form.
      *
      * @return void
      */
     public function check_access_for_dynamic_submission(): void {
+        self::require_may_apply($this->get_instance());
+    }
+
+    /**
+     * Everything that decides whether the current user may apply, on both transports.
+     *
+     * Static, because apply.php asks it before it builds the form: a form starts the page's theme,
+     * and the page may name the course only once the reader is known to be admitted.
+     *
+     * @param \stdClass $instance The {enrol} record of the method.
+     * @return void
+     * @throws \moodle_exception When they may not, worded for the applicant.
+     */
+    public static function require_may_apply(\stdClass $instance): void {
         global $CFG, $DB, $USER;
 
-        $instance = $this->get_instance();
         $course = get_course($instance->courseid);
         $context = context_course::instance($instance->courseid);
 
@@ -1082,8 +1094,7 @@ class application_form extends dynamic_form {
             );
         }
 
-        $allowapply = $this->get_plugin()->allow_apply($instance);
-        if ($allowapply !== true) {
+        if (enrol_get_plugin('apply')->allow_apply($instance) !== true) {
             throw new \moodle_exception('cantenrol', 'enrol_apply');
         }
 

@@ -161,7 +161,7 @@ final class group_choice_decision_test extends \advanced_testcase {
      * @return array The user enrolment id, the applicant and the messages the notice sent.
      */
     private function choose(?\stdClass $group, ?\stdClass $applicant = null): array {
-        global $USER;
+        global $PAGE, $USER;
 
         $previous = $USER;
         $this->setAdminUser();
@@ -176,6 +176,10 @@ final class group_choice_decision_test extends \advanced_testcase {
             submission::KEY_NONE,
             $group ? (int) $group->id : 0
         );
+        // Cron gives each task a page of its own; the tests' has its address set.
+        $page = $PAGE;
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $PAGE = $page;
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);

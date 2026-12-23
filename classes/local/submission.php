@@ -838,9 +838,8 @@ class submission {
 
         /* An empty message is written, not skipped: the message belongs to the decision being
            taken, so approving a re-suspended application with the box left empty must not
-           re-send the message typed for the earlier decision. Callers that have nothing to say
-           about the message do not call this at all - the out-of-band approval route passes no
-           operator input and reaches no writer.
+           re-send the message typed for the earlier decision. The approval made from core's "Edit
+           enrolment" has no box at all, so {@see forget_earlier_decision()} clears it there.
 
            Trimmed rather than merely tested for blankness, which keeps the two properties apart:
            whitespace alone is still not a message (it is stored as the empty string, which
@@ -875,9 +874,10 @@ class submission {
      * explanation written for a decision that was superseded.
      *
      * The empty value is written, not skipped, as for the outcome message: otherwise an
-     * application that comes back to the queue - which core's "Edit enrolment" screen and an
-     * expiredaction of suspend both do - is decided a second time carrying the first decision's
-     * reason, with nothing on screen to say so.
+     * application that comes back to the queue, which suspending it from core's "Edit enrolment"
+     * does, is decided a second time carrying the first decision's reason, with nothing on screen
+     * to say so. (An expiredaction of suspend brings none back: it leaves a past timeend, which the
+     * queue excludes.)
      *
      * @param int $userenrolmentid User enrolment the decision applies to.
      * @param string $note What the decider typed, empty for none.
@@ -1063,9 +1063,9 @@ class submission {
      * A zero is written rather than skipped. It means "no role was chosen, use the instance's
      * own", which is exactly what an approval submitted with the select left alone means - so
      * writing it lets a later decision REPLACE an earlier one. Skipping it would make a stored
-     * role sticky: a row that comes back to the queue, which core's "Edit enrolment" screen and
-     * an expiredaction of "suspend" both do, would be approved a second time with the superseded
-     * role and nothing on screen to say so.
+     * role sticky: a row that comes back to the queue, which suspending it from core's "Edit
+     * enrolment" does, would be approved a second time with the superseded role and nothing on
+     * screen to say so.
      *
      * @param int $userenrolmentid User enrolment the decision applies to.
      * @param int $roleid Role the decider chose, already allowlisted by the caller; 0 for none.
@@ -1082,6 +1082,52 @@ class submission {
                 'id' => $row->id,
                 'decidedrole' => $clean,
             ]);
+        }
+    }
+
+    /**
+     * Forget what an earlier decision said, before an approval made where nobody could say anything.
+     *
+     * Core's "Edit enrolment" gives an application back with no message, no note and no chooser, so
+     * whatever the record holds belongs to an earlier decision: the message would be sent to the
+     * applicant a second time, the note would explain a decision it was not written for, and the
+     * role and the groups would be given again although somebody may have taken them away since.
+     *
+     * The message and the note go. Of the role and the groups the record keeps what the applicant
+     * still holds in the course, by whatever route: forgetting those too would have the approval add
+     * the method's own beside them. Nothing the applicant holds is removed here.
+     *
+     * @param int $userenrolmentid User enrolment being approved.
+     * @param int $courseid Its course.
+     * @param int $userid The applicant.
+     * @return void
+     */
+    public static function forget_earlier_decision(int $userenrolmentid, int $courseid, int $userid): void {
+        global $DB;
+
+        self::record_outcome_message($userenrolmentid, '');
+        self::record_decision_note($userenrolmentid, '');
+
+        $role = self::chosen_role($userenrolmentid);
+        if ($role !== null) {
+            $held = $DB->record_exists('role_assignments', [
+                'userid' => $userid,
+                'roleid' => $role,
+                'contextid' => \context_course::instance($courseid)->id,
+            ]);
+            self::record_decided_role($userenrolmentid, $held ? $role : 0);
+        }
+
+        $groups = self::chosen_groups($userenrolmentid);
+        if ($groups !== null) {
+            [$insql, $params] = $DB->get_in_or_equal($groups, SQL_PARAMS_NAMED);
+            $held = $DB->get_fieldset_select(
+                'groups_members',
+                'DISTINCT groupid',
+                "userid = :userid AND groupid {$insql}",
+                ['userid' => $userid] + $params
+            );
+            self::record_decided_groups($userenrolmentid, array_intersect($groups, array_map('intval', $held)));
         }
     }
 

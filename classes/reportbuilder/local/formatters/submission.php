@@ -551,7 +551,7 @@ class submission {
      * Measured to the first decision, and to now while there is none, in which case the wait is
      * still running and says so ("4 d, open"). Under the value, on lines of their own: a record
      * decided before its first decision was recorded says it was measured to its last decision;
-     * a deferred one says how long it has been open since it was submitted; one resolved later
+     * a deferred one still in the queue says how long it has been open since it was submitted; one resolved later
      * than its first response says after how long. An admission by a key had no person to wait
      * for and reads as such rather than as a turnaround of a few seconds.
      *
@@ -600,6 +600,10 @@ class submission {
         }
         $resolution = self::duration((int) ($row->waitresolution ?? 0));
         if ((int) ($row->waitstatus ?? -1) === submissionhelper::STATUS_WAITING) {
+            // A deferral nobody can decide any more has no resolution to wait for.
+            if (($row->waitresolution ?? null) === null) {
+                return implode("\n", $lines);
+            }
             $lines[] = get_string('waitdeferredopen', 'enrol_apply', $resolution);
         } else if ($first > 0 && $first !== $decided) {
             $lines[] = get_string('waitresolvedafter', 'enrol_apply', $resolution);

@@ -117,6 +117,7 @@ final class key_admission_test extends \advanced_testcase {
         $result = $this->plugin->submit_application($this->instance, (int) $applicant->id, (object) ($data + [
             'applydescription' => '',
         ]));
+        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -609,10 +610,10 @@ final class key_admission_test extends \advanced_testcase {
              *
              * @param \stdClass $instance Course enrol instance.
              * @param \stdClass $userenrolment The user enrolment.
-             * @return void
+             * @return bool Never.
              * @throws \moodle_exception Always.
              */
-            protected function activate(\stdClass $instance, \stdClass $userenrolment): void {
+            protected function activate(\stdClass $instance, \stdClass $userenrolment): bool {
                 parent::activate($instance, $userenrolment);
                 throw new \moodle_exception('error');
             }

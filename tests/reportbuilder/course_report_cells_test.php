@@ -34,6 +34,11 @@ use enrol_apply\reportbuilder\local\formatters\submission as submissionformatter
 use enrol_apply\reportbuilder\local\systemreports\course_applications;
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/seeds_enrolments.php');
+
 /**
  * Tests for the course report's cells of stage R1 (docs/design/audit-report-study.md, 3.0).
  *
@@ -49,6 +54,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(submissionentity::class)]
 #[CoversClass(submissionformatter::class)]
 final class course_report_cells_test extends \advanced_testcase {
+    use \enrol_apply\seeds_enrolments;
+
     /** @var int The frozen "now" every test reads. */
     private const NOW = 1893456000;
 
@@ -98,7 +105,7 @@ final class course_report_cells_test extends \advanced_testcase {
             'courseid' => $this->course->id,
             'userid' => $applicant->id,
             'enrolid' => $this->instance->id,
-            'userenrolmentid' => 0,
+            'userenrolmentid' => $this->enrolment_of_record($fields, (int) $this->instance->id, (int) $applicant->id),
             'comment' => '',
             'status' => submission::STATUS_PENDING,
             'outcomemessage' => '',
