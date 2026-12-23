@@ -269,17 +269,85 @@ describe('what fails', () => {
         expect(screen.getAllByText('read again').length).toBeGreaterThan(0);
     });
 
-    it('says so over an empty list too', async() => {
+    it('says so in place of an empty list, which would answer for what nobody read', async() => {
         await press((bar) => bar.onFilter(filter('a'), '1'));
         await reply(WRITE, true);
         await reply(ROWS, {...rows('nobody') as object, total: 0, rows: []});
         await reply(BAND, band());
         expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.getByText(/^(nomatch|empty)$/)).toBeTruthy();
         await press((bar) => bar.onRemoveFilter(filter('a')));
         await reply(sent.at(-1)?.methodname ?? '', true);
         await reply(ROWS);
         await reply(BAND, band());
         expect(screen.getByRole('alert').textContent).toContain('loaderror');
+        expect(screen.getByText('retry')).toBeTruthy();
+        expect(screen.queryByText(/^(nomatch|empty)$/)).toBeNull();
+    });
+});
+
+describe('a clearing whose filters could not be stored', () => {
+    /**
+     * Search for a text and let its rows be drawn, a filter in force.
+     *
+     * @returns {Promise} Once drawn.
+     */
+    const searched = async(): Promise<void> => {
+        jest.useFakeTimers();
+        await press((bar) => bar.onSearch('Ana'));
+        await act(async() => {
+            jest.advanceTimersByTime(300);
+        });
+        jest.useRealTimers();
+        await reply(ROWS, rows('Ana only', [filter('a', '1'), filter('b'), filter('c')]));
+        await reply(BAND, band(41));
+        expect(screen.getAllByText('Ana only').length).toBeGreaterThan(0);
+    };
+
+    /**
+     * The search the newest request of a service asked for.
+     *
+     * @param {string} methodname The service.
+     * @returns {*} The search.
+     */
+    const asked = (methodname: string): unknown =>
+        sent.filter((request) => request.methodname === methodname).at(-1)?.args.search;
+
+    it('still reads the list without the search it cleared, and still says so', async() => {
+        await searched();
+        expect(asked(ROWS)).toBe('Ana');
+        await press((bar) => bar.onClearAll());
+        expect(pending(ROWS)).toBe(0);
+        await reply(RESET);
+        expect(pending(ROWS)).toBe(1);
+        expect(pending(BAND)).toBe(1);
+        expect(asked(ROWS)).toBe('');
+        expect(asked(BAND)).toBe('');
+        await reply(ROWS, rows('everybody', [filter('a', '1'), filter('b'), filter('c')]));
+        await reply(BAND, band(42));
+        expect(screen.getAllByText('everybody').length).toBeGreaterThan(0);
+        expect(screen.getByText('42')).toBeTruthy();
+
+        // The filters are still in force: the retry clears them.
+        expect(screen.getByRole('alert').textContent).toContain('loaderror');
+        await act(async() => {
+            fireEvent.click(screen.getByText('retry'));
+        });
+        await reply(RESET, true);
+        await reply(ROWS, rows('cleared'));
+        await reply(BAND, band());
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.getAllByText('cleared').length).toBeGreaterThan(0);
+    });
+
+    it('reads a search emptied while a filter was being stored', async() => {
+        await searched();
+        await press((bar) => bar.onFilter(filter('b'), '1'));
+        await press((bar) => bar.onSearch(''));
+        expect(pending(ROWS)).toBe(0);
+        await reply(WRITE);
+        expect(pending(ROWS)).toBe(1);
+        expect(asked(ROWS)).toBe('');
     });
 });
 

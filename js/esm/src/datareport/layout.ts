@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The narrow step and the reader's view choice, shared by every view of the data report.
+ * The narrow step, the grid's sideways overflow and the reader's view choice, shared by every view of the data report.
  *
  * The narrow step is read from an element's own width, never the window's: the view sits in a page
  * whose drawers and blocks take a width the window does not show (AR-D9; stylelint refuses a
@@ -25,7 +25,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useEffect, useState} from 'react';
+import {useEffect, useLayoutEffect, useState} from 'react';
 import type {RefObject} from 'react';
 import type {ViewMode} from './types';
 
@@ -56,6 +56,47 @@ export const useNarrow = (ref: RefObject<HTMLElement | null>): boolean => {
     }, [ref]);
 
     return narrow;
+};
+
+/**
+ * Whether a frame has something to scroll to sideways, followed as the frame or its content resizes.
+ *
+ * @param {object} frame The element that scrolls.
+ * @param {object} content What it holds.
+ * @returns {boolean} True while the content is wider, by more than a rounded pixel.
+ */
+export const useSideways = (frame: RefObject<HTMLElement | null>, content: RefObject<HTMLElement | null>): boolean => {
+    const [sideways, setSideways] = useState(false);
+
+    // Before the paint: a line that comes and goes would move what is under it.
+    useLayoutEffect(() => {
+        const element = frame.current;
+        if (!element) {
+            return undefined;
+        }
+        /**
+         *
+         */
+        /**
+         * Compare the content's width with the frame's.
+         *
+         * @returns {void}
+         */
+        const measure = (): void => setSideways(element.scrollWidth > element.clientWidth + 1);
+        measure();
+        if (typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        if (content.current) {
+            observer.observe(content.current);
+        }
+
+        return () => observer.disconnect();
+    }, [frame, content]);
+
+    return sideways;
 };
 
 /**

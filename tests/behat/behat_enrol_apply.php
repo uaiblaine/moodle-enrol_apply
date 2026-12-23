@@ -202,8 +202,8 @@ class behat_enrol_apply extends behat_base {
     /**
      * Give an apply enrolment method a customfield_pattern question with a preset format.
      *
-     * Only where the fleet's customfield_pattern type is installed: elsewhere, including this
-     * plugin's CI, the scenario is skipped rather than failed.
+     * Only where the customfield_pattern type is installed, as ci.yml installs it: elsewhere the
+     * scenario is skipped rather than failed.
      *
      * @Given /^the "(?P<course_string>[^"]*)" apply method asks a "(?P<preset_string>[^"]*)" pattern "(?P<name_string>[^"]*)"$/
      * @param string $shortname Course shortname.

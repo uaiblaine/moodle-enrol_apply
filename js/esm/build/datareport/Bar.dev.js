@@ -13,8 +13,9 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * controls' end, the scope takes a line of its own after them, and the open search takes the line.
  *
  * The open search: Escape closes it whatever it holds, the text staying in force, and gives the focus
- * back to its button; leaving it empty closes it too; the eraser clears the text and keeps it open. The
- * text in force shows as a chip only while the field is closed, so it is never said twice.
+ * back to its button; leaving it empty closes it too, under a press only as the click arrives
+ * ({@see ./press}): the capsule beside it moves; the eraser clears the text and keeps it open. The text in
+ * force shows as a chip only while the field is closed, so it is never said twice.
  *
  * What differs between views arrives as props: the scope's values, the facets and their values with
  * the callback that writes a change where the view keeps its filters, the chips of the filters in
@@ -39,6 +40,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { FilterPanel } from "./FilterPanel";
 import { Icon } from "./icons";
 import { SetItems, ViewMenu, menuKeys, viewIcon } from "./menus";
+import { followPress } from "./press";
 import { Segmented } from "./Segmented";
 import { fill, fillCount, num } from "./str";
 const barClass = /* @__PURE__ */ __name((narrow, searching) => "enrol_apply-rview-bar" + (narrow ? " enrol_apply-rview-bar--narrow" : "") + (searching ? " enrol_apply-rview-bar--searching" : ""), "barClass");
@@ -48,21 +50,21 @@ const Count = /* @__PURE__ */ __name(({ labels, countkey = "count", total, count
   return /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-bar-count", "data-region": "enrol_apply-total", "aria-live": "polite", children: stated !== null && narrow ? /* @__PURE__ */ jsxDEV(Fragment, { children: [
     /* @__PURE__ */ jsxDEV("span", { "aria-hidden": "true", children: num(stated) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-      lineNumber: 132,
+      lineNumber: 134,
       columnNumber: 21
     }),
     /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: fullcount }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-      lineNumber: 133,
+      lineNumber: 135,
       columnNumber: 21
     })
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-    lineNumber: 131,
+    lineNumber: 133,
     columnNumber: 17
   }) : fullcount }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-    lineNumber: 129,
+    lineNumber: 131,
     columnNumber: 9
   });
 }, "Count");
@@ -76,6 +78,14 @@ const Bar = /* @__PURE__ */ __name((props) => {
   const [layer, setLayer] = useState(null);
   const [searchopen, setSearchopen] = useState(props.search !== "");
   const triggers = useRef({});
+  const [press] = useState(() => followPress("enrol_apply/datareport:fold"));
+  useEffect(() => {
+    press.listeners.forEach(([type, listener]) => document.addEventListener(type, listener, true));
+    return () => {
+      press.listeners.forEach(([type, listener]) => document.removeEventListener(type, listener, true));
+      press.stop();
+    };
+  }, [press]);
   useEffect(() => {
     if (layer === null) {
       return void 0;
@@ -167,7 +177,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
       children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: icon }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 302,
+          lineNumber: 315,
           columnNumber: 13
         }),
         extra
@@ -177,20 +187,20 @@ const Bar = /* @__PURE__ */ __name((props) => {
     true,
     {
       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-      lineNumber: 289,
+      lineNumber: 302,
       columnNumber: 9
     }
   ), "iconbutton");
   const viewicon = viewIcon(props.view, props.extraViews);
   const chevron = /* @__PURE__ */ jsxDEV(Icon, { name: "chevron", className: "enrol_apply-rview-chevron" }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-    lineNumber: 308,
+    lineNumber: 321,
     columnNumber: 21
   });
   const filtersname = chips.length > 0 ? fill(labels.filterson, num(chips.length)) : labels.filters;
   const badge = chips.length > 0 ? /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-badge", "aria-hidden": "true", children: num(chips.length) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-    lineNumber: 312,
+    lineNumber: 325,
     columnNumber: 11
   }) : null;
   return /* @__PURE__ */ jsxDEV("div", { className: barClass(props.narrow, searchopen), "data-region": "enrol_apply-bar", ref: root, onKeyDown: escape, children: [
@@ -206,13 +216,13 @@ const Bar = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-        lineNumber: 316,
+        lineNumber: 329,
         columnNumber: 13
       }
     ),
     /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-bar-spacer" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-      lineNumber: 322,
+      lineNumber: 335,
       columnNumber: 13
     }),
     /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-bar-controls", children: [
@@ -230,7 +240,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
           false,
           {
             fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-            lineNumber: 326,
+            lineNumber: 339,
             columnNumber: 21
           }
         ),
@@ -250,7 +260,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
                 children: [
                   /* @__PURE__ */ jsxDEV(SetItems, { heading: labels.presets, sets: props.sets, onSet: props.onSet }, void 0, false, {
                     fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                    lineNumber: 345,
+                    lineNumber: 358,
                     columnNumber: 33
                   }),
                   columns.map((column) => column.fixed ? /* @__PURE__ */ jsxDEV(
@@ -264,21 +274,21 @@ const Bar = /* @__PURE__ */ __name((props) => {
                       children: [
                         /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-box", "aria-hidden": "true", children: /* @__PURE__ */ jsxDEV(Icon, { name: "tick" }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 357,
+                          lineNumber: 370,
                           columnNumber: 49
                         }) }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 356,
+                          lineNumber: 369,
                           columnNumber: 45
                         }),
                         /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-menu-label", children: column.title }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 359,
+                          lineNumber: 372,
                           columnNumber: 45
                         }),
                         /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-menu-hint", children: labels.always }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 360,
+                          lineNumber: 373,
                           columnNumber: 45
                         })
                       ]
@@ -287,7 +297,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
                     true,
                     {
                       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                      lineNumber: 348,
+                      lineNumber: 361,
                       columnNumber: 41
                     }
                   ) : /* @__PURE__ */ jsxDEV(
@@ -302,16 +312,16 @@ const Bar = /* @__PURE__ */ __name((props) => {
                       children: [
                         /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-box", "aria-hidden": "true", children: /* @__PURE__ */ jsxDEV(Icon, { name: "tick" }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 373,
+                          lineNumber: 386,
                           columnNumber: 49
                         }) }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 372,
+                          lineNumber: 385,
                           columnNumber: 45
                         }),
                         /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-menu-label", children: column.title }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 375,
+                          lineNumber: 388,
                           columnNumber: 45
                         })
                       ]
@@ -320,13 +330,13 @@ const Bar = /* @__PURE__ */ __name((props) => {
                     true,
                     {
                       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                      lineNumber: 363,
+                      lineNumber: 376,
                       columnNumber: 41
                     }
                   )),
                   /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-menu-sep", role: "separator" }, void 0, false, {
                     fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                    lineNumber: 379,
+                    lineNumber: 392,
                     columnNumber: 33
                   }),
                   /* @__PURE__ */ jsxDEV(
@@ -345,12 +355,12 @@ const Bar = /* @__PURE__ */ __name((props) => {
                       children: [
                         /* @__PURE__ */ jsxDEV(Icon, { name: "columns" }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 392,
+                          lineNumber: 405,
                           columnNumber: 37
                         }),
                         /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-menu-label", children: labels.defaultcolumns }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 393,
+                          lineNumber: 406,
                           columnNumber: 37
                         })
                       ]
@@ -359,7 +369,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
                     true,
                     {
                       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                      lineNumber: 380,
+                      lineNumber: 393,
                       columnNumber: 33
                     }
                   ),
@@ -379,12 +389,12 @@ const Bar = /* @__PURE__ */ __name((props) => {
                       children: [
                         /* @__PURE__ */ jsxDEV(Icon, { name: "reset" }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 407,
+                          lineNumber: 420,
                           columnNumber: 37
                         }),
                         /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-menu-label", children: labels.resetwidths }, void 0, false, {
                           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                          lineNumber: 408,
+                          lineNumber: 421,
                           columnNumber: 37
                         })
                       ]
@@ -393,7 +403,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
                     true,
                     {
                       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                      lineNumber: 395,
+                      lineNumber: 408,
                       columnNumber: 33
                     }
                   )
@@ -403,13 +413,13 @@ const Bar = /* @__PURE__ */ __name((props) => {
               true,
               {
                 fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                lineNumber: 337,
+                lineNumber: 350,
                 columnNumber: 29
               }
             )
           ] }, void 0, true, {
             fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-            lineNumber: 335,
+            lineNumber: 348,
             columnNumber: 25
           }),
           /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-anchor", children: [
@@ -434,13 +444,13 @@ const Bar = /* @__PURE__ */ __name((props) => {
               false,
               {
                 fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                lineNumber: 414,
+                lineNumber: 427,
                 columnNumber: 29
               }
             )
           ] }, void 0, true, {
             fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-            lineNumber: 412,
+            lineNumber: 425,
             columnNumber: 25
           }),
           props.downloads.length > 0 ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-anchor", children: [
@@ -464,12 +474,12 @@ const Bar = /* @__PURE__ */ __name((props) => {
                     children: [
                       /* @__PURE__ */ jsxDEV(Icon, { name: "download" }, void 0, false, {
                         fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                        lineNumber: 448,
+                        lineNumber: 461,
                         columnNumber: 45
                       }),
                       /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-menu-label", children: link.label }, void 0, false, {
                         fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                        lineNumber: 449,
+                        lineNumber: 462,
                         columnNumber: 45
                       })
                     ]
@@ -478,7 +488,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
                   true,
                   {
                     fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                    lineNumber: 441,
+                    lineNumber: 454,
                     columnNumber: 41
                   }
                 ))
@@ -487,33 +497,33 @@ const Bar = /* @__PURE__ */ __name((props) => {
               false,
               {
                 fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                lineNumber: 432,
+                lineNumber: 445,
                 columnNumber: 33
               }
             )
           ] }, void 0, true, {
             fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-            lineNumber: 430,
+            lineNumber: 443,
             columnNumber: 29
           }) : null
         ] }, void 0, true, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 333,
+          lineNumber: 346,
           columnNumber: 21
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-        lineNumber: 325,
+        lineNumber: 338,
         columnNumber: 17
       }),
       /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-capsule enrol_apply-rview-searchcap", children: searchopen ? /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-search", children: [
         props.searching && searched ? /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-spin", "aria-hidden": "true" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 461,
+          lineNumber: 474,
           columnNumber: 35
         }) : /* @__PURE__ */ jsxDEV(Icon, { name: "search" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 462,
+          lineNumber: 475,
           columnNumber: 35
         }),
         /* @__PURE__ */ jsxDEV(
@@ -532,9 +542,10 @@ const Bar = /* @__PURE__ */ __name((props) => {
                 closeSearch(true);
               }
             },
+            onFocus: press.forget,
             onBlur: () => {
               if (props.search === "") {
-                closeSearch(false);
+                press.afterPress(() => closeSearch(false));
               }
             }
           },
@@ -542,7 +553,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
           false,
           {
             fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-            lineNumber: 463,
+            lineNumber: 476,
             columnNumber: 29
           }
         ),
@@ -563,7 +574,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
               },
               children: /* @__PURE__ */ jsxDEV(Icon, { name: "eraser" }, void 0, false, {
                 fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-                lineNumber: 499,
+                lineNumber: 514,
                 columnNumber: 37
               })
             },
@@ -571,14 +582,14 @@ const Bar = /* @__PURE__ */ __name((props) => {
             false,
             {
               fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-              lineNumber: 488,
+              lineNumber: 503,
               columnNumber: 33
             }
           )
         ) : null
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-        lineNumber: 459,
+        lineNumber: 472,
         columnNumber: 25
       }) : /* @__PURE__ */ jsxDEV(
         "button",
@@ -594,7 +605,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
           },
           children: /* @__PURE__ */ jsxDEV(Icon, { name: "search" }, void 0, false, {
             fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-            lineNumber: 515,
+            lineNumber: 530,
             columnNumber: 29
           })
         },
@@ -602,12 +613,12 @@ const Bar = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 504,
+          lineNumber: 519,
           columnNumber: 25
         }
       ) }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-        lineNumber: 457,
+        lineNumber: 470,
         columnNumber: 17
       }),
       /* @__PURE__ */ jsxDEV(
@@ -631,13 +642,13 @@ const Bar = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 520,
+          lineNumber: 535,
           columnNumber: 17
         }
       )
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-      lineNumber: 324,
+      lineNumber: 337,
       columnNumber: 13
     }),
     /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-chips", "data-region": "enrol_apply-chips", hidden: chipcount === 0 && !props.aside, children: [
@@ -651,12 +662,12 @@ const Bar = /* @__PURE__ */ __name((props) => {
           children: [
             /* @__PURE__ */ jsxDEV("span", { children: chip.text }, void 0, false, {
               fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-              lineNumber: 546,
+              lineNumber: 561,
               columnNumber: 25
             }),
             /* @__PURE__ */ jsxDEV(Icon, { name: "close" }, void 0, false, {
               fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-              lineNumber: 547,
+              lineNumber: 562,
               columnNumber: 25
             })
           ]
@@ -665,7 +676,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
         true,
         {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 539,
+          lineNumber: 554,
           columnNumber: 21
         }
       )),
@@ -679,12 +690,12 @@ const Bar = /* @__PURE__ */ __name((props) => {
           children: [
             /* @__PURE__ */ jsxDEV("span", { children: fill(labels.searchchip, props.search.trim()) }, void 0, false, {
               fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-              lineNumber: 557,
+              lineNumber: 572,
               columnNumber: 25
             }),
             /* @__PURE__ */ jsxDEV(Icon, { name: "close" }, void 0, false, {
               fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-              lineNumber: 558,
+              lineNumber: 573,
               columnNumber: 25
             })
           ]
@@ -693,7 +704,7 @@ const Bar = /* @__PURE__ */ __name((props) => {
         true,
         {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 551,
+          lineNumber: 566,
           columnNumber: 21
         }
       ) : null,
@@ -712,19 +723,19 @@ const Bar = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-          lineNumber: 562,
+          lineNumber: 577,
           columnNumber: 21
         }
       ) : null,
       props.aside ?? null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-      lineNumber: 537,
+      lineNumber: 552,
       columnNumber: 13
     })
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Bar.tsx",
-    lineNumber: 315,
+    lineNumber: 328,
     columnNumber: 9
   });
 }, "Bar");

@@ -34,7 +34,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   are stored one at a time and build on the one before, an answer overtaken by a newer choice is never
   drawn, and a filter that could not be stored says so and is sent again by "Retry". The columns of the
   report and of the queue had the same defect.
-- A failed read is announced to screen readers and shown over an empty list and over the last figures
+- **The grid of the queue, of "By course" and of the report fills its frame** (2026112505). The last
+  column takes the room the others leave, the line under the grid says to scroll sideways only while
+  there is something to scroll to (so does the name a screen reader gives the grid), and the handle of
+  the last column no longer adds a few pixels to scroll. New string `reportviewresizehint`.
+- The breadcrumb of the queue, of the site-wide queue and of the applications report names the page once.
+- On a phone, the application's page is as wide as the screen: the label that says what a group key did
+  wraps instead of running off the edge.
+- **The first press on Filters, Columns or View after opening the search is no longer lost.** The empty
+  search folded as the press took its focus and moved the buttons 196 px before the release; it now
+  folds with the click, or 400 ms after a release no click follows.
+- On a phone, "Previous" and "Next" of the application's page share a line, one at each edge, under the
+  link back to the queue; "Next" used to fall to a third place of its own, indented.
+- On a dark page the queue's ticked boxes take the theme's control colour, which reads there, no longer
+  the brand's.
+- **"Clear all" in the applications report clears the search even when the filters cannot be stored.** The
+  list and the turnaround stayed narrowed by a search the field no longer showed. They are read again
+  without it, and the error stays, with its retry, until the filters are cleared. The same for a scope or
+  a search changed while a filter is being stored.
+- A failed read is announced to screen readers and shown in place of an empty list and over the last figures
   too, and the queue announces the selection from a region that exists before the first tick.
 - An end date in a message is written in the applicant's time zone.
 - Uninstalling removes the questions the methods asked, and deleting a course while the plugin is
@@ -45,6 +63,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- CI installs `customfield_pattern`, so the test and the scenario of a masked question run instead of
+  being skipped.
 - **Every notice is sent by a background task**, in its reader's language: a new application, an
   admission by key, a deferral and a cancellation join the approval, which already was. Applying and
   deciding in bulk no longer wait for the messages, and nobody is told of an application decided or

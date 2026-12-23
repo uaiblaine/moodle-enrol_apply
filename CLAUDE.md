@@ -1400,6 +1400,13 @@ backup/                      group mappings, comments and the durable trail, see
   view, and the shared rows never receive its value); core's task writes the per-file outputs,
   then the fleet's bundle step writes `js/esm/build/bundle.js` and its manifest, which
   `tests/bundle_test.php` checks against the sources. Behat waits on `pending.ts`'s holds.
+  **The grid fills its frame**: the last column's `col` states no width and takes what the others leave
+  (`min-width: 100%` with `table-layout: fixed`), its handle stays inside the edge, and the line under
+  the grid speaks of scrolling only while `useSideways()` measures an overflow. Gates `GW1`, `GW2`; the
+  rest is Jest's (`js/esm/tests/datareport/Grid.test.tsx`).
+  **The bar's empty search folds with the click that leaves it** (`datareport/press.ts`), never on the
+  blur: the fold moves the buttons beside it, and a click whose release finds another target is lost.
+  Gates `js_rview_*`, `js_press_*`.
   **The panel's counts are faceted, and one definition carries the scope and the search.** Each
   facet's options are counted over the table's FROM and `headless_table::where_without()` (core's
   `init_sql()` rebuilt: base condition, every other filter, the appended conditions), so a count is
@@ -1714,6 +1721,9 @@ backup/                      group mappings, comments and the durable trail, see
   four-argument `can_access_course()` refuses the reader, as the mentee queue names a course without a
   link (`applications::links_course()`); a reader who may open the course keeps core's crumbs. The
   plugin's own crumbs (the queue, the applicant) follow either way. Gates `BC1`, `BC2`.
+  Every other page the plugin registers in the navigation (the queue, the report, the site-wide queue)
+  goes through `queue::add_page_crumb()`, which adds nothing where core's active node is that page:
+  its own crumb would name the page twice. Gates `BC4`-`BC6`.
 
 - **One identity rule serves the whole review page**, and the e-mail address is inside it. It used
   to have a row of its own, printed unconditionally, while the snapshot panel beside it masked

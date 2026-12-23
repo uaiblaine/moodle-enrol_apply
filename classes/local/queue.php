@@ -932,6 +932,29 @@ final class queue {
     }
 
     /**
+     * Name a page of the plugin in its breadcrumb, unless core's navbar already does.
+     *
+     * The navbar draws the active node of the settings navigation, and the plugin registers a node for
+     * its queue, its report and the site-wide queue, so a crumb of the page's own would say the same
+     * place twice. A reader whose navigation holds no node for the page (one without
+     * moodle/site:viewreports on the queue, a mentor on theirs) gets the crumb. The node is compared
+     * with the page's address, because core marks a node of another page active when only the script
+     * matches.
+     *
+     * @param \moodle_page $page The page, its url, context and course set, before the header is printed.
+     * @param moodle_url $url The page's address as the navigation links it, without filters or view.
+     * @param string $text The crumb.
+     * @return void
+     */
+    public static function add_page_crumb(\moodle_page $page, moodle_url $url, string $text): void {
+        $active = $page->settingsnav->find_active_node();
+        if ($active && $active->action instanceof moodle_url && $active->action->compare($url, URL_MATCH_EXACT)) {
+            return;
+        }
+        $page->navbar->add($text);
+    }
+
+    /**
      * Add the review page's crumbs to its navbar, linking the course only for a reader who may open it.
      *
      * $PAGE->set_course() makes core's navbar draw the course's category and the course as links. A

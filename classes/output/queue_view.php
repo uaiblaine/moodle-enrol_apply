@@ -581,6 +581,7 @@ class queue_view implements renderable, templatable {
             'removefilter' => get_string('reportviewremovefilter', 'enrol_apply'),
             'resetwidths' => get_string('reportviewresetwidths', 'enrol_apply'),
             'resize' => get_string('reportviewresize', 'enrol_apply'),
+            'resizehint' => get_string('reportviewresizehint', 'enrol_apply'),
             'retry' => get_string('reportviewretry', 'enrol_apply'),
             'review' => get_string('queuereview', 'enrol_apply'),
             'reviewapplicant' => get_string('queuereviewapplicant', 'enrol_apply'),

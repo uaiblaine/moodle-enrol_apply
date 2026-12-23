@@ -188,8 +188,8 @@ final class answers_test extends \advanced_testcase {
     /**
      * A pattern answer is frozen in the type's own canonical spelling.
      *
-     * customfield_pattern is the fleet's own type and is not a dependency, so the test is skipped
-     * where it is not installed (the plugin's CI).
+     * customfield_pattern is not a dependency: ci.yml installs it, and the test is skipped on a site
+     * without it.
      *
      * @return void
      */

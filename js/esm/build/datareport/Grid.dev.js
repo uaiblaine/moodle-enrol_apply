@@ -1,6 +1,6 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
-import { jsxDEV } from "react/jsx-dev-runtime";
+import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
 /**
  * The bounded grid (section 5b of the study): a real table in a frame that scrolls both ways.
  *
@@ -12,18 +12,24 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * reader's preference (AR-D13); the arrow keys move it by 16 px, saved once too, after the last key or
  * when the handle loses the focus; a double click restores the default.
  *
+ * The table is never narrower than its frame: the last column's col states no width, so table-layout
+ * gives it what the others leave, at least its own width since the table's width counts it. The line
+ * under the frame says to scroll sideways only while the table is wider than the frame.
+ *
  * What a cell holds is the view's: `renderLead` draws the lead column's cell, `renderCell` every other.
  * A view that selects rows passes a selection, whose boxes lead the lead column's heading and cells,
  * each in a label of its own (visually hidden text) so it is named the way a form control is; a view
  * without one draws none.
  *
- * Strings read from the view's labels: grid, caption, resize.
+ * Strings read from the view's labels: grid (the frame's name while it scrolls sideways), caption (its
+ * name otherwise, and the table's), resize, scrollhint, resizehint.
  *
  * @module     enrol_apply/datareport/Grid
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useRef } from "react";
+import { useSideways } from "./layout";
 import { widthOf } from "./sizing";
 import { fill } from "./str";
 const STEP = 16;
@@ -34,6 +40,7 @@ const ariaSort = /* @__PURE__ */ __name((sorted, direction) => {
   }
   return direction === "asc" ? "ascending" : "descending";
 }, "ariaSort");
+const colStyle = /* @__PURE__ */ __name((columns, index, width) => index === columns.length - 1 ? void 0 : { width: `${width}px` }, "colStyle");
 const PageBox = /* @__PURE__ */ __name(({ selection, rows }) => {
   const box = useRef(null);
   const open = rows.filter((row) => !selection.locked.has(row.id));
@@ -59,24 +66,24 @@ const PageBox = /* @__PURE__ */ __name(({ selection, rows }) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-        lineNumber: 104,
+        lineNumber: 121,
         columnNumber: 13
       }
     ),
     /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: selection.pagelabel }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 112,
+      lineNumber: 129,
       columnNumber: 13
     })
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-    lineNumber: 103,
+    lineNumber: 120,
     columnNumber: 9
   });
 }, "PageBox");
 const RowBox = /* @__PURE__ */ __name(({ selection, row }) => selection.locked.has(row.id) ? /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-pickwrap enrol_apply-rview-pick--none" }, void 0, false, {
   fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-  lineNumber: 124,
+  lineNumber: 141,
   columnNumber: 36
 }) : /* @__PURE__ */ jsxDEV("label", { className: "enrol_apply-rview-pickwrap", children: [
   /* @__PURE__ */ jsxDEV(
@@ -91,18 +98,18 @@ const RowBox = /* @__PURE__ */ __name(({ selection, row }) => selection.locked.h
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 126,
+      lineNumber: 143,
       columnNumber: 13
     }
   ),
   /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: selection.label(row) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-    lineNumber: 132,
+    lineNumber: 149,
     columnNumber: 13
   })
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-  lineNumber: 125,
+  lineNumber: 142,
   columnNumber: 9
 }), "RowBox");
 const Grid = /* @__PURE__ */ __name(({
@@ -124,7 +131,9 @@ const Grid = /* @__PURE__ */ __name(({
   const frame = useRef(null);
   const table = useRef(null);
   const drag = useRef(null);
+  const sideways = useSideways(frame, table);
   const total = columns.reduce((sum, column) => sum + widthOf(sizing, widths, column.key), 0);
+  const last = columns[columns.length - 1]?.key;
   const scrolled = /* @__PURE__ */ __name((event) => {
     event.currentTarget.classList.toggle("is-scrolled", event.currentTarget.scrollLeft > 0);
   }, "scrolled");
@@ -133,10 +142,19 @@ const Grid = /* @__PURE__ */ __name(({
     if (!col || !table.current) {
       return;
     }
-    col.style.width = `${width}px`;
+    if (key !== last) {
+      col.style.width = `${width}px`;
+    }
     table.current.style.width = `${total - widthOf(sizing, widths, key) + width}px`;
   }, "paint");
   const bound = /* @__PURE__ */ __name((key, width) => Math.round(Math.min(sizing.maximum, Math.max(sizing.minimumWidth(key), width))), "bound");
+  const spareOf = /* @__PURE__ */ __name((key) => key === last && frame.current ? Math.max(0, frame.current.clientWidth - total) : 0, "spareOf");
+  const reach = /* @__PURE__ */ __name((key, width, spare, delta) => {
+    if (spare > 0 && (delta < 0 || width + spare >= sizing.maximum)) {
+      return width;
+    }
+    return delta === 0 ? width : bound(key, width + spare + delta);
+  }, "reach");
   const down = /* @__PURE__ */ __name((event, key) => {
     if (event.button !== 0) {
       return;
@@ -145,7 +163,7 @@ const Grid = /* @__PURE__ */ __name(({
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.classList.add("is-active");
     const width = widthOf(sizing, widths, key);
-    drag.current = { key, x: event.clientX, width, now: width };
+    drag.current = { key, x: event.clientX, width, now: width, spare: spareOf(key) };
   }, "down");
   const move = /* @__PURE__ */ __name((event) => {
     const current = drag.current;
@@ -154,7 +172,7 @@ const Grid = /* @__PURE__ */ __name(({
     }
     const rtl = document.documentElement.dir === "rtl";
     const delta = (event.clientX - current.x) * (rtl ? -1 : 1);
-    const width = bound(current.key, current.width + delta);
+    const width = reach(current.key, current.width, current.spare, delta);
     if (width !== current.now) {
       paint(current.key, width);
       current.now = width;
@@ -184,251 +202,274 @@ const Grid = /* @__PURE__ */ __name(({
       return;
     }
     event.preventDefault();
-    const width = bound(key, widthOf(sizing, widths, key) + step);
+    const width = reach(key, widthOf(sizing, widths, key), spareOf(key), step);
     if (width !== widthOf(sizing, widths, key)) {
       onWidth(key, width, true);
     }
   }, "keydown");
-  return /* @__PURE__ */ jsxDEV(
-    "div",
-    {
-      className: "enrol_apply-rview-gridframe",
-      ref: frame,
-      tabIndex: 0,
-      role: "region",
-      "aria-label": labels.grid,
-      onScroll: scrolled,
-      children: /* @__PURE__ */ jsxDEV("table", { className: "enrol_apply-rview-grid", ref: table, style: { width: `${total}px` }, children: [
-        /* @__PURE__ */ jsxDEV("caption", { className: "visually-hidden", children: labels.caption }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-          lineNumber: 283,
-          columnNumber: 17
-        }),
-        /* @__PURE__ */ jsxDEV("colgroup", { children: columns.map((column) => /* @__PURE__ */ jsxDEV("col", { "data-col": column.key, style: { width: `${widthOf(sizing, widths, column.key)}px` } }, column.key, false, {
-          fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-          lineNumber: 286,
-          columnNumber: 25
-        })) }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-          lineNumber: 284,
-          columnNumber: 17
-        }),
-        /* @__PURE__ */ jsxDEV("thead", { children: /* @__PURE__ */ jsxDEV("tr", { children: columns.map((column) => {
-          const order = ariaSort(sort === column.key, direction);
-          const title = /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-th-title", children: column.title }, void 0, false, {
+  return /* @__PURE__ */ jsxDEV(Fragment, { children: [
+    /* @__PURE__ */ jsxDEV(
+      "div",
+      {
+        className: "enrol_apply-rview-gridframe",
+        ref: frame,
+        tabIndex: 0,
+        role: "region",
+        "aria-label": sideways ? labels.grid : labels.caption,
+        onScroll: scrolled,
+        children: /* @__PURE__ */ jsxDEV("table", { className: "enrol_apply-rview-grid", ref: table, style: { width: `${total}px` }, children: [
+          /* @__PURE__ */ jsxDEV("caption", { className: "visually-hidden", children: labels.caption }, void 0, false, {
             fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-            lineNumber: 293,
-            columnNumber: 43
-          });
-          const heading = column.sortable ? /* @__PURE__ */ jsxDEV(
-            "button",
+            lineNumber: 335,
+            columnNumber: 21
+          }),
+          /* @__PURE__ */ jsxDEV("colgroup", { children: columns.map((column, i) => /* @__PURE__ */ jsxDEV(
+            "col",
             {
-              type: "button",
-              className: "enrol_apply-rview-sortbtn",
-              onClick: () => onSort(column.key),
-              children: [
-                title,
-                /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-arrow", "aria-hidden": "true", children: ARROWS[order] }, void 0, false, {
-                  fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-                  lineNumber: 301,
-                  columnNumber: 37
-                })
-              ]
-            },
-            void 0,
-            true,
-            {
-              fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-              lineNumber: 295,
-              columnNumber: 33
-            }
-          ) : /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-plain", children: title }, void 0, false, {
-            fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-            lineNumber: 305,
-            columnNumber: 33
-          });
-          return /* @__PURE__ */ jsxDEV(
-            "th",
-            {
-              scope: "col",
-              className: column.key === lead ? "enrol_apply-rview-fixed" : void 0,
-              "aria-sort": column.sortable ? order : void 0,
-              title: column.title,
-              "data-column": column.key,
-              children: [
-                selection && column.key === lead ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-lead", children: [
-                  /* @__PURE__ */ jsxDEV(PageBox, { selection, rows }, void 0, false, {
-                    fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-                    lineNumber: 317,
-                    columnNumber: 45
-                  }),
-                  heading
-                ] }, void 0, true, {
-                  fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-                  lineNumber: 316,
-                  columnNumber: 41
-                }) : heading,
-                /* @__PURE__ */ jsxDEV(
-                  "span",
-                  {
-                    className: "enrol_apply-rview-resize",
-                    role: "separator",
-                    "aria-orientation": "vertical",
-                    "aria-label": fill(labels.resize, column.title),
-                    "aria-valuemin": sizing.minimumWidth(column.key),
-                    "aria-valuemax": sizing.maximum,
-                    "aria-valuenow": widthOf(sizing, widths, column.key),
-                    tabIndex: 0,
-                    onPointerDown: (event) => down(event, column.key),
-                    onPointerMove: move,
-                    onPointerUp: up,
-                    onPointerCancel: up,
-                    onDoubleClick: () => {
-                      if (widthOf(sizing, widths, column.key) !== sizing.defaultWidth(column.key)) {
-                        onWidth(column.key, null);
-                      }
-                    },
-                    onKeyDown: (event) => keydown(event, column.key),
-                    onBlur: onWidthCommit
-                  },
-                  void 0,
-                  false,
-                  {
-                    fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-                    lineNumber: 321,
-                    columnNumber: 37
-                  }
-                )
-              ]
+              "data-col": column.key,
+              style: colStyle(columns, i, widthOf(sizing, widths, column.key))
             },
             column.key,
-            true,
+            false,
             {
               fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-              lineNumber: 307,
-              columnNumber: 33
+              lineNumber: 338,
+              columnNumber: 29
             }
-          );
-        }) }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-          lineNumber: 290,
-          columnNumber: 21
-        }) }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-          lineNumber: 289,
-          columnNumber: 17
-        }),
-        /* @__PURE__ */ jsxDEV("tbody", { children: rows.map((row) => /* @__PURE__ */ jsxDEV(
-          "tr",
-          {
-            "data-record": row.id,
-            className: selection?.selected.has(row.id) ? "enrol_apply-rview-row--selected" : void 0,
-            children: columns.map((column) => column.key === lead ? /* @__PURE__ */ jsxDEV("th", { scope: "row", className: "enrol_apply-rview-fixed", children: selection ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-lead", children: [
-              /* @__PURE__ */ jsxDEV(RowBox, { selection, row }, void 0, false, {
-                fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-                lineNumber: 359,
-                columnNumber: 49
-              }),
-              renderLead(row, column)
-            ] }, void 0, true, {
-              fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-              lineNumber: 358,
-              columnNumber: 45
-            }) : renderLead(row, column) }, column.key, false, {
-              fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-              lineNumber: 356,
-              columnNumber: 37
-            }) : /* @__PURE__ */ jsxDEV("td", { children: renderCell(row, column) }, column.key, false, {
-              fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-              lineNumber: 365,
-              columnNumber: 37
-            }))
-          },
-          row.id,
-          false,
-          {
+          )) }, void 0, false, {
             fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-            lineNumber: 349,
+            lineNumber: 336,
+            columnNumber: 21
+          }),
+          /* @__PURE__ */ jsxDEV("thead", { children: /* @__PURE__ */ jsxDEV("tr", { children: columns.map((column) => {
+            const order = ariaSort(sort === column.key, direction);
+            const title = /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-th-title", children: column.title }, void 0, false, {
+              fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+              lineNumber: 349,
+              columnNumber: 47
+            });
+            const heading = column.sortable ? /* @__PURE__ */ jsxDEV(
+              "button",
+              {
+                type: "button",
+                className: "enrol_apply-rview-sortbtn",
+                onClick: () => onSort(column.key),
+                children: [
+                  title,
+                  /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-arrow", "aria-hidden": "true", children: ARROWS[order] }, void 0, false, {
+                    fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                    lineNumber: 357,
+                    columnNumber: 41
+                  })
+                ]
+              },
+              void 0,
+              true,
+              {
+                fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                lineNumber: 351,
+                columnNumber: 37
+              }
+            ) : /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-plain", children: title }, void 0, false, {
+              fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+              lineNumber: 361,
+              columnNumber: 37
+            });
+            return /* @__PURE__ */ jsxDEV(
+              "th",
+              {
+                scope: "col",
+                className: column.key === lead ? "enrol_apply-rview-fixed" : void 0,
+                "aria-sort": column.sortable ? order : void 0,
+                title: column.title,
+                "data-column": column.key,
+                children: [
+                  selection && column.key === lead ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-lead", children: [
+                    /* @__PURE__ */ jsxDEV(PageBox, { selection, rows }, void 0, false, {
+                      fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                      lineNumber: 373,
+                      columnNumber: 49
+                    }),
+                    heading
+                  ] }, void 0, true, {
+                    fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                    lineNumber: 372,
+                    columnNumber: 45
+                  }) : heading,
+                  /* @__PURE__ */ jsxDEV(
+                    "span",
+                    {
+                      className: "enrol_apply-rview-resize",
+                      role: "separator",
+                      "aria-orientation": "vertical",
+                      "aria-label": fill(labels.resize, column.title),
+                      "aria-valuemin": sizing.minimumWidth(column.key),
+                      "aria-valuemax": sizing.maximum,
+                      "aria-valuenow": widthOf(sizing, widths, column.key),
+                      tabIndex: 0,
+                      onPointerDown: (event) => down(event, column.key),
+                      onPointerMove: move,
+                      onPointerUp: up,
+                      onPointerCancel: up,
+                      onDoubleClick: () => {
+                        if (widthOf(sizing, widths, column.key) !== sizing.defaultWidth(column.key)) {
+                          onWidth(column.key, null);
+                        }
+                      },
+                      onKeyDown: (event) => keydown(event, column.key),
+                      onBlur: onWidthCommit
+                    },
+                    void 0,
+                    false,
+                    {
+                      fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                      lineNumber: 377,
+                      columnNumber: 41
+                    }
+                  )
+                ]
+              },
+              column.key,
+              true,
+              {
+                fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                lineNumber: 363,
+                columnNumber: 37
+              }
+            );
+          }) }, void 0, false, {
+            fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+            lineNumber: 346,
             columnNumber: 25
-          }
-        )) }, void 0, false, {
+          }) }, void 0, false, {
+            fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+            lineNumber: 345,
+            columnNumber: 21
+          }),
+          /* @__PURE__ */ jsxDEV("tbody", { children: rows.map((row) => /* @__PURE__ */ jsxDEV(
+            "tr",
+            {
+              "data-record": row.id,
+              className: selection?.selected.has(row.id) ? "enrol_apply-rview-row--selected" : void 0,
+              children: columns.map((column) => column.key === lead ? /* @__PURE__ */ jsxDEV("th", { scope: "row", className: "enrol_apply-rview-fixed", children: selection ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-lead", children: [
+                /* @__PURE__ */ jsxDEV(RowBox, { selection, row }, void 0, false, {
+                  fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                  lineNumber: 415,
+                  columnNumber: 53
+                }),
+                renderLead(row, column)
+              ] }, void 0, true, {
+                fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                lineNumber: 414,
+                columnNumber: 49
+              }) : renderLead(row, column) }, column.key, false, {
+                fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                lineNumber: 412,
+                columnNumber: 41
+              }) : /* @__PURE__ */ jsxDEV("td", { children: renderCell(row, column) }, column.key, false, {
+                fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+                lineNumber: 421,
+                columnNumber: 41
+              }))
+            },
+            row.id,
+            false,
+            {
+              fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+              lineNumber: 405,
+              columnNumber: 29
+            }
+          )) }, void 0, false, {
+            fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+            lineNumber: 403,
+            columnNumber: 21
+          })
+        ] }, void 0, true, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-          lineNumber: 347,
+          lineNumber: 334,
           columnNumber: 17
         })
-      ] }, void 0, true, {
+      },
+      void 0,
+      false,
+      {
         fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-        lineNumber: 282,
+        lineNumber: 326,
         columnNumber: 13
-      })
-    },
-    void 0,
-    false,
-    {
+      }
+    ),
+    /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-hint", children: [
+      sideways ? `${labels.scrollhint} ` : null,
+      labels.resizehint
+    ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 274,
-      columnNumber: 9
-    }
-  );
+      lineNumber: 429,
+      columnNumber: 13
+    })
+  ] }, void 0, true, {
+    fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
+    lineNumber: 325,
+    columnNumber: 9
+  });
 }, "Grid");
 const GridSkeleton = /* @__PURE__ */ __name(({ columns, lead, widths, sizing }) => {
   const total = columns.reduce((sum, column) => sum + widthOf(sizing, widths, column.key), 0);
   const shapes = ["enrol_apply-rview-skb--w80", "enrol_apply-rview-skb--w60", "enrol_apply-rview-skb--w40"];
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-gridframe", "aria-hidden": "true", children: /* @__PURE__ */ jsxDEV("table", { className: "enrol_apply-rview-grid", style: { width: `${total}px` }, children: [
-    /* @__PURE__ */ jsxDEV("colgroup", { children: columns.map((column) => /* @__PURE__ */ jsxDEV("col", { style: { width: `${widthOf(sizing, widths, column.key)}px` } }, column.key, false, {
+    /* @__PURE__ */ jsxDEV("colgroup", { children: columns.map((column, i) => /* @__PURE__ */ jsxDEV("col", { style: colStyle(columns, i, widthOf(sizing, widths, column.key)) }, column.key, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 391,
-      columnNumber: 46
+      lineNumber: 452,
+      columnNumber: 25
     })) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 390,
+      lineNumber: 450,
       columnNumber: 17
     }),
     /* @__PURE__ */ jsxDEV("thead", { children: /* @__PURE__ */ jsxDEV("tr", { children: columns.map((column) => /* @__PURE__ */ jsxDEV("th", { className: column.key === lead ? "enrol_apply-rview-fixed" : void 0, children: /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-plain", children: /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-th-title", children: column.title }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 398,
+      lineNumber: 460,
       columnNumber: 37
     }) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 397,
+      lineNumber: 459,
       columnNumber: 33
     }) }, column.key, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 396,
+      lineNumber: 458,
       columnNumber: 29
     })) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 394,
+      lineNumber: 456,
       columnNumber: 21
     }) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 393,
+      lineNumber: 455,
       columnNumber: 17
     }),
     /* @__PURE__ */ jsxDEV("tbody", { children: Array.from({ length: 8 }, (_, i) => /* @__PURE__ */ jsxDEV("tr", { className: "enrol_apply-rview-sk", children: columns.map((column, j) => /* @__PURE__ */ jsxDEV("td", { className: column.key === lead ? "enrol_apply-rview-fixed" : void 0, children: /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-skb " + shapes[(i + j) % 3] }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 409,
+      lineNumber: 471,
       columnNumber: 37
     }) }, column.key, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 408,
+      lineNumber: 470,
       columnNumber: 33
     })) }, i, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 406,
+      lineNumber: 468,
       columnNumber: 25
     })) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-      lineNumber: 404,
+      lineNumber: 466,
       columnNumber: 17
     })
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-    lineNumber: 389,
+    lineNumber: 449,
     columnNumber: 13
   }) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Grid.tsx",
-    lineNumber: 388,
+    lineNumber: 448,
     columnNumber: 9
   });
 }, "GridSkeleton");

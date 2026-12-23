@@ -18,12 +18,12 @@
  *
  * The first load draws a skeleton of the grid or of the cards, with aria-busy and a status for
  * assistive technology; later loads keep the old rows, dimmed, under a 2 px progress line. A failed
- * read says so with a retry, above the old rows when there are some. No rows is the empty state, worded
+ * read says so with a retry, above the old rows when there are some and in place of the empty state, which
+ * would answer for criteria nobody read. No rows is the empty state, worded
  * for a filtered view or an empty one. The rows themselves (the view's grid or cards) are the children;
  * a dock the view keeps under them (a queue's decision bar) follows the region.
  *
- * Strings read from the view's labels: caption, loading, loaderror, retry, empty, nomatch, nomatchhelp,
- * scrollhint.
+ * Strings read from the view's labels: caption, loading, loaderror, retry, empty, nomatch, nomatchhelp.
  *
  * @module     enrol_apply/datareport/Rows
  * @copyright  2026 Anderson Blaine
@@ -76,7 +76,7 @@ export const ReadError = ({labels, onRetry}: {labels: Record<string, string>, on
 const RowsContent = ({labels, loaded, error, total, filtered, cards, narrow, skeleton, children,
         onRetry}: RowsRegionProps): ReactElement => {
     const retry = <ReadError labels={labels} onRetry={onRetry} />;
-    if (!loaded && error) {
+    if (error && (!loaded || total === 0)) {
         return retry;
     }
     if (!loaded) {
@@ -89,13 +89,10 @@ const RowsContent = ({labels, loaded, error, total, filtered, cards, narrow, ske
     }
     if (total === 0) {
         return (
-            <>
-                {error ? retry : null}
-                <div className="enrol_apply-rview-empty">
-                    <p className="enrol_apply-rview-empty-title">{filtered ? labels.nomatch : labels.empty}</p>
-                    {filtered ? <p className="enrol_apply-rview-empty-text">{labels.nomatchhelp}</p> : null}
-                </div>
-            </>
+            <div className="enrol_apply-rview-empty">
+                <p className="enrol_apply-rview-empty-title">{filtered ? labels.nomatch : labels.empty}</p>
+                {filtered ? <p className="enrol_apply-rview-empty-text">{labels.nomatchhelp}</p> : null}
+            </div>
         );
     }
 
@@ -103,7 +100,6 @@ const RowsContent = ({labels, loaded, error, total, filtered, cards, narrow, ske
         <div className="enrol_apply-rview-dim">
             {error ? retry : null}
             {children}
-            {cards ? null : <p className="enrol_apply-rview-hint">{labels.scrollhint}</p>}
         </div>
     );
 };

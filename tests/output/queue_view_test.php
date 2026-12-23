@@ -214,7 +214,7 @@ final class queue_view_test extends \advanced_testcase {
             'defaultcolumns', 'resetwidths', 'view', 'viewauto', 'viewautohint', 'table', 'cards', 'coretable', 'search',
             'cleartext', 'removefilter', 'searchchip', 'clearall', 'any', 'clearfilters', 'show', 'showcount', 'grid',
             'caption', 'resize', 'more', 'less', 'loading', 'loaderror', 'retry', 'empty', 'nomatch', 'nomatchhelp',
-            'scrollhint', 'range', 'pageof', 'pages', 'previous', 'next', 'perpage', 'review', 'reviewapplicant',
+            'scrollhint', 'resizehint', 'range', 'pageof', 'pages', 'previous', 'next', 'perpage', 'review', 'reviewapplicant',
             'placestaken', 'held', 'ofmany', 'awaiting', 'oldest', 'late', 'status', 'open', 'closed', 'closes',
             'openreport', 'preseteverything', 'presetglance', 'presetanswers', 'notingroup', 'narrowed',
             'selectapplicant', 'selectpage', 'selected', 'dock', 'back', 'close', 'andmore', 'viewonly',

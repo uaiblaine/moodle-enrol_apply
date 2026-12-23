@@ -698,6 +698,37 @@ body.path-enrol-apply:not(.jsenabled) #page.drawers {
     margin-bottom: 1.25rem;
 }
 
+/* On a phone the three do not fit one line: the way back takes the first, previous and next share the
+   second, one at each edge, and a long name wraps inside its half. */
+@media (max-width: 767.98px) {
+    .enrol_apply-applicationnav .enrol_apply-navqueue {
+        flex: 0 0 100%;
+    }
+
+    .enrol_apply-applicationnav .enrol_apply-navprevious,
+    .enrol_apply-applicationnav .enrol_apply-navnext {
+        align-items: center;
+        display: inline-flex;
+        flex: 0 1 auto;
+        gap: 0.25rem;
+        max-width: calc(50% - 0.25rem);
+        overflow-wrap: anywhere;
+        padding-inline: 0;
+        text-align: start;
+    }
+
+    .enrol_apply-applicationnav .enrol_apply-navnext {
+        margin-inline-start: auto;
+        text-align: end;
+    }
+
+    .enrol_apply-applicationnav .enrol_apply-navprevious .icon,
+    .enrol_apply-applicationnav .enrol_apply-navnext .icon {
+        flex: none;
+        margin: 0;
+    }
+}
+
 /* On wide screens the button reads its full label; the one-word label is the phone's. */
 .enrol_apply-actionshort {
     display: none;
@@ -789,8 +820,13 @@ body.path-enrol-apply:not(.jsenabled) #page.drawers {
     margin-top: calc(1.75rem + 10px);
 }
 
-/* On a phone the card follows the left column's blocks. */
+/* On a phone the card follows the left column's blocks. One column has no gutter to keep, and the
+   row's negative margins would pass the edge of a theme whose page padding is narrower than half of it. */
 @media (max-width: 991.98px) {
+    .enrol_apply-review .enrol_apply-reviewcolumns {
+        --bs-gutter-x: 0;
+    }
+
     .enrol_apply-reviewaside {
         margin-top: 1.75rem;
     }
@@ -844,13 +880,18 @@ body.path-enrol-apply:not(.jsenabled) #page.drawers {
 }
 
 /* The strip's chips are status labels (status-label.md): 6 px with a 1 px edge, not pills. The
-   size stays the strip's own, a step above the queue's labels, because they head the page. */
+   size stays the strip's own, a step above the queue's labels, because they head the page. A key's
+   label is a sentence that ends in a group's name, so it wraps where Bootstrap's badge would not. */
 .enrol_apply-reviewstrip .badge {
     border: 1px solid var(--enrol-apply-neutral-edge);
     border-radius: var(--enrol-apply-radius-sm);
     font-size: 0.8125rem;
     font-weight: 600;
-    padding: 0.25rem 0.5rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    padding: 0.125rem 0.5rem;
+    text-align: start;
+    white-space: normal;
 }
 
 .enrol_apply-reviewstrip .enrol_apply-statuschip-pending {
@@ -2975,6 +3016,7 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     border-spacing: 0;
     font-size: 0.875rem;
     margin: 0;
+    min-width: 100%;
     table-layout: fixed;
 }
 
@@ -3060,6 +3102,21 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     left: 3px;
     top: 0;
     width: 3px;
+}
+
+/* The last handle stays inside the table: past its edge it would give the frame something to scroll to. */
+.enrol_apply-rview .enrol_apply-rview-grid th:last-child .enrol_apply-rview-resize {
+    right: 0;
+}
+
+.enrol_apply-rview .enrol_apply-rview-grid th:last-child .enrol_apply-rview-resize::after {
+    left: 8px;
+}
+
+.enrol_apply-rview .enrol_apply-rview-grid th:last-child .enrol_apply-rview-resize:hover::after,
+.enrol_apply-rview .enrol_apply-rview-grid th:last-child .enrol_apply-rview-resize:focus-visible::after,
+.enrol_apply-rview .enrol_apply-rview-grid th:last-child .enrol_apply-rview-resize.is-active::after {
+    left: 6px;
 }
 
 .enrol_apply-rview .enrol_apply-rview-resize:focus-visible {
@@ -3519,6 +3576,12 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     height: 1rem;
     margin: 0;
     width: 1rem;
+}
+
+/* On a dark page the box takes the page's own control colour, which a theme lifts until it reads there;
+   the brand's fill does not have to. */
+:root[data-bs-theme="dark"] .enrol_apply-qview .enrol_apply-rview-pick {
+    accent-color: inherit;
 }
 
 .enrol_apply-qview .enrol_apply-rview-pick:disabled {

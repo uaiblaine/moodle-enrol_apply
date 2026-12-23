@@ -25,8 +25,9 @@
  * controls' end, the scope takes a line of its own after them, and the open search takes the line.
  *
  * The open search: Escape closes it whatever it holds, the text staying in force, and gives the focus
- * back to its button; leaving it empty closes it too; the eraser clears the text and keeps it open. The
- * text in force shows as a chip only while the field is closed, so it is never said twice.
+ * back to its button; leaving it empty closes it too, under a press only as the click arrives
+ * ({@see ./press}): the capsule beside it moves; the eraser clears the text and keeps it open. The text in
+ * force shows as a chip only while the field is closed, so it is never said twice.
  *
  * What differs between views arrives as props: the scope's values, the facets and their values with
  * the callback that writes a change where the view keeps its filters, the chips of the filters in
@@ -53,6 +54,7 @@ import type {KeyboardEvent, ReactElement, ReactNode} from 'react';
 import {FilterPanel} from './FilterPanel';
 import {Icon} from './icons';
 import {SetItems, ViewMenu, menuKeys, viewIcon} from './menus';
+import {followPress} from './press';
 import {Segmented} from './Segmented';
 import {fill, fillCount, num} from './str';
 import type {Chip, Choice, Column, ColumnSet, DownloadLink, ExtraView, FacetDefinition, ViewMode} from './types';
@@ -153,6 +155,17 @@ export const Bar = (props: BarProps): ReactElement => {
     const [layer, setLayer] = useState<Layer>(null);
     const [searchopen, setSearchopen] = useState(props.search !== '');
     const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
+    const [press] = useState(() => followPress('enrol_apply/datareport:fold'));
+
+    // Captured, so a handler that stops the event hides no press.
+    useEffect(() => {
+        press.listeners.forEach(([type, listener]) => document.addEventListener(type, listener, true));
+
+        return () => {
+            press.listeners.forEach(([type, listener]) => document.removeEventListener(type, listener, true));
+            press.stop();
+        };
+    }, [press]);
 
     // A press outside the bar closes the open layer.
     useEffect(() => {
@@ -476,9 +489,11 @@ export const Bar = (props: BarProps): ReactElement => {
                                         closeSearch(true);
                                     }
                                 }}
+                                // A fold that still waits for an earlier press would close it again.
+                                onFocus={press.forget}
                                 onBlur={() => {
                                     if (props.search === '') {
-                                        closeSearch(false);
+                                        press.afterPress(() => closeSearch(false));
                                     }
                                 }}
                             />

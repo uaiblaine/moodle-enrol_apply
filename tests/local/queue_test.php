@@ -1541,4 +1541,87 @@ final class queue_test extends \advanced_testcase {
         $this->assertNull($items[1]->action);
         $this->assertSame((int) $course->id, (int) queue::application($ueid)->courseid, 'the premise: the crumb names this course');
     }
+
+    /**
+     * The crumbs of a page of the plugin for the current user, built as manage.php and report.php do.
+     *
+     * @param \moodle_url $url The page's address, filters and view included.
+     * @param \moodle_url $own The address the navigation links it by.
+     * @param \stdClass|null $course The page's course, null for the site.
+     * @param string $text The page's own crumb.
+     * @return array The crumbs' texts, the home crumb left out.
+     */
+    private function page_crumbs(\moodle_url $url, \moodle_url $own, ?\stdClass $course, string $text): array {
+        global $PAGE;
+
+        // The navigation reads the global page; the address it marks is a static of core's.
+        $PAGE = new \moodle_page();
+        $PAGE->set_url($url);
+        \navigation_node::override_active_url($url);
+        if ($course) {
+            $PAGE->set_course($course);
+        }
+        $PAGE->set_context($course ? \context_course::instance($course->id) : \context_system::instance());
+        queue::add_page_crumb($PAGE, $own, $text);
+
+        return array_slice(array_map(static fn($node): string => (string) $node->text, $PAGE->navbar->get_items()), 1);
+    }
+
+    /**
+     * A page the navigation already names is named once in its breadcrumb: the method's queue, with and
+     * without filters, and the applications report. The control: a decider whose navigation holds no
+     * link to the queue (no moodle/site:viewreports) still reads the page's own crumb.
+     *
+     * Changes that must make it fail: the crumb always added (gate BC4), or never (gate BC5).
+     *
+     * @return void
+     */
+    public function test_a_page_the_navigation_names_is_named_once(): void {
+        global $DB;
+
+        $id = (int) $this->instance->id;
+        $queue = new \moodle_url('/enrol/apply/manage.php', ['id' => $id]);
+        $report = new \moodle_url('/enrol/apply/report.php', ['id' => $id]);
+        $queuetext = get_string('confirmusers', 'enrol_apply');
+        $reporttext = get_string('report:course_applications', 'enrol_apply');
+
+        $this->setAdminUser();
+        $addresses = [$queue, new \moodle_url($queue, ['view' => 'table']), new \moodle_url($queue, ['search' => 'ana'])];
+        foreach ($addresses as $url) {
+            $crumbs = $this->page_crumbs($url, $queue, $this->course, $queuetext);
+            $this->assertCount(1, array_keys($crumbs, $queuetext), $url->out(false));
+            $this->assertSame($queuetext, end($crumbs), 'the page is the last crumb');
+        }
+        $crumbs = $this->page_crumbs($report, $report, $this->course, $reporttext);
+        $this->assertCount(1, array_keys($crumbs, $reporttext));
+
+        $teacher = $this->teacher();
+        $roleid = (int) $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        $context = \context_course::instance($this->course->id);
+        assign_capability('moodle/site:viewreports', CAP_PROHIBIT, $roleid, $context->id, true);
+        $this->setUser($teacher);
+        $crumbs = $this->page_crumbs($queue, $queue, $this->course, $queuetext);
+        $this->assertCount(1, array_keys($crumbs, $queuetext), 'the control: the page names itself');
+        $this->assertSame($queuetext, end($crumbs));
+    }
+
+    /**
+     * An active node of another page does not stand for this one: core marks a node active when only
+     * the script matches, so the queue of a method the navigation does not link reads its own crumb.
+     *
+     * Changes that must make it fail: any active node taken for the page's (gate BC6).
+     *
+     * @return void
+     */
+    public function test_another_pages_node_does_not_name_the_page(): void {
+        $this->setAdminUser();
+        $queuetext = get_string('confirmusers', 'enrol_apply');
+        $listed = new \moodle_url('/enrol/apply/manage.php', ['id' => $this->instance->id]);
+        $other = new \moodle_url('/enrol/apply/manage.php', ['id' => (int) $this->instance->id + 1]);
+
+        $this->assertNotContains('Mine', $this->page_crumbs($listed, $listed, $this->course, 'Mine'), 'the control');
+        $crumbs = $this->page_crumbs($listed, $other, $this->course, 'Mine');
+        $this->assertContains($queuetext, $crumbs, 'the premise: another page\'s node is active');
+        $this->assertSame('Mine', end($crumbs));
+    }
 }

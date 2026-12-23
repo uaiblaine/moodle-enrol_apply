@@ -82,6 +82,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   const gridseq = useRef(0);
   const gridqueue = useRef(Promise.resolve());
   const owedfacets = useRef(false);
+  const owedquery = useRef(false);
   const owedband = useRef(false);
   const [widths, setWidths] = useState({});
   const [counted, setCounted] = useState({});
@@ -101,11 +102,13 @@ const ReportView = /* @__PURE__ */ __name((props) => {
     rowsseq.current += 1;
     owedfacets.current = owedfacets.current || rowshold.current !== null;
   }, "dropRows");
-  const loadRows = useCallback((asked, facets) => {
+  const loadRows = useCallback((asked, facets, failed = false) => {
     owedfacets.current = owedfacets.current || facets;
     if (writes.current > 0 || gridwrites.current > 0) {
+      owedquery.current = true;
       return;
     }
+    owedquery.current = false;
     const count = owedfacets.current;
     const seq = ++rowsseq.current;
     if (!rowshold.current) {
@@ -117,8 +120,10 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         return;
       }
       owedfacets.current = false;
-      wanted.current = null;
-      unstored.current = false;
+      if (!failed) {
+        wanted.current = null;
+        unstored.current = false;
+      }
       if (answer.counted) {
         setCounted(Object.fromEntries(answer.filters.map((filter) => [filter.name, filter])));
       }
@@ -131,7 +136,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         setCurrent(query.current);
       }
       setRows(answer);
-      setRowserror(false);
+      setRowserror(failed);
       setRowsloading(false);
       return;
     }).catch(() => {
@@ -265,6 +270,12 @@ const ReportView = /* @__PURE__ */ __name((props) => {
           setRowsloading(false);
           setBanderror((before) => before || owedband.current);
           setBandloading(false);
+          if (owedquery.current) {
+            query.current = { ...query.current, page: 0 };
+            setCurrent(query.current);
+            loadRows(query.current, true, true);
+            loadBand(query.current);
+          }
         }
       }
       release();
@@ -384,7 +395,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   if (rows !== null) {
     body = cards ? /* @__PURE__ */ jsxDEV(Cards, { labels, columns: shown, identity, rows: rows.rows, single: narrow }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 594,
+      lineNumber: 608,
       columnNumber: 13
     }) : /* @__PURE__ */ jsxDEV(
       Grid,
@@ -404,7 +415,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 596,
+        lineNumber: 610,
         columnNumber: 13
       }
     );
@@ -420,7 +431,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-root", ref: root, "data-region": "enrol_apply-reportview", children: [
     rows?.narrowed ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-narrowed", children: labels.narrowed }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 621,
+      lineNumber: 635,
       columnNumber: 31
     }) : null,
     /* @__PURE__ */ jsxDEV(
@@ -442,7 +453,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 622,
+        lineNumber: 636,
         columnNumber: 13
       }
     ),
@@ -475,6 +486,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         onClearAll: () => {
           setSearchtext("");
           dropSearch();
+          owedquery.current = owedquery.current || query.current.search !== "";
           query.current = { ...query.current, search: "" };
           if (wanted.current !== null || filters.some((filter) => filter.applied)) {
             writeFilters(() => ({}));
@@ -500,7 +512,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 635,
+        lineNumber: 649,
         columnNumber: 13
       }
     ),
@@ -523,7 +535,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 683,
+        lineNumber: 698,
         columnNumber: 13
       }
     ),
@@ -544,7 +556,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 698,
+        lineNumber: 713,
         columnNumber: 17
       }
     ) : null,
@@ -554,22 +566,22 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         " ",
         /* @__PURE__ */ jsxDEV("a", { href: props.retentionurl, children: labels.retentionchange }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-          lineNumber: 713,
+          lineNumber: 728,
           columnNumber: 57
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 713,
+        lineNumber: 728,
         columnNumber: 50
       }) : null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 711,
+      lineNumber: 726,
       columnNumber: 17
     }) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-    lineNumber: 620,
+    lineNumber: 634,
     columnNumber: 9
   });
 }, "ReportView");

@@ -53,7 +53,11 @@ $PAGE->set_url($url);
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('report:course_applications', 'enrol_apply'));
 $PAGE->set_heading(format_string($course->fullname));
-$PAGE->navbar->add(get_string('report:course_applications', 'enrol_apply'));
+\enrol_apply\local\queue::add_page_crumb(
+    $PAGE,
+    new moodle_url('/enrol/apply/report.php', ['id' => (int) $instance->id]),
+    get_string('report:course_applications', 'enrol_apply')
+);
 
 /* Rows are scoped by the report's context, never by the id in the url: a report's parameters
    arrive from the client in the filterset, so they cannot decide which course is read (see
