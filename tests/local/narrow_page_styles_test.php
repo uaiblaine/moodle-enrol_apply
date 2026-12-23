@@ -133,15 +133,20 @@ final class narrow_page_styles_test extends \basic_testcase {
      * it appears over. The behaviour is Jest's (js/esm/tests/queue/Dock.test.tsx); this holds the source.
      *
      * Changes that must make it fail: no scroll padding (gate FO2), one left behind when the dock goes
-     * (gate FO3), or the focus left under it (gate FO4).
+     * (gate FO3), the focus left under it (gate FO4), or the page scrolled for the dock's own buttons, which
+     * sit in the room it keeps clear (gate FO5).
      *
      * @return void
      */
     public function test_the_dock_does_not_cover_the_focus(): void {
         $dock = file_get_contents(__DIR__ . '/../../js/esm/src/queue/Dock.tsx');
-        $this->assertMatchesRegularExpression('~page\.scrollPaddingBottom = .+offsetHeight.+px.;\n~', $dock);
+        $this->assertMatchesRegularExpression('~const room = .+offsetHeight.+px.;\n\s+page\.scrollPaddingBottom = room;~', $dock);
         $this->assertMatchesRegularExpression('~\n        measure\(\);\n~', $dock);
         $this->assertStringContainsString('page.scrollPaddingBottom = before;', $dock);
         $this->assertStringContainsString("focused.scrollIntoView({block: 'nearest', inline: 'nearest'});", $dock);
+
+        $this->assertStringContainsString("element.style.setProperty('--enrol-apply-dock-room', room);", $dock);
+        $button = $this->declarations('.enrol_apply-qview .enrol_apply-qview-dock .btn');
+        $this->assertSame('calc(var(--enrol-apply-dock-room, 0px) * -1)', $button['scroll-margin-bottom'] ?? null);
     }
 }

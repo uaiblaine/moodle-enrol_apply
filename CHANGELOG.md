@@ -38,7 +38,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   column takes the room the others leave, the line under the grid says to scroll sideways only while
   there is something to scroll to (so does the name a screen reader gives the grid), and the handle of
   the last column no longer adds a few pixels to scroll. New string `reportviewresizehint`.
-- The breadcrumb of the queue, of the site-wide queue and of the applications report names the page once.
+- The breadcrumb of the queue, of the site-wide queue and of the applications report names the page once. In
+  a theme based on Boost, which draws no breadcrumb of a single item, the queues now show none; the page is
+  named by its heading.
 - On a phone, the application's page is as wide as the screen: the label that says what a group key did
   wraps instead of running off the edge.
 - **The first press on Filters, Columns or View after opening the search is no longer lost.** The empty
@@ -48,14 +50,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   link back to the queue; "Next" used to fall to a third place of its own, indented.
 - The keyboard focus is never hidden in the queue. The bar of decisions that appears with the first
   selection covered controls reached with Tab, some of them wholly; the page now scrolls clear of it, at its
-  own height, and brings back the control it appears over. In the table view the heading row did the same
+  own height, brings back the control it appears or grows over, and stays still while the focus moves among
+  the bar's own buttons. In the table view the heading row did the same
   going up.
 - On a dark page the queue's ticked boxes take the theme's control colour, which reads there, no longer
   the brand's.
 - **"Clear all" in the applications report clears the search even when the filters cannot be stored.** The
   list and the turnaround stayed narrowed by a search the field no longer showed. They are read again
-  without it, and the error stays, with its retry, until the filters are cleared. The same for a scope or
-  a search changed while a filter is being stored.
+  without it under the error, whose retry sends the clearing again; a sort or another page chosen instead
+  takes the error away, and the filters still in force stay on their chips. The same for a page, a scope or
+  a search changed while a filter or a column is being stored, in the queue too.
+- **A decision sheet left by the browser's Back button no longer opens by itself** on the next application
+  ticked in the queue.
 - A failed read is announced to screen readers and shown in place of an empty list and over the last figures
   too, and the queue announces the selection from a region that exists before the first tick.
 - An end date in a message is written in the applicant's time zone.

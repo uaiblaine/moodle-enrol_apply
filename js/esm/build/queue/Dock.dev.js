@@ -33,13 +33,20 @@ const useClearOf = /* @__PURE__ */ __name((dock) => {
     const before = page.scrollPaddingBottom;
     const measure = /* @__PURE__ */ __name(() => {
       const gap = parseFloat(window.getComputedStyle(element).bottom) || 0;
-      page.scrollPaddingBottom = `${Math.ceil(element.offsetHeight + gap) + RING}px`;
+      const room = `${Math.ceil(element.offsetHeight + gap) + RING}px`;
+      page.scrollPaddingBottom = room;
+      element.style.setProperty("--enrol-apply-dock-room", room);
+      const focused = document.activeElement;
+      if (!focused?.closest('[data-region="enrol_apply-rows"]')) {
+        return;
+      }
+      const covers = element.getBoundingClientRect();
+      const box = focused.getBoundingClientRect();
+      if (box.bottom > covers.top && box.top < covers.bottom) {
+        focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
     }, "measure");
     measure();
-    const focused = document.activeElement;
-    if (focused && focused !== document.body && focused.getBoundingClientRect().bottom > element.getBoundingClientRect().top) {
-      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(element);
     return () => {
@@ -50,7 +57,7 @@ const useClearOf = /* @__PURE__ */ __name((dock) => {
 }, "useClearOf");
 const SelectionStatus = /* @__PURE__ */ __name(({ labels, count, methods }) => /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", role: "status", "data-region": "enrol_apply-selected", children: count > 0 ? fill(labels.selected, num(count)) + (methods > 1 ? " " + fill(labels.dockmethods, num(methods)) : "") : "" }, void 0, false, {
   fileName: "public/enrol/apply/js/esm/src/queue/Dock.tsx",
-  lineNumber: 103,
+  lineNumber: 113,
   columnNumber: 5
 }), "SelectionStatus");
 const Dock = /* @__PURE__ */ __name(({ labels, count, methods, actions, onDecide }) => {
@@ -69,12 +76,12 @@ const Dock = /* @__PURE__ */ __name(({ labels, count, methods, actions, onDecide
           fill(labels.selected, num(count)),
           methods > 1 ? /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-qview-dockmethods", children: " " + fill(labels.dockmethods, num(methods)) }, void 0, false, {
             fileName: "public/enrol/apply/js/esm/src/queue/Dock.tsx",
-            lineNumber: 129,
+            lineNumber: 139,
             columnNumber: 21
           }) : null
         ] }, void 0, true, {
           fileName: "public/enrol/apply/js/esm/src/queue/Dock.tsx",
-          lineNumber: 126,
+          lineNumber: 136,
           columnNumber: 13
         }),
         /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-qview-dockactions", children: actions.map((action) => /* @__PURE__ */ jsxDEV(
@@ -89,12 +96,12 @@ const Dock = /* @__PURE__ */ __name(({ labels, count, methods, actions, onDecide
           false,
           {
             fileName: "public/enrol/apply/js/esm/src/queue/Dock.tsx",
-            lineNumber: 134,
+            lineNumber: 144,
             columnNumber: 21
           }
         )) }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/queue/Dock.tsx",
-          lineNumber: 132,
+          lineNumber: 142,
           columnNumber: 13
         })
       ]
@@ -103,7 +110,7 @@ const Dock = /* @__PURE__ */ __name(({ labels, count, methods, actions, onDecide
     true,
     {
       fileName: "public/enrol/apply/js/esm/src/queue/Dock.tsx",
-      lineNumber: 119,
+      lineNumber: 129,
       columnNumber: 9
     }
   );

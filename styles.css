@@ -3630,6 +3630,11 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     z-index: 5;
 }
 
+/* The page scrolls clear of the dock by a room the dock states; its own buttons are in that room. */
+.enrol_apply-qview .enrol_apply-qview-dock .btn {
+    scroll-margin-bottom: calc(var(--enrol-apply-dock-room, 0px) * -1);
+}
+
 .enrol_apply-qview .enrol_apply-qview-dockcount {
     font-weight: 600;
     font-variant-numeric: tabular-nums;

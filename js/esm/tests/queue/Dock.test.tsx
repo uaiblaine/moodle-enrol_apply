@@ -37,15 +37,19 @@ let resized: (() => void) | null = null;
 const brought = jest.fn();
 
 /**
- * A control of a row that has the focus, at a height of the window.
+ * A control that has the focus, at a height of the window.
  *
  * @param {number} bottom Its bottom edge.
+ * @param {string} region The region it sits in, the rows by default.
  * @returns {void}
  */
-const focusAt = (bottom: number): void => {
+const focusAt = (bottom: number, region = 'enrol_apply-rows'): void => {
+    const rows = document.createElement('section');
     const control = document.createElement('input');
+    rows.dataset.region = region;
     control.getBoundingClientRect = () => ({top: bottom - 16, bottom}) as DOMRect;
-    document.body.append(control);
+    rows.append(control);
+    document.body.append(rows);
     control.focus();
 };
 
@@ -59,12 +63,13 @@ const draw = (): ReturnType<typeof render> =>
 
 beforeEach(() => {
     box.height = 56;
+    box.top = 552;
     brought.mockReset();
     document.body.replaceChildren();
     document.documentElement.style.scrollPaddingBottom = '';
     HTMLElement.prototype.scrollIntoView = brought;
     jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => box.height);
-    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({top: box.top}) as DOMRect);
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({top: box.top, bottom: box.top + box.height}) as DOMRect);
     (globalThis as unknown as {ResizeObserver: unknown}).ResizeObserver = class {
         constructor(changed: () => void) {
             resized = changed;
@@ -86,10 +91,15 @@ afterEach(() => {
 it('has the page scroll clear of its height, followed as it wraps, and no longer once it is gone', () => {
     document.documentElement.style.scrollPaddingBottom = '7px';
     const {unmount} = draw();
+    const room = (): string | undefined => document.querySelector<HTMLElement>('[data-region="enrol_apply-dock"]')
+        ?.style.getPropertyValue('--enrol-apply-dock-room');
     expect(document.documentElement.style.scrollPaddingBottom).toBe('60px');
+    // The dock's own buttons sit in that room: the stylesheet takes it back from them.
+    expect(room()).toBe('60px');
     box.height = 134;
     resized?.();
     expect(document.documentElement.style.scrollPaddingBottom).toBe('138px');
+    expect(room()).toBe('138px');
     unmount();
     expect(document.documentElement.style.scrollPaddingBottom).toBe('7px');
     expect(resized).toBeNull();
@@ -103,4 +113,21 @@ it('brings back the control it appears over, and moves nothing for one it leaves
     draw();
     expect(brought).toHaveBeenCalledTimes(1);
     expect(brought).toHaveBeenCalledWith({block: 'nearest', inline: 'nearest'});
+});
+
+it('brings back the control it grows over, and nothing that is not in the rows', () => {
+    focusAt(540);
+    draw();
+    expect(brought).not.toHaveBeenCalled();
+    box.top = 474;
+    box.height = 134;
+    resized?.();
+    expect(brought).toHaveBeenCalledTimes(1);
+
+    focusAt(540, 'elsewhere');
+    resized?.();
+    // Nor one the reader has scrolled away from.
+    focusAt(900);
+    resized?.();
+    expect(brought).toHaveBeenCalledTimes(1);
 });

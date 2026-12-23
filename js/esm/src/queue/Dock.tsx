@@ -53,7 +53,9 @@ const RING = 4;
 
 /**
  * Keep what the page scrolls into view clear of the dock while it is drawn, at its own height: it wraps on
- * a phone. A control that has the focus as the dock appears over it is brought back into sight.
+ * a phone. A row's control that has the focus as the dock appears, or grows, over it is brought back into
+ * sight. The same room is handed to the stylesheet, which takes it back from the dock's own buttons: they
+ * sit inside it, and the page would scroll for each one focused.
  *
  * @param {object} dock The dock.
  * @returns {void}
@@ -67,20 +69,28 @@ const useClearOf = (dock: RefObject<HTMLDivElement | null>): void => {
         const page = document.documentElement.style;
         const before = page.scrollPaddingBottom;
         /**
-         * State the dock's height, and its distance from the edge, as the page's scroll padding.
+         * State the dock's height, and its distance from the edge, as the page's scroll padding, and show what
+         * it covers of the focus.
          *
          * @returns {void}
          */
         const measure = (): void => {
             const gap = parseFloat(window.getComputedStyle(element).bottom) || 0;
-            page.scrollPaddingBottom = `${Math.ceil(element.offsetHeight + gap) + RING}px`;
+            const room = `${Math.ceil(element.offsetHeight + gap) + RING}px`;
+            page.scrollPaddingBottom = room;
+            element.style.setProperty('--enrol-apply-dock-room', room);
+
+            const focused = document.activeElement;
+            if (!focused?.closest('[data-region="enrol_apply-rows"]')) {
+                return;
+            }
+            const covers = element.getBoundingClientRect();
+            const box = focused.getBoundingClientRect();
+            if (box.bottom > covers.top && box.top < covers.bottom) {
+                focused.scrollIntoView({block: 'nearest', inline: 'nearest'});
+            }
         };
         measure();
-
-        const focused = document.activeElement;
-        if (focused && focused !== document.body && focused.getBoundingClientRect().bottom > element.getBoundingClientRect().top) {
-            focused.scrollIntoView({block: 'nearest', inline: 'nearest'});
-        }
 
         const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
         observer?.observe(element);

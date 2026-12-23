@@ -36,6 +36,7 @@ type Handlers = {
     onClearAll: () => void,
     onSearch: (text: string) => void,
     onColumn: (key: string, on: boolean) => void,
+    onScope: (scope: string) => void,
 };
 
 type Request = {methodname: string, args: Record<string, unknown>, resolve: (answer: unknown) => void, reject: () => void};
@@ -348,6 +349,36 @@ describe('a clearing whose filters could not be stored', () => {
         await reply(WRITE);
         expect(pending(ROWS)).toBe(1);
         expect(asked(ROWS)).toBe('');
+    });
+});
+
+describe('a column that could not be stored', () => {
+    it.each([
+        ['while it was being stored', false],
+        ['just before, its answer dropped', true],
+    ])('still reads the scope chosen %s, and still says so', async(_, before) => {
+        if (before) {
+            await press((bar) => bar.onScope('decided'));
+            await press((bar) => bar.onColumn('one', true));
+            waiting = waiting.filter((request) => request.methodname !== ROWS);
+        } else {
+            await press((bar) => bar.onColumn('one', true));
+            await press((bar) => bar.onScope('decided'));
+        }
+        expect(pending(ROWS)).toBe(0);
+        await reply(GRID);
+        expect(pending(ROWS)).toBe(1);
+        expect(sent.filter((request) => request.methodname === ROWS).at(-1)?.args.scope).toBe('decided');
+        await reply(ROWS, rows('decided ones'));
+        expect(screen.getAllByText('decided ones').length).toBeGreaterThan(0);
+        expect(screen.getByRole('alert').textContent).toContain('loaderror');
+    });
+
+    it('says so, and reads nothing for a list nobody changed', async() => {
+        await press((bar) => bar.onColumn('one', true));
+        await reply(GRID);
+        expect(screen.getByRole('alert').textContent).toContain('loaderror');
+        expect(pending(ROWS)).toBe(0);
     });
 });
 

@@ -31,9 +31,9 @@ import QueueView from '../../src/queue/QueueView';
 import {Tiles} from '../../src/queue/Tiles';
 import type {SummaryAnswer, ViewProps} from '../../src/queue/types';
 
-type Handlers = {onColumn: (key: string, on: boolean) => void};
+type Handlers = {onColumn: (key: string, on: boolean) => void, onScope: (scope: string) => void};
 
-type Request = {methodname: string, args: Record<string, unknown>, resolve: (answer: unknown) => void};
+type Request = {methodname: string, args: Record<string, unknown>, resolve: (answer: unknown) => void, reject: () => void};
 
 const mockbar: {props: Handlers | null} = {props: null};
 
@@ -111,6 +111,17 @@ const reply = async(methodname: string, answer: unknown): Promise<void> => {
 };
 
 /**
+ * Fail the oldest request of a service still waiting.
+ *
+ * @param {string} methodname The service.
+ * @returns {Promise} Once what it caused has been drawn.
+ */
+const refuse = async(methodname: string): Promise<void> => {
+    const [request] = waiting.splice(waiting.findIndex((one) => one.methodname === methodname), 1);
+    await act(async() => request.reject());
+};
+
+/**
  * How many requests of a service are waiting for an answer.
  *
  * @param {string} methodname The service.
@@ -131,8 +142,8 @@ const show = async(key: string): Promise<void> => {
 beforeEach(async() => {
     sent = [];
     waiting = [];
-    (fetchOne as jest.Mock).mockReset().mockImplementation(({methodname, args}) => new Promise((resolve) => {
-        const request = {methodname, args, resolve};
+    (fetchOne as jest.Mock).mockReset().mockImplementation(({methodname, args}) => new Promise((resolve, reject) => {
+        const request = {methodname, args, resolve, reject: () => reject(new Error('refused'))};
         sent.push(request);
         waiting.push(request);
     }));
@@ -173,6 +184,71 @@ describe('the queue', () => {
         expect(document.querySelector('[data-region="enrol_apply-selected"]')).toBe(region);
         expect(region?.textContent).toBe('1 selected');
         expect(document.querySelector('[data-region="enrol_apply-dock"]')?.textContent).toContain('1 selected');
+    });
+});
+
+describe('a selection that goes while its sheet is open', () => {
+    it('takes the sheet with it, so the next tick opens none', async() => {
+        render(<QueueView {...props} />);
+        await reply(ROWS, rows('Ana'));
+        await reply(SUMMARY, FIGURES);
+        const entry = window.history.state;
+        const tick = async(): Promise<void> => {
+            const boxes = screen.getAllByRole('checkbox');
+            await act(async() => {
+                fireEvent.click(boxes[boxes.length - 1]);
+            });
+        };
+        await tick();
+        await act(async() => {
+            fireEvent.click(screen.getByText('Confirm'));
+        });
+        expect(screen.queryByRole('dialog')).not.toBeNull();
+
+        await act(async() => {
+            window.dispatchEvent(new PopStateEvent('popstate', {state: entry}));
+        });
+        await reply(ROWS, rows('Ana'));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        await tick();
+        expect(document.querySelector('[data-region="enrol_apply-dock"]')).not.toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+});
+
+describe('a column that could not be stored', () => {
+    beforeEach(async() => {
+        render(<QueueView {...props} />);
+        await reply(ROWS, rows('Ana'));
+        await reply(SUMMARY, FIGURES);
+    });
+
+    it('says so, and reads nothing for a list nobody changed', async() => {
+        await show('one');
+        await refuse(GRID);
+        expect(screen.getByRole('alert')).toBeTruthy();
+        expect(pending(ROWS)).toBe(0);
+    });
+
+    it.each([
+        ['while it was being stored', false],
+        ['just before, its answer dropped', true],
+    ])('still reads the scope chosen %s, and still says so', async(_, before) => {
+        if (before) {
+            await act(async() => mockbar.props?.onScope('deferred'));
+            await show('one');
+            waiting = waiting.filter((request) => request.methodname !== ROWS);
+        } else {
+            await show('one');
+            await act(async() => mockbar.props?.onScope('deferred'));
+        }
+        expect(pending(ROWS)).toBe(0);
+        await refuse(GRID);
+        expect(pending(ROWS)).toBe(1);
+        expect(JSON.stringify(sent.filter((request) => request.methodname === ROWS).at(-1)?.args)).toContain('deferred');
+        await reply(ROWS, rows('Bia'));
+        expect(screen.getAllByText('Bia').length).toBeGreaterThan(0);
+        expect(screen.getByRole('alert')).toBeTruthy();
     });
 });
 
