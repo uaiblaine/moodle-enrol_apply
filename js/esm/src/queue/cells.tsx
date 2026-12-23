@@ -28,7 +28,7 @@
  */
 
 import type {ReactElement} from 'react';
-import {Lines} from '../datareport/cells';
+import {Html, Lines} from '../datareport/cells';
 import {makeSizing} from '../datareport/sizing';
 import {fill} from '../datareport/str';
 import type {Row, RowCourse, RowMethod, Tag} from './types';
@@ -147,7 +147,7 @@ export const ReviewLink = ({labels, row}: {labels: Record<string, string>, row: 
 export const Who = ({row}: {row: Row}): ReactElement => (
     <>
         {/* Decorative beside the name: the server gives it no link and no alternative text. */}
-        <span className="enrol_apply-qview-picture" aria-hidden="true" dangerouslySetInnerHTML={{__html: row.applicant.picture}} />
+        <Html decorative name="enrol_apply-qview-picture" html={row.applicant.picture} />
         <div className="enrol_apply-qview-whotext">
             <span className="enrol_apply-rview-c"><Name row={row} /></span>
             {row.applicant.identity.map((field) => (

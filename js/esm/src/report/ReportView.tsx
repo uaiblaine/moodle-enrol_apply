@@ -121,6 +121,8 @@ const ReportView = (props: ViewProps): ReactElement => {
     const gridqueue = useRef<Promise<void>>(Promise.resolve());
     // What a write held back or made stale, for the read that follows it.
     const owedfacets = useRef(false);
+    // What is asked for changed under a write (a search cleared, another scope): the filters are no part of it.
+    const owedquery = useRef(false);
     const owedband = useRef(false);
     const [widths, setWidths] = useState<Record<string, number>>({});
     const [counted, setCounted] = useState<Record<string, Filter>>({});
@@ -153,6 +155,7 @@ const ReportView = (props: ViewProps): ReactElement => {
     const dropRows = (): void => {
         rowsseq.current += 1;
         owedfacets.current = owedfacets.current || rowshold.current !== null;
+        owedquery.current = owedquery.current || rowshold.current !== null;
     };
 
     /**
@@ -162,13 +165,17 @@ const ReportView = (props: ViewProps): ReactElement => {
      *
      * @param {object} asked What to read.
      * @param {boolean} facets Whether the panel's counts can have moved, and so are asked for.
+     * @param {boolean} failed Whether the filters, or the columns, could not be stored: the rows are drawn, the
+     *     error and its retry stay, and the filters asked for are still the ones to store.
      * @returns {void}
      */
-    const loadRows = useCallback((asked: RowsQuery, facets: boolean): void => {
+    const loadRows = useCallback((asked: RowsQuery, facets: boolean, failed = false): void => {
         owedfacets.current = owedfacets.current || facets;
         if (writes.current > 0 || gridwrites.current > 0) {
+            owedquery.current = true;
             return;
         }
+        owedquery.current = false;
         const count = owedfacets.current;
         const seq = ++rowsseq.current;
         if (!rowshold.current) {
@@ -181,8 +188,10 @@ const ReportView = (props: ViewProps): ReactElement => {
             }
             // The rows carry the filters as stored: the next choice builds on them.
             owedfacets.current = false;
-            wanted.current = null;
-            unstored.current = false;
+            if (!failed) {
+                wanted.current = null;
+                unstored.current = false;
+            }
             if (answer.counted) {
                 setCounted(Object.fromEntries(answer.filters.map((filter) => [filter.name, filter])));
             }
@@ -196,7 +205,7 @@ const ReportView = (props: ViewProps): ReactElement => {
                 setCurrent(query.current);
             }
             setRows(answer);
-            setRowserror(false);
+            setRowserror(failed);
             setRowsloading(false);
             return;
         }).catch(() => {
@@ -386,6 +395,12 @@ const ReportView = (props: ViewProps): ReactElement => {
                     setRowsloading(false);
                     setBanderror((before) => before || owedband.current);
                     setBandloading(false);
+                    if (owedquery.current) {
+                        query.current = {...query.current, page: 0};
+                        setCurrent(query.current);
+                        loadRows(query.current, true, true);
+                        loadBand(query.current);
+                    }
                 }
             }
             release();
@@ -421,7 +436,8 @@ const ReportView = (props: ViewProps): ReactElement => {
      * Store the reader's grid; read the rows again afterwards when the columns changed.
      *
      * One write at a time, in the order of the presses: each stores the whole grid, so the last to land has to
-     * be the newest. The rows are read once, after it.
+     * be the newest. The rows are read once, after it, and after one that fails when something else was asked
+     * for meanwhile.
      *
      * @param {object} preference The whole grid.
      * @param {boolean} reread Whether the rows depend on it (a column change).
@@ -443,6 +459,9 @@ const ReportView = (props: ViewProps): ReactElement => {
                 } else {
                     setRowserror(true);
                     setRowsloading(false);
+                    if (owedquery.current) {
+                        loadRows(query.current, false, true);
+                    }
                 }
             }
             release();
@@ -659,6 +678,7 @@ const ReportView = (props: ViewProps): ReactElement => {
                 onClearAll={() => {
                     setSearchtext('');
                     dropSearch();
+                    owedquery.current = owedquery.current || query.current.search !== '';
                     query.current = {...query.current, search: ''};
                     if (wanted.current !== null || filters.some((filter) => filter.applied)) {
                         writeFilters(() => ({}));

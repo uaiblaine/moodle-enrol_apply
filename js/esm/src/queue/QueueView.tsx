@@ -161,6 +161,8 @@ const QueueView = (props: ViewProps): ReactElement => {
     // The grid's writes in flight that the rows depend on, the newest one, and the queue they go through.
     const gridwrites = useRef(0);
     const gridseq = useRef(0);
+    // The rows were asked for, or their answer dropped, while a choice of columns was being stored.
+    const owedquery = useRef(false);
     const gridqueue = useRef<Promise<void>>(Promise.resolve());
     const summaryseq = useRef(0);
     const rowshold = useRef<(() => void) | null>(null);
@@ -199,12 +201,15 @@ const QueueView = (props: ViewProps): ReactElement => {
      * While a choice of columns is being stored nothing is asked: the write reads the rows when it lands.
      *
      * @param {object} asked What to read.
+     * @param {boolean} failed Whether the columns could not be stored: the rows are drawn, and the error stays.
      * @returns {void}
      */
-    const loadRows = useCallback((asked: Query): void => {
+    const loadRows = useCallback((asked: Query, failed = false): void => {
         if (gridwrites.current > 0) {
+            owedquery.current = true;
             return;
         }
+        owedquery.current = false;
         const seq = ++rowsseq.current;
         if (!rowshold.current) {
             rowshold.current = hold('enrol_apply/queue:rows');
@@ -230,7 +235,7 @@ const QueueView = (props: ViewProps): ReactElement => {
 
                 return kept.length === before.size ? before : new Set(kept);
             });
-            setRowserror(false);
+            setRowserror(failed);
             setRowsloading(false);
             return;
         }).catch(() => {
@@ -472,7 +477,8 @@ const QueueView = (props: ViewProps): ReactElement => {
      * Store the reader's grid; read the rows again afterwards when the columns changed.
      *
      * One write at a time, in the order of the presses, as each stores the whole grid; the rows are read once,
-     * after the newest, and an answer asked for before the press is dropped: it holds the old columns.
+     * after the newest, and an answer asked for before the press is dropped: it holds the old columns. A
+     * write that fails still has the rows read when something else was asked for meanwhile.
      *
      * @param {object} preference The whole grid.
      * @param {boolean} reread Whether the rows depend on it (a column change).
@@ -484,6 +490,7 @@ const QueueView = (props: ViewProps): ReactElement => {
         if (reread) {
             gridwrites.current += 1;
             rowsseq.current += 1;
+            owedquery.current = owedquery.current || rowshold.current !== null;
         }
         const written = gridqueue.current.then(() => setPreference(enrolid, preference)).then(() => true, () => false);
         gridqueue.current = written.then((stored) => {
@@ -494,6 +501,10 @@ const QueueView = (props: ViewProps): ReactElement => {
                 } else {
                     setRowserror(true);
                     setRowsloading(false);
+                    // The columns are no part of another page, scope or search chosen meanwhile.
+                    if (owedquery.current) {
+                        loadRows(query.current, true);
+                    }
                 }
             }
             release();
@@ -633,6 +644,14 @@ const QueueView = (props: ViewProps): ReactElement => {
 
     const offer = config.decision;
     const {chosen, selection} = chooseRows(selected, setSelected, derived, labels);
+
+    // A sheet whose selection went (the back button, rows read again) goes with it: kept, it would open on
+    // the next tick.
+    useEffect(() => {
+        if (chosen.length === 0) {
+            setSheet(null);
+        }
+    }, [chosen.length]);
 
     /**
      * Open the sheet for one of the dock's decisions.

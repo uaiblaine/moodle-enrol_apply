@@ -211,7 +211,6 @@ if ($userenrol) {
         fullname($applicant)
     );
 } else {
-    $PAGE->navbar->add(get_string('confirmusers', 'enrol_apply'));
     $PAGE->set_title(get_string('confirmusers', 'enrol_apply'));
 }
 
@@ -352,6 +351,13 @@ if ($userenrol) {
     );
     exit;
 }
+
+// Only once a page is to be drawn: it builds the navigation, which a decision's redirect has no use for.
+\enrol_apply\local\queue::add_page_crumb(
+    $PAGE,
+    new moodle_url('/enrol/apply/manage.php', $id ? ['id' => (int) $instance->id] : []),
+    get_string('confirmusers', 'enrol_apply')
+);
 
 /* Everything else the listing is narrowed by - the mentee ids, the context that judges the
    identity fields, the wording of the comment heading - is resolved inside from the instance id,

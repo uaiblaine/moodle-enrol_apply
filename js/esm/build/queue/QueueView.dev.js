@@ -99,6 +99,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
   const rowsseq = useRef(0);
   const gridwrites = useRef(0);
   const gridseq = useRef(0);
+  const owedquery = useRef(false);
   const gridqueue = useRef(Promise.resolve());
   const summaryseq = useRef(0);
   const rowshold = useRef(null);
@@ -119,10 +120,12 @@ const QueueView = /* @__PURE__ */ __name((props) => {
     writeAddress(config, query.current, false);
   }, [config]);
   const bycourse = useMethods(clampPage);
-  const loadRows = useCallback((asked) => {
+  const loadRows = useCallback((asked, failed = false) => {
     if (gridwrites.current > 0) {
+      owedquery.current = true;
       return;
     }
+    owedquery.current = false;
     const seq = ++rowsseq.current;
     if (!rowshold.current) {
       rowshold.current = hold("enrol_apply/queue:rows");
@@ -145,7 +148,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         const kept = Array.from(before).filter((id) => open.has(id));
         return kept.length === before.size ? before : new Set(kept);
       });
-      setRowserror(false);
+      setRowserror(failed);
       setRowsloading(false);
       return;
     }).catch(() => {
@@ -302,6 +305,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
     if (reread) {
       gridwrites.current += 1;
       rowsseq.current += 1;
+      owedquery.current = owedquery.current || rowshold.current !== null;
     }
     const written = gridqueue.current.then(() => setPreference(enrolid, preference)).then(() => true, () => false);
     gridqueue.current = written.then((stored) => {
@@ -312,6 +316,9 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         } else {
           setRowserror(true);
           setRowsloading(false);
+          if (owedquery.current) {
+            loadRows(query.current, true);
+          }
         }
       }
       release();
@@ -397,6 +404,11 @@ const QueueView = /* @__PURE__ */ __name((props) => {
   }, [sheet]);
   const offer = config.decision;
   const { chosen, selection } = chooseRows(selected, setSelected, derived, labels);
+  useEffect(() => {
+    if (chosen.length === 0) {
+      setSheet(null);
+    }
+  }, [chosen.length]);
   const onDecide = /* @__PURE__ */ __name((decision, button) => {
     opener.current = button;
     setSheet(decision);
@@ -433,7 +445,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 670,
+      lineNumber: 689,
       columnNumber: 9
     }
   );
@@ -466,7 +478,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 697,
+        lineNumber: 716,
         columnNumber: 13
       }
     ),
@@ -487,29 +499,29 @@ const QueueView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 713,
+        lineNumber: 732,
         columnNumber: 17
       }
     ) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-    lineNumber: 696,
+    lineNumber: 715,
     columnNumber: 9
   });
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-root", ref: root, "data-region": "enrol_apply-queueview", children: [
     /* @__PURE__ */ jsxDEV(Tiles, { labels, kind: config.kind, summary, error: summaryerror, onRetry: loadSummary }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 730,
+      lineNumber: 749,
       columnNumber: 13
     }),
     derived.notingroup ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-narrowed", children: labels.notingroup }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 731,
+      lineNumber: 750,
       columnNumber: 35
     }) : /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV(Notices, { labels, narrowed: derived.narrowed, viewonly: derived.viewonly }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 733,
+        lineNumber: 752,
         columnNumber: 21
       }),
       /* @__PURE__ */ jsxDEV(
@@ -558,7 +570,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-          lineNumber: 734,
+          lineNumber: 753,
           columnNumber: 21
         }
       ),
@@ -581,19 +593,19 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-          lineNumber: 775,
+          lineNumber: 794,
           columnNumber: 25
         }
       ) : listbody
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 732,
+      lineNumber: 751,
       columnNumber: 17
     }),
     sheetFor(labels, offer, sheet, chosen, () => setSheet(null), onCommit)
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-    lineNumber: 729,
+    lineNumber: 748,
     columnNumber: 9
   });
 }, "QueueView");

@@ -28,6 +28,7 @@
 import type {ReactElement} from 'react';
 import {Cards as DataCards} from '../datareport/Cards';
 import type {CardContent} from '../datareport/Cards';
+import {Html} from '../datareport/cells';
 import {CellLines, IdentityLines, ReviewButton, cellHtml, lines} from './cells';
 import type {Column, Row} from './types';
 
@@ -51,7 +52,7 @@ type CardsProps = {
 const First = ({row, column}: {row: Row, column: string}): ReactElement | null => {
     const first = lines(column, cellHtml(row, column))[0] ?? '';
 
-    return first === '' ? null : <span className="enrol_apply-rview-inline" dangerouslySetInnerHTML={{__html: first}} />;
+    return first === '' ? null : <Html name="enrol_apply-rview-inline" html={first} />;
 };
 
 /**
@@ -78,7 +79,7 @@ const content = (labels: Record<string, string>, columns: Column[], identity: Co
         head: (
             <>
                 <div className="enrol_apply-rview-card-who">
-                    <span className="enrol_apply-rview-card-name" dangerouslySetInnerHTML={{__html: cellHtml(row, 'applicant')}} />
+                    <Html name="enrol_apply-rview-card-name" html={cellHtml(row, 'applicant')} />
                     {has('outcome') ? <First row={row} column="outcome" /> : null}
                     <IdentityLines row={row} identity={identity} />
                 </div>
@@ -95,7 +96,7 @@ const content = (labels: Record<string, string>, columns: Column[], identity: Co
                 {has('decided') ? (
                     <div className="enrol_apply-rview-card-line">
                         {lines('decided', cellHtml(row, 'decided')).map((part, index) => (
-                            <span key={index} className="enrol_apply-rview-inline" dangerouslySetInnerHTML={{__html: part}} />
+                            <Html key={index} name="enrol_apply-rview-inline" html={part} />
                         ))}
                     </div>
                 ) : null}

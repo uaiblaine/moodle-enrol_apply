@@ -24,12 +24,17 @@
  * reader's preference (AR-D13); the arrow keys move it by 16 px, saved once too, after the last key or
  * when the handle loses the focus; a double click restores the default.
  *
+ * The table is never narrower than its frame: the last column's col states no width, so table-layout
+ * gives it what the others leave, at least its own width since the table's width counts it. The line
+ * under the frame says to scroll sideways only while the table is wider than the frame.
+ *
  * What a cell holds is the view's: `renderLead` draws the lead column's cell, `renderCell` every other.
  * A view that selects rows passes a selection, whose boxes lead the lead column's heading and cells,
  * each in a label of its own (visually hidden text) so it is named the way a form control is; a view
  * without one draws none.
  *
- * Strings read from the view's labels: grid, caption, resize.
+ * Strings read from the view's labels: grid (the frame's name while it scrolls sideways), caption (its
+ * name otherwise, and the table's), resize, scrollhint, resizehint.
  *
  * @module     enrol_apply/datareport/Grid
  * @copyright  2026 Anderson Blaine
@@ -38,6 +43,7 @@
 
 import {useEffect, useRef} from 'react';
 import type {KeyboardEvent, PointerEvent, ReactElement, ReactNode, UIEvent} from 'react';
+import {useSideways} from './layout';
 import {widthOf} from './sizing';
 import {fill} from './str';
 import type {Column, RowBase, Selection, Sizing} from './types';
@@ -62,6 +68,17 @@ const ariaSort = (sorted: boolean, direction: string): 'ascending' | 'descending
 
     return direction === 'asc' ? 'ascending' : 'descending';
 };
+
+/**
+ * A col's inline style: its width, or none for the last column, which takes what the others leave.
+ *
+ * @param {object} columns The columns drawn.
+ * @param {number} index Which one.
+ * @param {number} width Its width in pixels.
+ * @returns {object} The style, undefined for the last column.
+ */
+const colStyle = (columns: Column[], index: number, width: number): {width: string} | undefined =>
+    index === columns.length - 1 ? undefined : {width: `${width}px`};
 
 type GridProps<R extends RowBase> = {
     labels: Record<string, string>,
@@ -138,15 +155,17 @@ export const RowBox = <R extends RowBase>({selection, row}: {selection: Selectio
  * The grid.
  *
  * @param {object} props See GridProps.
- * @returns {object} The frame and its table.
+ * @returns {object} The frame, its table and the line under it.
  */
 export const Grid = <R extends RowBase>({labels, columns, lead, rows, widths, sizing, sort, direction, selection,
         renderLead, renderCell, onSort, onWidth, onWidthCommit}: GridProps<R>): ReactElement => {
     const frame = useRef<HTMLDivElement | null>(null);
     const table = useRef<HTMLTableElement | null>(null);
-    const drag = useRef<{key: string, x: number, width: number, now: number} | null>(null);
+    const drag = useRef<{key: string, x: number, width: number, now: number, spare: number} | null>(null);
+    const sideways = useSideways(frame, table);
 
     const total = columns.reduce((sum, column) => sum + widthOf(sizing, widths, column.key), 0);
+    const last = columns[columns.length - 1]?.key;
 
     /**
      * The shadow on the lead column's edge, once the frame has scrolled sideways.
@@ -162,7 +181,8 @@ export const Grid = <R extends RowBase>({labels, columns, lead, rows, widths, si
      * Draw one column at a width without rendering: its col element and the table's width.
      *
      * The table's width is the drawn total with this column's drawn width replaced, so a drag that
-     * paints many times never accumulates a rounding of its own.
+     * paints many times never accumulates a rounding of its own. The last column has no width to
+     * write: the table's is its own.
      *
      * @param {string} key The column key.
      * @param {number} width Pixels.
@@ -173,7 +193,9 @@ export const Grid = <R extends RowBase>({labels, columns, lead, rows, widths, si
         if (!col || !table.current) {
             return;
         }
-        col.style.width = `${width}px`;
+        if (key !== last) {
+            col.style.width = `${width}px`;
+        }
         table.current.style.width = `${total - widthOf(sizing, widths, key) + width}px`;
     };
 
@@ -186,6 +208,35 @@ export const Grid = <R extends RowBase>({labels, columns, lead, rows, widths, si
      */
     const bound = (key: string, width: number): number =>
         Math.round(Math.min(sizing.maximum, Math.max(sizing.minimumWidth(key), width)));
+
+    /**
+     * What a column is drawn wider than its width: the frame's spare room, which the last column takes.
+     *
+     * @param {string} key The column key.
+     * @returns {number} Pixels, 0 for every other column and for a table as wide as its frame.
+     */
+    const spareOf = (key: string): number =>
+        key === last && frame.current ? Math.max(0, frame.current.clientWidth - total) : 0;
+
+    /**
+     * The width a handle moved by some pixels asks for.
+     *
+     * A column stretched over spare room grows from the edge it is drawn at, so the handle never moves
+     * without the column, and does not shrink: nothing would show, and the reader's width would change.
+     *
+     * @param {string} key The column key.
+     * @param {number} width The column's width.
+     * @param {number} spare What it is drawn wider than that.
+     * @param {number} delta Pixels, negative to narrow it.
+     * @returns {number} Pixels, within bounds.
+     */
+    const reach = (key: string, width: number, spare: number, delta: number): number => {
+        if (spare > 0 && (delta < 0 || width + spare >= sizing.maximum)) {
+            return width;
+        }
+
+        return delta === 0 ? width : bound(key, width + spare + delta);
+    };
 
     /**
      * Start a drag on a handle.
@@ -202,7 +253,7 @@ export const Grid = <R extends RowBase>({labels, columns, lead, rows, widths, si
         event.currentTarget.setPointerCapture(event.pointerId);
         event.currentTarget.classList.add('is-active');
         const width = widthOf(sizing, widths, key);
-        drag.current = {key, x: event.clientX, width, now: width};
+        drag.current = {key, x: event.clientX, width, now: width, spare: spareOf(key)};
     };
 
     /**
@@ -218,7 +269,7 @@ export const Grid = <R extends RowBase>({labels, columns, lead, rows, widths, si
         }
         const rtl = document.documentElement.dir === 'rtl';
         const delta = (event.clientX - current.x) * (rtl ? -1 : 1);
-        const width = bound(current.key, current.width + delta);
+        const width = reach(current.key, current.width, current.spare, delta);
         if (width !== current.now) {
             paint(current.key, width);
             current.now = width;
@@ -264,112 +315,121 @@ export const Grid = <R extends RowBase>({labels, columns, lead, rows, widths, si
             return;
         }
         event.preventDefault();
-        const width = bound(key, widthOf(sizing, widths, key) + step);
+        const width = reach(key, widthOf(sizing, widths, key), spareOf(key), step);
         if (width !== widthOf(sizing, widths, key)) {
             onWidth(key, width, true);
         }
     };
 
     return (
-        <div
-            className="enrol_apply-rview-gridframe"
-            ref={frame}
-            tabIndex={0}
-            role="region"
-            aria-label={labels.grid}
-            onScroll={scrolled}
-        >
-            <table className="enrol_apply-rview-grid" ref={table} style={{width: `${total}px`}}>
-                <caption className="visually-hidden">{labels.caption}</caption>
-                <colgroup>
-                    {columns.map((column) => (
-                        <col key={column.key} data-col={column.key} style={{width: `${widthOf(sizing, widths, column.key)}px`}} />
-                    ))}
-                </colgroup>
-                <thead>
-                    <tr>
-                        {columns.map((column) => {
-                            const order = ariaSort(sort === column.key, direction);
-                            const title = <span className="enrol_apply-rview-th-title">{column.title}</span>;
-                            const heading = column.sortable ? (
-                                <button
-                                    type="button"
-                                    className="enrol_apply-rview-sortbtn"
-                                    onClick={() => onSort(column.key)}
-                                >
-                                    {title}
-                                    <span className="enrol_apply-rview-arrow" aria-hidden="true">
-                                        {ARROWS[order]}
-                                    </span>
-                                </button>
-                            ) : <span className="enrol_apply-rview-plain">{title}</span>;
-                            return (
-                                <th
-                                    key={column.key}
-                                    scope="col"
-                                    className={column.key === lead ? 'enrol_apply-rview-fixed' : undefined}
-                                    aria-sort={column.sortable ? order : undefined}
-                                    title={column.title}
-                                    data-column={column.key}
-                                >
-                                    {selection && column.key === lead ? (
-                                        <div className="enrol_apply-rview-lead">
-                                            <PageBox selection={selection} rows={rows} />
-                                            {heading}
-                                        </div>
-                                    ) : heading}
-                                    <span
-                                        className="enrol_apply-rview-resize"
-                                        role="separator"
-                                        aria-orientation="vertical"
-                                        aria-label={fill(labels.resize, column.title)}
-                                        aria-valuemin={sizing.minimumWidth(column.key)}
-                                        aria-valuemax={sizing.maximum}
-                                        aria-valuenow={widthOf(sizing, widths, column.key)}
-                                        tabIndex={0}
-                                        onPointerDown={(event) => down(event, column.key)}
-                                        onPointerMove={move}
-                                        onPointerUp={up}
-                                        onPointerCancel={up}
-                                        onDoubleClick={() => {
-                                            if (widthOf(sizing, widths, column.key) !== sizing.defaultWidth(column.key)) {
-                                                onWidth(column.key, null);
-                                            }
-                                        }}
-                                        onKeyDown={(event) => keydown(event, column.key)}
-                                        onBlur={onWidthCommit}
-                                    />
-                                </th>
-                            );
-                        })}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row) => (
-                        <tr
-                            key={row.id}
-                            data-record={row.id}
-                            className={selection?.selected.has(row.id) ? 'enrol_apply-rview-row--selected' : undefined}
-                        >
-                            {columns.map((column) => (
-                                column.key === lead ? (
-                                    <th key={column.key} scope="row" className="enrol_apply-rview-fixed">
-                                        {selection ? (
+        <>
+            <div
+                className="enrol_apply-rview-gridframe"
+                ref={frame}
+                tabIndex={0}
+                role="region"
+                aria-label={sideways ? labels.grid : labels.caption}
+                onScroll={scrolled}
+            >
+                <table className="enrol_apply-rview-grid" ref={table} style={{width: `${total}px`}}>
+                    <caption className="visually-hidden">{labels.caption}</caption>
+                    <colgroup>
+                        {columns.map((column, i) => (
+                            <col
+                                key={column.key}
+                                data-col={column.key}
+                                style={colStyle(columns, i, widthOf(sizing, widths, column.key))}
+                            />
+                        ))}
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            {columns.map((column) => {
+                                const order = ariaSort(sort === column.key, direction);
+                                const title = <span className="enrol_apply-rview-th-title">{column.title}</span>;
+                                const heading = column.sortable ? (
+                                    <button
+                                        type="button"
+                                        className="enrol_apply-rview-sortbtn"
+                                        onClick={() => onSort(column.key)}
+                                    >
+                                        {title}
+                                        <span className="enrol_apply-rview-arrow" aria-hidden="true">
+                                            {ARROWS[order]}
+                                        </span>
+                                    </button>
+                                ) : <span className="enrol_apply-rview-plain">{title}</span>;
+                                return (
+                                    <th
+                                        key={column.key}
+                                        scope="col"
+                                        className={column.key === lead ? 'enrol_apply-rview-fixed' : undefined}
+                                        aria-sort={column.sortable ? order : undefined}
+                                        title={column.title}
+                                        data-column={column.key}
+                                    >
+                                        {selection && column.key === lead ? (
                                             <div className="enrol_apply-rview-lead">
-                                                <RowBox selection={selection} row={row} />
-                                                {renderLead(row, column)}
+                                                <PageBox selection={selection} rows={rows} />
+                                                {heading}
                                             </div>
-                                        ) : renderLead(row, column)}
+                                        ) : heading}
+                                        <span
+                                            className="enrol_apply-rview-resize"
+                                            role="separator"
+                                            aria-orientation="vertical"
+                                            aria-label={fill(labels.resize, column.title)}
+                                            aria-valuemin={sizing.minimumWidth(column.key)}
+                                            aria-valuemax={sizing.maximum}
+                                            aria-valuenow={widthOf(sizing, widths, column.key)}
+                                            tabIndex={0}
+                                            onPointerDown={(event) => down(event, column.key)}
+                                            onPointerMove={move}
+                                            onPointerUp={up}
+                                            onPointerCancel={up}
+                                            onDoubleClick={() => {
+                                                if (widthOf(sizing, widths, column.key) !== sizing.defaultWidth(column.key)) {
+                                                    onWidth(column.key, null);
+                                                }
+                                            }}
+                                            onKeyDown={(event) => keydown(event, column.key)}
+                                            onBlur={onWidthCommit}
+                                        />
                                     </th>
-                                ) : (
-                                    <td key={column.key}>{renderCell(row, column)}</td>
-                                )
-                            ))}
+                                );
+                            })}
                         </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        {rows.map((row) => (
+                            <tr
+                                key={row.id}
+                                data-record={row.id}
+                                className={selection?.selected.has(row.id) ? 'enrol_apply-rview-row--selected' : undefined}
+                            >
+                                {columns.map((column) => (
+                                    column.key === lead ? (
+                                        <th key={column.key} scope="row" className="enrol_apply-rview-fixed">
+                                            {selection ? (
+                                                <div className="enrol_apply-rview-lead">
+                                                    <RowBox selection={selection} row={row} />
+                                                    {renderLead(row, column)}
+                                                </div>
+                                            ) : renderLead(row, column)}
+                                        </th>
+                                    ) : (
+                                        <td key={column.key}>{renderCell(row, column)}</td>
+                                    )
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <p className="enrol_apply-rview-hint">
+                {sideways ? `${labels.scrollhint} ` : null}{labels.resizehint}
+            </p>
+        </>
     );
 };
 
@@ -388,7 +448,9 @@ export const GridSkeleton = ({columns, lead, widths, sizing}: {columns: Column[]
         <div className="enrol_apply-rview-gridframe" aria-hidden="true">
             <table className="enrol_apply-rview-grid" style={{width: `${total}px`}}>
                 <colgroup>
-                    {columns.map((column) => <col key={column.key} style={{width: `${widthOf(sizing, widths, column.key)}px`}} />)}
+                    {columns.map((column, i) => (
+                        <col key={column.key} style={colStyle(columns, i, widthOf(sizing, widths, column.key))} />
+                    ))}
                 </colgroup>
                 <thead>
                     <tr>

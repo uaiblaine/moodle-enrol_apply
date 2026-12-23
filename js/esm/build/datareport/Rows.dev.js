@@ -6,12 +6,12 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  *
  * The first load draws a skeleton of the grid or of the cards, with aria-busy and a status for
  * assistive technology; later loads keep the old rows, dimmed, under a 2 px progress line. A failed
- * read says so with a retry, above the old rows when there are some. No rows is the empty state, worded
+ * read says so with a retry, above the old rows when there are some and in place of the empty state, which
+ * would answer for criteria nobody read. No rows is the empty state, worded
  * for a filtered view or an empty one. The rows themselves (the view's grid or cards) are the children;
  * a dock the view keeps under them (a queue's decision bar) follows the region.
  *
- * Strings read from the view's labels: caption, loading, loaderror, retry, empty, nomatch, nomatchhelp,
- * scrollhint.
+ * Strings read from the view's labels: caption, loading, loaderror, retry, empty, nomatch, nomatchhelp.
  *
  * @module     enrol_apply/datareport/Rows
  * @copyright  2026 Anderson Blaine
@@ -49,7 +49,7 @@ const RowsContent = /* @__PURE__ */ __name(({
     lineNumber: 78,
     columnNumber: 19
   });
-  if (!loaded && error) {
+  if (error && (!loaded || total === 0)) {
     return retry;
   }
   if (!loaded) {
@@ -75,24 +75,17 @@ const RowsContent = /* @__PURE__ */ __name(({
     });
   }
   if (total === 0) {
-    return /* @__PURE__ */ jsxDEV(Fragment, { children: [
-      error ? retry : null,
-      /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-empty", children: [
-        /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-empty-title", children: filtered ? labels.nomatch : labels.empty }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-          lineNumber: 95,
-          columnNumber: 21
-        }),
-        filtered ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-empty-text", children: labels.nomatchhelp }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-          lineNumber: 96,
-          columnNumber: 33
-        }) : null
-      ] }, void 0, true, {
+    return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-empty", children: [
+      /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-empty-title", children: filtered ? labels.nomatch : labels.empty }, void 0, false, {
+        fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
+        lineNumber: 93,
+        columnNumber: 17
+      }),
+      filtered ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-empty-text", children: labels.nomatchhelp }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
         lineNumber: 94,
-        columnNumber: 17
-      })
+        columnNumber: 29
+      }) : null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
       lineNumber: 92,
@@ -101,15 +94,10 @@ const RowsContent = /* @__PURE__ */ __name(({
   }
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-dim", children: [
     error ? retry : null,
-    children,
-    cards ? null : /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-hint", children: labels.scrollhint }, void 0, false, {
-      fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-      lineNumber: 106,
-      columnNumber: 29
-    })
+    children
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-    lineNumber: 103,
+    lineNumber: 100,
     columnNumber: 9
   });
 }, "RowsContent");
@@ -124,12 +112,12 @@ const RowsRegion = /* @__PURE__ */ __name((props) => /* @__PURE__ */ jsxDEV(Frag
       children: [
         props.loading && props.loaded ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-progress" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-          lineNumber: 125,
+          lineNumber: 121,
           columnNumber: 46
         }) : null,
         /* @__PURE__ */ jsxDEV(RowsContent, { ...props }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-          lineNumber: 126,
+          lineNumber: 122,
           columnNumber: 13
         })
       ]
@@ -138,14 +126,14 @@ const RowsRegion = /* @__PURE__ */ __name((props) => /* @__PURE__ */ jsxDEV(Frag
     true,
     {
       fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-      lineNumber: 119,
+      lineNumber: 115,
       columnNumber: 9
     }
   ),
   props.dock ?? null
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/datareport/Rows.tsx",
-  lineNumber: 118,
+  lineNumber: 114,
   columnNumber: 5
 }), "RowsRegion");
 export {

@@ -14,7 +14,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { Lines } from "../datareport/cells";
+import { Html, Lines } from "../datareport/cells";
 import { makeSizing } from "../datareport/sizing";
 import { fill } from "../datareport/str";
 const WIDTHS = {
@@ -88,7 +88,7 @@ const ReviewLink = /* @__PURE__ */ __name(({ labels, row }) => /* @__PURE__ */ j
   }
 ), "ReviewLink");
 const Who = /* @__PURE__ */ __name(({ row }) => /* @__PURE__ */ jsxDEV(Fragment, { children: [
-  /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-qview-picture", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: row.applicant.picture } }, void 0, false, {
+  /* @__PURE__ */ jsxDEV(Html, { decorative: true, name: "enrol_apply-qview-picture", html: row.applicant.picture }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/queue/cells.tsx",
     lineNumber: 150,
     columnNumber: 9

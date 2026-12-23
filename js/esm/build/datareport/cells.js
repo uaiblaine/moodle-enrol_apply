@@ -1,4 +1,4 @@
-import{plain as p}from"./str";import{Fragment as i,jsx as n}from"react/jsx-runtime";/**
+import{memo as a}from"react";import{plain as l}from"./str";import{Fragment as p,jsx as r}from"react/jsx-runtime";/**
  * A cell drawn from the server's formatted HTML, one fact per line.
  *
  * A data report's cells are formatted on the server, where the masking and the escaping ran, so a cell
@@ -9,5 +9,5 @@ import{plain as p}from"./str";import{Fragment as i,jsx as n}from"react/jsx-runti
  * @module     enrol_apply/datareport/cells
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */const s=(t,r)=>r?t.split(`
-`).map(e=>e.trim()).filter(e=>e!==""):[t],o=({parts:t})=>n(i,{children:t.map((r,e)=>n("span",{className:e===0?"enrol_apply-rview-c":"enrol_apply-rview-sub",title:p(r),dangerouslySetInnerHTML:{__html:r}},e))});export{o as Lines,s as splitLines};
+ */const d=(t,n)=>n?t.split(`
+`).map(e=>e.trim()).filter(e=>e!==""):[t],s=({html:t,name:n,title:e,decorative:i=!1,block:o=!1})=>r(o?"div":"span",{className:n,title:e,"aria-hidden":i||void 0,dangerouslySetInnerHTML:{__html:t}}),m=a(s),y=({parts:t})=>r(p,{children:t.map((n,e)=>r(m,{name:e===0?"enrol_apply-rview-c":"enrol_apply-rview-sub",title:l(n),html:n},e))});export{m as Html,y as Lines,d as splitLines};

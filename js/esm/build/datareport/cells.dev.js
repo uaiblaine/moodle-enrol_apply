@@ -13,6 +13,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+import { memo } from "react";
 import { plain } from "./str";
 const splitLines = /* @__PURE__ */ __name((html, multiline) => {
   if (!multiline) {
@@ -20,26 +21,47 @@ const splitLines = /* @__PURE__ */ __name((html, multiline) => {
   }
   return html.split("\n").map((line) => line.trim()).filter((line) => line !== "");
 }, "splitLines");
+const Drawn = /* @__PURE__ */ __name(({ html, name, title, decorative = false, block = false }) => {
+  const Tag = block ? "div" : "span";
+  return /* @__PURE__ */ jsxDEV(
+    Tag,
+    {
+      className: name,
+      title,
+      "aria-hidden": decorative || void 0,
+      dangerouslySetInnerHTML: { __html: html }
+    },
+    void 0,
+    false,
+    {
+      fileName: "public/enrol/apply/js/esm/src/datareport/cells.tsx",
+      lineNumber: 61,
+      columnNumber: 9
+    }
+  );
+}, "Drawn");
+const Html = memo(Drawn);
 const Lines = /* @__PURE__ */ __name(({ parts }) => /* @__PURE__ */ jsxDEV(Fragment, { children: parts.map((part, index) => /* @__PURE__ */ jsxDEV(
-  "span",
+  Html,
   {
-    className: index === 0 ? "enrol_apply-rview-c" : "enrol_apply-rview-sub",
+    name: index === 0 ? "enrol_apply-rview-c" : "enrol_apply-rview-sub",
     title: plain(part),
-    dangerouslySetInnerHTML: { __html: part }
+    html: part
   },
   index,
   false,
   {
     fileName: "public/enrol/apply/js/esm/src/datareport/cells.tsx",
-    lineNumber: 56,
+    lineNumber: 85,
     columnNumber: 13
   }
 )) }, void 0, false, {
   fileName: "public/enrol/apply/js/esm/src/datareport/cells.tsx",
-  lineNumber: 54,
+  lineNumber: 83,
   columnNumber: 5
 }), "Lines");
 export {
+  Html,
   Lines,
   splitLines
 };

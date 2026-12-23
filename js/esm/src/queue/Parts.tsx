@@ -26,6 +26,7 @@
 import type {ReactElement} from 'react';
 import {Cards as DataCards} from '../datareport/Cards';
 import type {CardField} from '../datareport/Cards';
+import {Html} from '../datareport/cells';
 import {Grid as DataGrid} from '../datareport/Grid';
 import type {Selection} from '../datareport/types';
 import {ApplicantCell, CellLine, CourseMethod, SIZING, cellHtml} from './cells';
@@ -116,15 +117,17 @@ const CardLines = ({labels, row, shown}: {labels: Record<string, string>, row: R
                 <div className="enrol_apply-rview-card-line"><CourseMethod labels={labels} row={row} /></div>
             ) : null}
             {has('wait') ? (
-                <div
-                    className="enrol_apply-rview-card-line enrol_apply-rview-card-line--open"
-                    dangerouslySetInnerHTML={{__html: cellHtml(row, 'wait')}}
+                <Html
+                    block
+                    name="enrol_apply-rview-card-line enrol_apply-rview-card-line--open"
+                    html={cellHtml(row, 'wait')}
                 />
             ) : null}
             {has('group') && cellHtml(row, 'group') !== '' ? (
-                <div
-                    className="enrol_apply-rview-card-line enrol_apply-rview-card-line--muted"
-                    dangerouslySetInnerHTML={{__html: cellHtml(row, 'group')}}
+                <Html
+                    block
+                    name="enrol_apply-rview-card-line enrol_apply-rview-card-line--muted"
+                    html={cellHtml(row, 'group')}
                 />
             ) : null}
         </>

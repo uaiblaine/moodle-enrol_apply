@@ -15,7 +15,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { Lines, splitLines } from "../datareport/cells";
+import { Html, Lines, splitLines } from "../datareport/cells";
 import { makeSizing } from "../datareport/sizing";
 import { plain } from "../datareport/str";
 const MULTILINE = ["outcome", "wait", "decided", "group"];
@@ -50,21 +50,11 @@ const ReviewButton = /* @__PURE__ */ __name(({ row, label }) => row.reviewurl ==
 }), "ReviewButton");
 const IdentityLines = /* @__PURE__ */ __name(({ row, identity }) => /* @__PURE__ */ jsxDEV(Fragment, { children: identity.map((column) => {
   const html = cellHtml(row, column.key);
-  return html === "" ? null : /* @__PURE__ */ jsxDEV(
-    "span",
-    {
-      className: "enrol_apply-rview-sub",
-      title: plain(html),
-      dangerouslySetInnerHTML: { __html: html }
-    },
-    column.key,
-    false,
-    {
-      fileName: "public/enrol/apply/js/esm/src/report/cells.tsx",
-      lineNumber: 119,
-      columnNumber: 17
-    }
-  );
+  return html === "" ? null : /* @__PURE__ */ jsxDEV(Html, { name: "enrol_apply-rview-sub", title: plain(html), html }, column.key, false, {
+    fileName: "public/enrol/apply/js/esm/src/report/cells.tsx",
+    lineNumber: 119,
+    columnNumber: 17
+  });
 }) }, void 0, false, {
   fileName: "public/enrol/apply/js/esm/src/report/cells.tsx",
   lineNumber: 115,

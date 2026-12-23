@@ -200,10 +200,30 @@ class behat_enrol_apply extends behat_base {
     }
 
     /**
+     * Scroll the page so that an element sits in the middle of the window.
+     *
+     * The queue's dock is sticky at the bottom of the window while rows are still to scroll by, so an element
+     * near that edge can sit under it; a person scrolls it away, and so does this.
+     *
+     * @When /^I scroll "(?P<element_string>(?:[^"]|\\")*)" "(?P<selector_string>[^"]*)" to the middle of the window$/
+     * @param string $element The element's locator.
+     * @param string $selectortype The selector type.
+     * @return void
+     */
+    public function i_scroll_to_the_middle_of_the_window(string $element, string $selectortype): void {
+        $node = $this->get_selected_node($selectortype, $element);
+        $this->execute_script('(function () {
+            var node = document.evaluate(' . json_encode($node->getXpath()) . ', document, null,
+                XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+            node.scrollIntoView({block: "center"});
+        })()');
+    }
+
+    /**
      * Give an apply enrolment method a customfield_pattern question with a preset format.
      *
-     * Only where the fleet's customfield_pattern type is installed: elsewhere, including this
-     * plugin's CI, the scenario is skipped rather than failed.
+     * Only where the customfield_pattern type is installed, as ci.yml installs it: elsewhere the
+     * scenario is skipped rather than failed.
      *
      * @Given /^the "(?P<course_string>[^"]*)" apply method asks a "(?P<preset_string>[^"]*)" pattern "(?P<name_string>[^"]*)"$/
      * @param string $shortname Course shortname.

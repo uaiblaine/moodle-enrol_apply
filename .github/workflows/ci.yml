@@ -57,10 +57,12 @@ jobs:
     with:
       runner: ${{ inputs.runner != 'hosted' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || '' }}
       moodle-core-branch: MOODLE_503_STABLE
-      # Test-only, both optional: the per-group seats a group enrolment key respects (the
-      # local_groupdist branch of the same Moodle version), and
+      # Test-only, all optional: the per-group seats a group enrolment key respects (the
+      # local_groupdist branch of the same Moodle version);
       # profilefield_brasilufmunicipio, the profile field type with a shape of its own that
-      # tests/fixtures/municipality_field.php draws, reads and writes.
+      # tests/fixtures/municipality_field.php draws, reads and writes; and customfield_pattern, the
+      # question type whose canonical spelling and mask one test and one scenario check.
       plugin-dependencies: |
         uaiblaine/moodle-local_groupdist,MOODLE_503_STABLE
         uaiblaine/moodle-profilefield_brasilufmunicipio,main
+        uaiblaine/moodle-customfield_pattern,MOODLE_503_STABLE

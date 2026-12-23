@@ -232,6 +232,7 @@ class report_view implements renderable, templatable {
             'presets' => get_string('reportviewpresets', 'enrol_apply'),
             'resetwidths' => get_string('reportviewresetwidths', 'enrol_apply'),
             'resize' => get_string('reportviewresize', 'enrol_apply'),
+            'resizehint' => get_string('reportviewresizehint', 'enrol_apply'),
             'retentionchange' => get_string('reportretention_change', 'enrol_apply'),
             'retry' => get_string('reportviewretry', 'enrol_apply'),
             'review' => get_string('queuereview', 'enrol_apply'),

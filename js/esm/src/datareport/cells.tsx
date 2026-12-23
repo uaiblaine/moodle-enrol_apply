@@ -26,6 +26,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {memo} from 'react';
 import type {ReactElement} from 'react';
 import {plain} from './str';
 
@@ -44,6 +45,34 @@ export const splitLines = (html: string, multiline: boolean): string[] => {
     return html.split('\n').map((line) => line.trim()).filter((line) => line !== '');
 };
 
+/** One piece of the report's HTML: its class, its title, whether it is decorative, and a div instead of a span. */
+type Piece = {html: string, name?: string, title?: string, decorative?: boolean, block?: boolean};
+
+/**
+ * One piece of the report's HTML, as the server gave it.
+ *
+ * @param {object} props The piece.
+ * @returns {object} The element that holds it.
+ */
+const Drawn = ({html, name, title, decorative = false, block = false}: Piece): ReactElement => {
+    const Tag = block ? 'div' : 'span';
+
+    return (
+        <Tag
+            className={name}
+            title={title}
+            aria-hidden={decorative || undefined}
+            dangerouslySetInnerHTML={{__html: html}}
+        />
+    );
+};
+
+/**
+ * The piece, drawn anew only when it changes: React writes the HTML again at every render otherwise, and a link
+ * replaced between a press and its release loses its click, and the focus with it.
+ */
+export const Html = memo(Drawn);
+
 /**
  * One cell's content: its first line, then its sub-lines.
  *
@@ -53,11 +82,11 @@ export const splitLines = (html: string, multiline: boolean): string[] => {
 export const Lines = ({parts}: {parts: string[]}): ReactElement => (
     <>
         {parts.map((part, index) => (
-            <span
+            <Html
                 key={index}
-                className={index === 0 ? 'enrol_apply-rview-c' : 'enrol_apply-rview-sub'}
+                name={index === 0 ? 'enrol_apply-rview-c' : 'enrol_apply-rview-sub'}
                 title={plain(part)}
-                dangerouslySetInnerHTML={{__html: part}}
+                html={part}
             />
         ))}
     </>
