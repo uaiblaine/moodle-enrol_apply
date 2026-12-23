@@ -29,7 +29,7 @@
  */
 
 import type {ReactElement} from 'react';
-import {Lines, splitLines} from '../datareport/cells';
+import {Html, Lines, splitLines} from '../datareport/cells';
 import {makeSizing} from '../datareport/sizing';
 import {plain} from '../datareport/str';
 import type {Column, Row} from './types';
@@ -116,12 +116,7 @@ export const IdentityLines = ({row, identity}: {row: Row, identity: Column[]}): 
         {identity.map((column) => {
             const html = cellHtml(row, column.key);
             return html === '' ? null : (
-                <span
-                    key={column.key}
-                    className="enrol_apply-rview-sub"
-                    title={plain(html)}
-                    dangerouslySetInnerHTML={{__html: html}}
-                />
+                <Html key={column.key} name="enrol_apply-rview-sub" title={plain(html)} html={html} />
             );
         })}
     </>

@@ -22,6 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A press on a link in a row is no longer lost when the list is drawn again** (2026112505), in the queue and in the
+  report: each drawing replaced the row's own links with equal ones.
 - **An approval given back from core's "Edit enrolment" no longer repeats an earlier decision.** The
   message and the internal note of that decision are cleared, and a role or a group it chose is given
   again only while the applicant still holds it. When none of the chosen groups is held any more, the

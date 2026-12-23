@@ -102,4 +102,22 @@ final class press_source_test extends \basic_testcase {
         );
         $this->assertMatchesRegularExpression("~\.key === 'Tab'\) \{\s*end\(\);~", $press);
     }
+
+    /**
+     * The report's HTML is written by one component, drawn anew only when it changes: React writes it again at every
+     * render otherwise, and a row's link replaced between a press and its release loses its click.
+     *
+     * @return void
+     */
+    public function test_the_reports_html_is_written_once(): void {
+        $root = dirname(__DIR__, 2) . '/js/esm/src/';
+        $users = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (str_contains((string) file_get_contents($file->getPathname()), 'dangerouslySetInnerHTML=')) {
+                $users[] = substr($file->getPathname(), strlen($root));
+            }
+        }
+        $this->assertSame(['datareport/cells.tsx'], $users);
+        $this->assertStringContainsString("\nexport const Html = memo(Drawn);\n", (string) file_get_contents($root . $users[0]));
+    }
 }

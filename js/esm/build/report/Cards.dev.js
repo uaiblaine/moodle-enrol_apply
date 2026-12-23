@@ -13,13 +13,14 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { Cards as DataCards } from "../datareport/Cards";
+import { Html } from "../datareport/cells";
 import { CellLines, IdentityLines, ReviewButton, cellHtml, lines } from "./cells";
 const FIXED = ["applicant", "outcome", "submitted", "wait", "decided", "group", "method"];
 const First = /* @__PURE__ */ __name(({ row, column }) => {
   const first = lines(column, cellHtml(row, column))[0] ?? "";
-  return first === "" ? null : /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-inline", dangerouslySetInnerHTML: { __html: first } }, void 0, false, {
+  return first === "" ? null : /* @__PURE__ */ jsxDEV(Html, { name: "enrol_apply-rview-inline", html: first }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-    lineNumber: 54,
+    lineNumber: 55,
     columnNumber: 34
   });
 }, "First");
@@ -29,91 +30,91 @@ const content = /* @__PURE__ */ __name((labels, columns, identity, row) => {
   return {
     head: /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-card-who", children: [
-        /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-card-name", dangerouslySetInnerHTML: { __html: cellHtml(row, "applicant") } }, void 0, false, {
+        /* @__PURE__ */ jsxDEV(Html, { name: "enrol_apply-rview-card-name", html: cellHtml(row, "applicant") }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 81,
+          lineNumber: 82,
           columnNumber: 21
         }),
         has("outcome") ? /* @__PURE__ */ jsxDEV(First, { row, column: "outcome" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 82,
+          lineNumber: 83,
           columnNumber: 39
         }) : null,
         /* @__PURE__ */ jsxDEV(IdentityLines, { row, identity }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 83,
+          lineNumber: 84,
           columnNumber: 21
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-        lineNumber: 80,
+        lineNumber: 81,
         columnNumber: 17
       }),
       /* @__PURE__ */ jsxDEV(ReviewButton, { row, label: labels.review }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-        lineNumber: 85,
+        lineNumber: 86,
         columnNumber: 17
       })
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-      lineNumber: 79,
+      lineNumber: 80,
       columnNumber: 13
     }),
     lines: /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-card-line" + (row.open ? " enrol_apply-rview-card-line--open" : ""), children: [
         has("wait") ? /* @__PURE__ */ jsxDEV(First, { row, column: "wait" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 91,
+          lineNumber: 92,
           columnNumber: 36
         }) : null,
         has("wait") && has("submitted") ? /* @__PURE__ */ jsxDEV("span", { "aria-hidden": "true", children: " \xB7 " }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 92,
+          lineNumber: 93,
           columnNumber: 56
         }) : null,
         has("submitted") ? /* @__PURE__ */ jsxDEV(First, { row, column: "submitted" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 93,
+          lineNumber: 94,
           columnNumber: 41
         }) : null
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-        lineNumber: 90,
+        lineNumber: 91,
         columnNumber: 17
       }),
-      has("decided") ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-card-line", children: lines("decided", cellHtml(row, "decided")).map((part, index) => /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-rview-inline", dangerouslySetInnerHTML: { __html: part } }, index, false, {
+      has("decided") ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-card-line", children: lines("decided", cellHtml(row, "decided")).map((part, index) => /* @__PURE__ */ jsxDEV(Html, { name: "enrol_apply-rview-inline", html: part }, index, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-        lineNumber: 98,
+        lineNumber: 99,
         columnNumber: 29
       })) }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-        lineNumber: 96,
+        lineNumber: 97,
         columnNumber: 21
       }) : null,
       has("group") || has("method") ? /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-card-line enrol_apply-rview-card-line--muted", children: [
         has("group") ? /* @__PURE__ */ jsxDEV(First, { row, column: "group" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 104,
+          lineNumber: 105,
           columnNumber: 41
         }) : null,
         has("group") && has("method") && cellHtml(row, "group") !== "" ? /* @__PURE__ */ jsxDEV("span", { "aria-hidden": "true", children: " \xB7 " }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 106,
+          lineNumber: 107,
           columnNumber: 31
         }) : null,
         has("method") ? /* @__PURE__ */ jsxDEV(First, { row, column: "method" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-          lineNumber: 108,
+          lineNumber: 109,
           columnNumber: 42
         }) : null
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-        lineNumber: 103,
+        lineNumber: 104,
         columnNumber: 21
       }) : null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-      lineNumber: 89,
+      lineNumber: 90,
       columnNumber: 13
     }),
     fields: extra.map((column) => ({
@@ -121,7 +122,7 @@ const content = /* @__PURE__ */ __name((labels, columns, identity, row) => {
       title: column.title,
       content: /* @__PURE__ */ jsxDEV(CellLines, { column: column.key, html: cellHtml(row, column.key) }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-        lineNumber: 116,
+        lineNumber: 117,
         columnNumber: 22
       })
     }))
@@ -139,7 +140,7 @@ const Cards = /* @__PURE__ */ __name(({ labels, columns, identity, rows, single 
   false,
   {
     fileName: "public/enrol/apply/js/esm/src/report/Cards.tsx",
-    lineNumber: 128,
+    lineNumber: 129,
     columnNumber: 5
   }
 ), "Cards");

@@ -18,6 +18,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+import { Html } from "../datareport/cells";
 import { fill, num } from "../datareport/str";
 import { MethodTags } from "./cells";
 const NAMED = 5;
@@ -37,39 +38,29 @@ const WhoList = /* @__PURE__ */ __name(({ labels, rows }) => {
   const more = rows.length - NAMED;
   return /* @__PURE__ */ jsxDEV("ul", { className: "enrol_apply-qview-sheetwho", children: [
     rows.slice(0, NAMED).map((row) => /* @__PURE__ */ jsxDEV("li", { children: [
-      /* @__PURE__ */ jsxDEV(
-        "span",
-        {
-          className: "enrol_apply-qview-picture",
-          "aria-hidden": "true",
-          dangerouslySetInnerHTML: { __html: row.applicant.picture }
-        },
-        void 0,
-        false,
-        {
-          fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-          lineNumber: 79,
-          columnNumber: 21
-        }
-      ),
+      /* @__PURE__ */ jsxDEV(Html, { decorative: true, name: "enrol_apply-qview-picture", html: row.applicant.picture }, void 0, false, {
+        fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
+        lineNumber: 80,
+        columnNumber: 21
+      }),
       /* @__PURE__ */ jsxDEV("span", { children: row.applicant.fullname }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-        lineNumber: 84,
+        lineNumber: 81,
         columnNumber: 21
       })
     ] }, row.id, true, {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 77,
+      lineNumber: 78,
       columnNumber: 17
     })),
     more > 0 ? /* @__PURE__ */ jsxDEV("li", { className: "enrol_apply-qview-sheetmore", children: fill(labels.andmore, num(more)) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 87,
+      lineNumber: 84,
       columnNumber: 25
     }) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-    lineNumber: 75,
+    lineNumber: 76,
     columnNumber: 9
   });
 }, "WhoList");
@@ -80,43 +71,43 @@ const MethodSection = /* @__PURE__ */ __name(({ labels, id, group, approval, mes
     /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-qview-sheetmethodhead", id: `${id}-head`, children: [
       /* @__PURE__ */ jsxDEV("strong", { children: first.course.name }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-        lineNumber: 114,
+        lineNumber: 111,
         columnNumber: 17
       }),
       /* @__PURE__ */ jsxDEV("span", { children: " \xB7 " + first.method.name }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-        lineNumber: 115,
+        lineNumber: 112,
         columnNumber: 17
       }),
       " ",
       /* @__PURE__ */ jsxDEV(MethodTags, { labels, row: first }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-        lineNumber: 116,
+        lineNumber: 113,
         columnNumber: 17
       })
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 113,
+      lineNumber: 110,
       columnNumber: 13
     }),
     /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-qview-sheetline", children: count === 1 ? labels.count_one : fill(labels.count, num(count)) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 118,
+      lineNumber: 115,
       columnNumber: 13
     }),
     approval && first.method.full ? /* @__PURE__ */ jsxDEV("div", { className: "alert alert-warning", children: labels.methodfullwarn }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 121,
+      lineNumber: 118,
       columnNumber: 46
     }) : null,
     /* @__PURE__ */ jsxDEV(WhoList, { labels, rows: group.rows }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 122,
+      lineNumber: 119,
       columnNumber: 13
     }),
     /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: `${id}-message`, children: labels.sheetmessage }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 123,
+      lineNumber: 120,
       columnNumber: 13
     }),
     /* @__PURE__ */ jsxDEV(
@@ -133,43 +124,43 @@ const MethodSection = /* @__PURE__ */ __name(({ labels, id, group, approval, mes
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-        lineNumber: 124,
+        lineNumber: 121,
         columnNumber: 13
       }
     ),
     first.method.queueurl !== "" ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-qview-sheetopen", children: [
       /* @__PURE__ */ jsxDEV("a", { href: first.method.queueurl, children: labels.openmethod }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-        lineNumber: 134,
+        lineNumber: 131,
         columnNumber: 21
       }),
       approval ? /* @__PURE__ */ jsxDEV(Fragment, { children: [
         " ",
         /* @__PURE__ */ jsxDEV("span", { className: "enrol_apply-qview-sheetline", children: labels.openmethodline }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-          lineNumber: 135,
+          lineNumber: 132,
           columnNumber: 40
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-        lineNumber: 135,
+        lineNumber: 132,
         columnNumber: 33
       }) : null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 133,
+      lineNumber: 130,
       columnNumber: 17
     }) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-    lineNumber: 112,
+    lineNumber: 109,
     columnNumber: 9
   });
 }, "MethodSection");
 const SheetMethods = /* @__PURE__ */ __name(({ labels, id, groups, approval, messages, onMessage }) => /* @__PURE__ */ jsxDEV(Fragment, { children: [
   /* @__PURE__ */ jsxDEV("div", { className: "alert alert-info", children: fill(labels.spans, num(groups.length)) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-    lineNumber: 159,
+    lineNumber: 156,
     columnNumber: 9
   }),
   groups.map((group, index) => /* @__PURE__ */ jsxDEV(
@@ -186,13 +177,13 @@ const SheetMethods = /* @__PURE__ */ __name(({ labels, id, groups, approval, mes
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-      lineNumber: 161,
+      lineNumber: 158,
       columnNumber: 13
     }
   ))
 ] }, void 0, true, {
   fileName: "public/enrol/apply/js/esm/src/queue/SheetMethods.tsx",
-  lineNumber: 158,
+  lineNumber: 155,
   columnNumber: 5
 }), "SheetMethods");
 export {

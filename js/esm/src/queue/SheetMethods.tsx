@@ -32,6 +32,7 @@
  */
 
 import type {ReactElement} from 'react';
+import {Html} from '../datareport/cells';
 import {fill, num} from '../datareport/str';
 import {MethodTags} from './cells';
 import type {Row} from './types';
@@ -76,11 +77,7 @@ export const WhoList = ({labels, rows}: {labels: Record<string, string>, rows: R
             {rows.slice(0, NAMED).map((row) => (
                 <li key={row.id}>
                     {/* Decorative beside the name, as in the row: no link, no alternative text. */}
-                    <span
-                        className="enrol_apply-qview-picture"
-                        aria-hidden="true"
-                        dangerouslySetInnerHTML={{__html: row.applicant.picture}}
-                    />
+                    <Html decorative name="enrol_apply-qview-picture" html={row.applicant.picture} />
                     <span>{row.applicant.fullname}</span>
                 </li>
             ))}
