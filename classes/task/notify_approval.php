@@ -51,6 +51,6 @@ class notify_approval extends \core\task\adhoc_task {
         }
 
         $plugin = enrol_get_plugin('apply');
-        $plugin->notify_confirmed_application((int) $data->userenrolmentid);
+        $plugin->notify_confirmed_application((int) $data->userenrolmentid, $data->message ?? null);
     }
 }

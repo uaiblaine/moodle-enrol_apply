@@ -433,7 +433,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 673,
+      lineNumber: 670,
       columnNumber: 9
     }
   );
@@ -466,7 +466,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 700,
+        lineNumber: 697,
         columnNumber: 13
       }
     ),
@@ -487,29 +487,29 @@ const QueueView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 716,
+        lineNumber: 713,
         columnNumber: 17
       }
     ) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-    lineNumber: 699,
+    lineNumber: 696,
     columnNumber: 9
   });
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-root", ref: root, "data-region": "enrol_apply-queueview", children: [
     /* @__PURE__ */ jsxDEV(Tiles, { labels, kind: config.kind, summary, error: summaryerror, onRetry: loadSummary }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 733,
+      lineNumber: 730,
       columnNumber: 13
     }),
     derived.notingroup ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-narrowed", children: labels.notingroup }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 734,
+      lineNumber: 731,
       columnNumber: 35
     }) : /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV(Notices, { labels, narrowed: derived.narrowed, viewonly: derived.viewonly }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-        lineNumber: 736,
+        lineNumber: 733,
         columnNumber: 21
       }),
       /* @__PURE__ */ jsxDEV(
@@ -558,7 +558,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-          lineNumber: 737,
+          lineNumber: 734,
           columnNumber: 21
         }
       ),
@@ -581,19 +581,19 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-          lineNumber: 778,
+          lineNumber: 775,
           columnNumber: 25
         }
       ) : listbody
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-      lineNumber: 735,
+      lineNumber: 732,
       columnNumber: 17
     }),
     sheetFor(labels, offer, sheet, chosen, () => setSheet(null), onCommit)
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-    lineNumber: 732,
+    lineNumber: 729,
     columnNumber: 9
   });
 }, "QueueView");

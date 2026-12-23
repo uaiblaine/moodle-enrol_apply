@@ -367,9 +367,6 @@ const ReportView = (props: ViewProps): ReactElement => {
         bandseq.current += 1;
         owedband.current = owedband.current || bandhold.current !== null;
 
-        /**
-         *
-         */
         writequeue.current = writequeue.current.then(() => {
             if (seq !== writeseq.current) {
                 return true;
@@ -437,9 +434,6 @@ const ReportView = (props: ViewProps): ReactElement => {
             gridwrites.current += 1;
             dropRows();
         }
-        /**
-         *
-         */
         const written = gridqueue.current.then(() => setPreference(enrolid, preference)).then(() => true, () => false);
         gridqueue.current = written.then((stored) => {
             gridwrites.current -= reread ? 1 : 0;

@@ -27,6 +27,11 @@ namespace enrol_apply;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
+
 /**
  * Tests for the enrol_apply plugin application state machine.
  *
@@ -37,6 +42,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
  */
 #[CoversClass(\enrol_apply_plugin::class)]
 final class lib_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var \stdClass Course the apply instance belongs to. */
     protected $course;
 
@@ -379,7 +386,7 @@ final class lib_test extends \advanced_testcase {
             $data ?? (object) ['applydescription' => '']
         );
 
-        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);
@@ -589,7 +596,7 @@ final class lib_test extends \advanced_testcase {
 
         $sink = $this->redirectMessages();
         $this->plugin->wait_enrolment([$ueid]);
-        $this->runAdhocTasks(\enrol_apply\task\notify_decision::class);
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -1594,7 +1601,7 @@ final class lib_test extends \advanced_testcase {
 
         $sink = $this->redirectMessages();
         $this->plugin->wait_enrolment([$ueid]);
-        $this->runAdhocTasks(\enrol_apply\task\notify_decision::class);
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -1626,7 +1633,7 @@ final class lib_test extends \advanced_testcase {
 
         $sink = $this->redirectMessages();
         $this->plugin->wait_enrolment([$ueid]);
-        $this->runAdhocTasks(\enrol_apply\task\notify_decision::class);
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 

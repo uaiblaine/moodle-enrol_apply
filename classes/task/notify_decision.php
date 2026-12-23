@@ -21,7 +21,7 @@ namespace enrol_apply\task;
  *
  * Queued by enrol_apply_plugin::wait_enrolment() and cancel_enrolment(), whose bulk form would
  * otherwise send one message per application while the decider waits. The message the decider wrote
- * is read back from the record, never carried here.
+ * is read back from the record; only its digest is carried here, to tell it from a corrected one.
  *
  * @package    enrol_apply
  * @copyright  2026 Anderson Blaine
@@ -51,7 +51,8 @@ class notify_decision extends \core\task\adhoc_task {
         enrol_get_plugin('apply')->notify_decided_application(
             (int) $data->userenrolmentid,
             (string) $data->type,
-            (int) ($data->timeend ?? 0)
+            (int) ($data->timeend ?? 0),
+            (string) ($data->message ?? '')
         );
     }
 }

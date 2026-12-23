@@ -637,6 +637,48 @@ final class hook_callbacks_test extends \advanced_testcase {
     }
 
     /**
+     * When none of the groups the first decision chose is still held, the approval joins none: neither
+     * those, nor the method's own, one of which that decider had left out. Nor does a third approval.
+     *
+     * The control is the same approval of an application no decider ever chose groups for, which joins
+     * the method's own.
+     *
+     * Changes that must make it fail: a choice left empty read as no choice; the mark lost on the next
+     * approval.
+     *
+     * @return void
+     */
+    public function test_a_choice_of_groups_taken_away_joins_none(): void {
+        global $DB;
+
+        [$course, $instance, $applicant, $ueid] = $this->create_course_with_application();
+        $refused = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+        $chosen = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+        $DB->insert_record('enrol_apply_groups', (object) ['enrolid' => $instance->id, 'groupid' => $refused->id]);
+        $this->plugin->confirm_enrolment([$ueid], '', ['groups' => [$chosen->id], 'roleid' => 0]);
+        $this->assertTrue(groups_is_member($chosen->id, $applicant->id));
+        groups_remove_member($chosen->id, $applicant->id);
+
+        foreach (['second', 'third'] as $time) {
+            $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_SUSPENDED);
+            $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_ACTIVE);
+            $this->assertSame([], groups_get_user_groups($course->id, $applicant->id)[0], $time);
+            $this->assertSame([], submission::chosen_groups($ueid), $time);
+        }
+
+        // From the queue, where the chooser is there to be used, an empty choice is the method's own again.
+        $this->plugin->update_user_enrol($instance, $applicant->id, ENROL_USER_SUSPENDED);
+        $this->plugin->confirm_enrolment([$ueid], '', ['groups' => [], 'roleid' => 0]);
+        $this->assertTrue(groups_is_member($refused->id, $applicant->id));
+
+        $other = $this->getDataGenerator()->create_user();
+        $this->plugin->enrol_user($instance, $other->id, null, 0, 0, ENROL_USER_SUSPENDED);
+        submission::ensure((int) $DB->get_field('user_enrolments', 'id', ['enrolid' => $instance->id, 'userid' => $other->id]));
+        $this->plugin->update_user_enrol($instance, $other->id, ENROL_USER_ACTIVE);
+        $this->assertTrue(groups_is_member($refused->id, $other->id), 'the control');
+    }
+
+    /**
      * What a deferral said is not repeated as the words of an approval made from "Edit enrolment".
      *
      * @return void

@@ -384,7 +384,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   if (rows !== null) {
     body = cards ? /* @__PURE__ */ jsxDEV(Cards, { labels, columns: shown, identity, rows: rows.rows, single: narrow }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 600,
+      lineNumber: 594,
       columnNumber: 13
     }) : /* @__PURE__ */ jsxDEV(
       Grid,
@@ -404,7 +404,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 602,
+        lineNumber: 596,
         columnNumber: 13
       }
     );
@@ -420,7 +420,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
   return /* @__PURE__ */ jsxDEV("div", { className: "enrol_apply-rview-root", ref: root, "data-region": "enrol_apply-reportview", children: [
     rows?.narrowed ? /* @__PURE__ */ jsxDEV("p", { className: "enrol_apply-rview-narrowed", children: labels.narrowed }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 627,
+      lineNumber: 621,
       columnNumber: 31
     }) : null,
     /* @__PURE__ */ jsxDEV(
@@ -442,7 +442,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 628,
+        lineNumber: 622,
         columnNumber: 13
       }
     ),
@@ -500,7 +500,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 641,
+        lineNumber: 635,
         columnNumber: 13
       }
     ),
@@ -523,7 +523,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 689,
+        lineNumber: 683,
         columnNumber: 13
       }
     ),
@@ -544,7 +544,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 704,
+        lineNumber: 698,
         columnNumber: 17
       }
     ) : null,
@@ -554,22 +554,22 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         " ",
         /* @__PURE__ */ jsxDEV("a", { href: props.retentionurl, children: labels.retentionchange }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-          lineNumber: 719,
+          lineNumber: 713,
           columnNumber: 57
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 719,
+        lineNumber: 713,
         columnNumber: 50
       }) : null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 717,
+      lineNumber: 711,
       columnNumber: 17
     }) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-    lineNumber: 626,
+    lineNumber: 620,
     columnNumber: 9
   });
 }, "ReportView");

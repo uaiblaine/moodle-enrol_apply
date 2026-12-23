@@ -21,7 +21,10 @@ namespace enrol_apply\task;
  *
  * Queued by enrol_apply_plugin::apply(). A task rather than inline because a method may have many
  * deciders, each getting a message of their own: the applicant would wait for all of them, holding
- * the locks that serialise submissions. It carries the record's id alone and reads the rest back.
+ * the locks that serialise submissions. It carries the record's id, and reads the rest back.
+ *
+ * The first run names no recipient and queues one of these for each, so that a notice that fails is
+ * retried alone.
  *
  * @package    enrol_apply
  * @copyright  2026 Anderson Blaine
@@ -38,7 +41,7 @@ class notify_application extends \core\task\adhoc_task {
     }
 
     /**
-     * Send the notices of the application named in the custom data.
+     * Tell the recipient named in the custom data, or queue a task for each when none is.
      *
      * @return void
      */
@@ -48,6 +51,9 @@ class notify_application extends \core\task\adhoc_task {
             return;
         }
 
-        enrol_get_plugin('apply')->notify_new_application((int) $data->submissionid);
+        enrol_get_plugin('apply')->notify_new_application(
+            (int) $data->submissionid,
+            (int) ($data->recipientid ?? 0)
+        );
     }
 }

@@ -272,15 +272,10 @@ if ($formaction !== '' && $userenrolments) {
         $decision
     );
 
-    /* Report what the decision methods actually did. Each silently skips a row it will not act
-       on - no longer awaiting a decision, in a course this operator may not decide in, or with
-       its enrolment gone - and only the method knows which rows it reached.
-
-       A skipped row is a warning beside the success message, not an error: somebody else may be
-       working the same queue, so one selection can legitimately hold both. */
-    $skipped = count($userenrolments) - $decided;
-    if ($skipped > 0) {
-        \core\notification::warning(get_string('applicationsskipped', 'enrol_apply', $skipped));
+    // Report what the decision methods actually did, not what was posted; see decision::outcome().
+    $outcome = \enrol_apply\local\decision::outcome(count($userenrolments), $decided);
+    foreach ($outcome['warnings'] as $warning) {
+        \core\notification::warning($warning);
     }
     /* Warn when the places are gone, re-reading after the decisions rather than predicting,
        since a decision method can silently skip a row. Places are advisory: the manager is told
@@ -321,11 +316,9 @@ if ($formaction !== '' && $userenrolments) {
        posted from. */
     redirect(
         $afterdecisionurl ?? $listingurl,
-        $decided > 0
-            ? get_string('applicationsupdated', 'enrol_apply')
-            : get_string('applicationsnonedecided', 'enrol_apply'),
+        $outcome['message'],
         null,
-        $decided > 0
+        $outcome['success']
             ? \core\output\notification::NOTIFY_SUCCESS
             : \core\output\notification::NOTIFY_INFO
     );

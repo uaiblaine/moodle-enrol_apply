@@ -295,6 +295,7 @@ class application_handler extends \core_customfield\handler {
         global $DB;
 
         foreach (api::get_categories_with_fields('enrol_apply', self::AREA, $enrolid) as $category) {
+            self::load_skipped_fields($category);
             api::delete_category($category);
         }
         $DB->delete_records('customfield_shared', [
@@ -303,5 +304,38 @@ class application_handler extends \core_customfield\handler {
             'itemid' => $enrolid,
         ]);
         $DB->delete_records(\enrol_apply\local\conditions::TABLE, ['enrolid' => $enrolid]);
+    }
+
+    /**
+     * Give a category about to be deleted the fields core's loader left out of it.
+     *
+     * The loader reads the enabled field types only, and the fields it skips would stay behind with no
+     * category. A disabled type still has its class, so core deletes the field with the others. One whose
+     * plugin is gone has none: its rows are deleted here, as field_controller::delete() would.
+     *
+     * @param category_controller $category The category, as get_categories_with_fields() built it.
+     * @return void
+     */
+    private static function load_skipped_fields(category_controller $category): void {
+        global $DB;
+
+        $loaded = $category->get_fields();
+        foreach ($DB->get_records('customfield_field', ['categoryid' => $category->get('id')]) as $record) {
+            if (isset($loaded[$record->id])) {
+                continue;
+            }
+            if (class_exists("\\customfield_{$record->type}\\field_controller")) {
+                field_controller::create(0, $record, $category);
+                continue;
+            }
+            get_file_storage()->delete_area_files(
+                $category->get_handler()->get_configuration_context()->id,
+                'core_customfield',
+                'description',
+                $record->id
+            );
+            $DB->delete_records('customfield_data', ['fieldid' => $record->id]);
+            $DB->delete_records('customfield_field', ['id' => $record->id]);
+        }
     }
 }

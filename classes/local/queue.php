@@ -82,14 +82,27 @@ final class queue {
      * @return string The condition, with no parameters.
      */
     public static function awaiting_decision_exists(string $ueid): string {
-        [$wheres, $params] = self::awaiting_decision_where();
-        $values = [];
-        foreach ($params as $name => $value) {
-            $values[":{$name}"] = (string) (int) $value;
-        }
-        $where = strtr(implode(' AND ', $wheres), $values);
+        return "EXISTS (SELECT 1 FROM {user_enrolments} ue WHERE ue.id = {$ueid} AND "
+            . self::awaiting_decision_condition('ue') . ')';
+    }
 
-        return "EXISTS (SELECT 1 FROM {user_enrolments} ue WHERE ue.id = {$ueid} AND {$where})";
+    /**
+     * The same predicate over a {user_enrolments} table a query already joins, under its own alias.
+     *
+     * Not true, and not false either, of a row the join left empty. Its values are written into the SQL
+     * for the reason {@see awaiting_decision_exists()} gives.
+     *
+     * @param string $alias The alias of the joined table.
+     * @return string The condition, with no parameters.
+     */
+    public static function awaiting_decision_condition(string $alias): string {
+        [$wheres, $params] = self::awaiting_decision_where();
+        $replace = ['ue.' => "{$alias}."];
+        foreach ($params as $name => $value) {
+            $replace[":{$name}"] = (string) (int) $value;
+        }
+
+        return strtr(implode(' AND ', $wheres), $replace);
     }
 
     /**

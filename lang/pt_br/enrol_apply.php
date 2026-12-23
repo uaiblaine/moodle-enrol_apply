@@ -62,6 +62,7 @@ $string['applicationkeyforreview_body'] = 'Sua chave de {$a} foi aceita. Sua sol
 $string['applicationkeygroupfull_body'] = 'Sua chave de {$a} é válida, mas esse grupo não tem mais vagas. Sua solicitação aguarda uma decisão, e você será avisado assim que ela for analisada.';
 $string['applicationkeynoplace_body'] = 'Sua chave de {$a} é válida, mas este curso não tem mais vagas. Sua solicitação aguarda uma decisão, e você será avisado assim que ela for analisada.';
 $string['applicationkeyunconfirmed_body'] = 'Sua chave de {$a} é válida, mas não foi possível confirmar uma vaga para você agora. Sua solicitação aguarda uma decisão, e você será avisado assim que ela for analisada.';
+$string['applicationsbusy'] = 'Solicitações deixadas como estavam, porque outra decisão sobre elas estava sendo registrada naquele momento: {$a}. Veja como ficaram e decida as que ainda aguardam.';
 $string['applicationsclosednotice'] = 'Este método de inscrição tem {$a->held} de no máximo {$a->limit} solicitações e não aceita mais nenhuma. {$a->deferred} delas estão adiadas, e uma solicitação adiada não é liberada por nada: cancele as que você não precisa mais para abrir espaço.';
 $string['applicationsnonedecided'] = 'Nenhuma solicitação foi decidida. As que você selecionou não aguardam mais decisão, ou não cabe a você decidi-las.';
 $string['applicationsskipped'] = 'Solicitações deixadas como estavam, porque não aguardavam mais decisão ou não cabia a você decidi-las: {$a}';

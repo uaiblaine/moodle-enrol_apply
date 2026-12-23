@@ -24,6 +24,11 @@ use enrol_apply\task\notify_decision;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
+
 /**
  * The notices of an application and of a deferral or a cancellation go out from cron, not from the request.
  *
@@ -39,6 +44,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 #[CoversClass(notify_decision::class)]
 #[CoversClass(\enrol_apply_plugin::class)]
 final class queued_notices_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var string A key that admits, and passes the site's password policy. */
     private const KEY = 'Turma-B-2027';
 
@@ -154,7 +161,7 @@ final class queued_notices_test extends \advanced_testcase {
      * @return array The messages, in order.
      */
     private function delivered(): array {
-        return $this->sent(fn() => $this->runAdhocTasks());
+        return $this->sent(fn() => $this->send_notices());
     }
 
     /**
@@ -348,6 +355,224 @@ final class queued_notices_test extends \advanced_testcase {
     }
 
     /**
+     * A note corrected before cron keeps the message still waiting to be sent, whoever corrects it.
+     *
+     * The control is the note, which the second deferral did write; a second message replaces the first,
+     * and the applicant reads the newest alone.
+     *
+     * Changes that must make it fail: the empty box written over the message of a deferral already made;
+     * the notice of the overtaken message sent beside the newest.
+     *
+     * @return void
+     */
+    public function test_a_corrected_note_keeps_the_message_still_to_be_sent(): void {
+        global $DB;
+
+        [, $ueid] = $this->apply();
+        $this->delivered();
+        $this->plugin->wait_enrolment([$ueid], 'Send your document', ['note' => 'No document']);
+        $this->setUser($this->teacher);
+        $this->assertSame(1, $this->plugin->wait_enrolment([$ueid], '', ['note' => 'Asked by phone too']));
+        $note = $DB->get_field('enrol_apply_submission', 'decisionnote', ['userenrolmentid' => $ueid]);
+        $this->assertSame('Asked by phone too', $note);
+        $messages = $this->delivered();
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('Send your document', $messages[0]->fullmessagehtml);
+
+        $this->plugin->wait_enrolment([$ueid], 'Send it by Friday');
+        $this->plugin->wait_enrolment([$ueid], 'Send it by Monday');
+        $messages = $this->delivered();
+        $this->assertCount(1, $messages, 'one message, the newest');
+        $this->assertStringContainsString('Send it by Monday', $messages[0]->fullmessagehtml);
+    }
+
+    /**
+     * The words of each decision, and what makes them.
+     *
+     * @return array The plugin's method, and whether the enrolment is suspended again before the second decision.
+     */
+    public static function overtaken_message_provider(): array {
+        return ['deferral' => ['wait_enrolment', false], 'approval' => ['confirm_enrolment', true]];
+    }
+
+    /**
+     * A message corrected while the first one is being sent is sent too, and the first is not repeated.
+     *
+     * Core keeps a running task's row, and takes a task queued with the same data for that one.
+     *
+     * Changes that must make it fail: nothing in the custom data telling the two messages apart.
+     *
+     * @param string $method The decision method.
+     * @param bool $requeue Whether the enrolment has to come back to the queue first.
+     * @return void
+     */
+    #[DataProvider('overtaken_message_provider')]
+    public function test_a_message_corrected_while_the_first_is_being_sent_goes_out(string $method, bool $requeue): void {
+        [$applicant, $ueid] = $this->apply();
+        $this->delivered();
+        $this->plugin->{$method}([$ueid], 'First words');
+
+        $messages = $this->sent(function () use ($method, $requeue, $applicant, $ueid): void {
+            $running = \core\task\manager::get_next_adhoc_task(time() + 1);
+            $running->execute();
+            if ($requeue) {
+                $this->plugin->update_user_enrol($this->instance, (int) $applicant->id, ENROL_USER_SUSPENDED);
+            }
+            // The row is still there: the task has sent, and has not been marked as complete.
+            $this->plugin->{$method}([$ueid], 'Second words');
+            \core\task\manager::adhoc_task_complete($running);
+        });
+        $this->assertCount(1, $messages, 'the premise: the first message went out');
+        $this->assertStringContainsString('First words', $messages[0]->fullmessagehtml);
+
+        $messages = $this->delivered();
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('Second words', $messages[0]->fullmessagehtml);
+    }
+
+    /**
+     * An approval undone and given again before cron is told once, in the words of the second.
+     *
+     * Changes that must make it fail: the first approval's task telling what the record says now.
+     *
+     * @return void
+     */
+    public function test_an_approval_given_again_before_cron_is_told_once(): void {
+        [$applicant, $ueid] = $this->apply();
+        $this->delivered();
+        $this->plugin->confirm_enrolment([$ueid], 'First words');
+        $this->plugin->update_user_enrol($this->instance, (int) $applicant->id, ENROL_USER_SUSPENDED);
+        $this->plugin->confirm_enrolment([$ueid], 'Second words');
+
+        $messages = $this->delivered();
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('Second words', $messages[0]->fullmessagehtml);
+    }
+
+    /**
+     * A decider whose notice cannot be composed costs the others nothing, and a retry tells nobody twice.
+     *
+     * The failure is a language pack that throws, which only its reader's notice loads.
+     *
+     * Changes that must make it fail: one task telling every decider.
+     *
+     * @return void
+     */
+    public function test_a_notice_that_fails_is_retried_alone(): void {
+        global $CFG, $DB;
+
+        $before = $this->teacher;
+        $broken = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $after = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $this->language_pack('pt_br', ['enrol_apply' => "<?php\nthrow new \\RuntimeException('A broken pack.');\n"]);
+        $DB->set_field('user', 'lang', 'pt_br', ['id' => $broken->id]);
+        $this->apply();
+
+        $told = [];
+        $failures = 0;
+        $cron = function () use (&$failures): void {
+            while ($task = \core\task\manager::get_next_adhoc_task(time() + 1)) {
+                try {
+                    $task->execute();
+                    \core\task\manager::adhoc_task_complete($task);
+                } catch (\RuntimeException $e) {
+                    $failures++;
+                    ob_start();
+                    \core\task\manager::adhoc_task_failed($task);
+                    ob_end_clean();
+                }
+            }
+        };
+        $told = array_map(static fn(\stdClass $m): int => (int) $m->useridto, $this->sent($cron));
+        $this->assertSame(1, $failures);
+        $this->assertEqualsCanonicalizing([(int) $before->id, (int) $after->id], $told);
+
+        // Repaired, and due again.
+        $this->language_pack('pt_br', []);
+        $DB->set_field('task_adhoc', 'nextruntime', 0, []);
+        $told = array_map(static fn(\stdClass $m): int => (int) $m->useridto, $this->sent($cron));
+        $this->assertSame([(int) $broken->id], $told);
+        $this->assertSame(0, $DB->count_records('task_adhoc', ['component' => 'enrol_apply']));
+    }
+
+    /**
+     * Somebody who may no longer decide when their notice's turn comes is not told.
+     *
+     * @return void
+     */
+    public function test_a_decider_who_left_before_their_turn_is_not_told(): void {
+        $other = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $this->apply();
+        // The fan-out alone.
+        $this->assertSame([], $this->sent(fn() => $this->runAdhocTasks(notify_application::class)));
+        $manual = enrol_get_plugin('manual');
+        foreach (enrol_get_instances($this->course->id, true) as $instance) {
+            if ($instance->enrol === 'manual') {
+                $manual->unenrol_user($instance, $other->id);
+            }
+        }
+
+        $told = array_map(static fn(\stdClass $m): int => (int) $m->useridto, $this->delivered());
+        $this->assertSame([(int) $this->teacher->id], $told);
+    }
+
+    /**
+     * A group's name is written in the reader's language too, for a site that names groups with the
+     * multilang filter; both the group a key names and the one the applicant chose.
+     *
+     * Changes that must make it fail: the name formatted before the recipient's language is forced.
+     *
+     * @return void
+     */
+    public function test_a_groups_name_is_written_in_its_readers_language(): void {
+        global $CFG, $DB;
+
+        require_once($CFG->libdir . '/filterlib.php');
+        filter_set_global_state('multilang', TEXTFILTER_ON);
+        filter_set_applies_to_strings('multilang', true);
+        \filter_manager::reset_caches();
+        $this->language_pack('pt_br', []);
+        $english = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $DB->set_field('user', 'lang', 'pt_br', ['id' => $this->teacher->id]);
+        $group = $this->getDataGenerator()->create_group([
+            'courseid' => $this->course->id,
+            'name' => '<span lang="en" class="multilang">Morning</span><span lang="pt_br" class="multilang">Matutino</span>',
+        ]);
+        $columns = [
+            'key' => ['keygroupid' => $group->id, 'keyoutcome' => submission::KEY_FOR_REVIEW],
+            'choice' => ['chosengroupid' => $group->id, 'keyoutcome' => submission::KEY_NONE],
+        ];
+        foreach ($columns as $case => $fields) {
+            [, $ueid] = $this->apply();
+            $id = $DB->get_field('enrol_apply_submission', 'id', ['userenrolmentid' => $ueid], MUST_EXIST);
+            $DB->update_record('enrol_apply_submission', (object) (['id' => $id] + $fields));
+            $bodies = array_column($this->delivered(), 'fullmessagehtml', 'useridto');
+            $this->assertStringContainsString('Matutino', $bodies[$this->teacher->id], $case);
+            $this->assertStringNotContainsString('Morning', $bodies[$this->teacher->id], $case);
+            $this->assertStringContainsString('Morning', $bodies[$english->id], $case);
+        }
+    }
+
+    /**
+     * Install a language pack holding nothing but what the test gives it.
+     *
+     * @param string $lang The language.
+     * @param array $files Component => the file's contents.
+     * @return void
+     */
+    private function language_pack(string $lang, array $files): void {
+        global $CFG;
+
+        fulldelete($CFG->langotherroot . '/' . $lang);
+        make_writable_directory($CFG->langotherroot . '/' . $lang);
+        $files += ['langconfig' => "<?php\n\$string['parentlanguage'] = '';\n\$string['thislanguage'] = 'Test pack';\n"];
+        foreach ($files as $component => $contents) {
+            file_put_contents("{$CFG->langotherroot}/{$lang}/{$component}.php", $contents);
+        }
+        get_string_manager()->reset_caches(true);
+    }
+
+    /**
      * Every notice is written in its reader's language, whatever the site's, and the language of the
      * process is put back.
      *
@@ -358,14 +583,9 @@ final class queued_notices_test extends \advanced_testcase {
      * @return void
      */
     public function test_every_notice_is_written_in_its_readers_language(): void {
-        global $CFG, $DB;
+        global $DB;
 
-        make_writable_directory($CFG->langotherroot . '/pt_br');
-        file_put_contents(
-            $CFG->langotherroot . '/pt_br/langconfig.php',
-            "<?php\n\$string['parentlanguage'] = '';\n\$string['thislanguage'] = 'Português - Brasil';\n"
-        );
-        get_string_manager()->reset_caches(true);
+        $this->language_pack('pt_br', []);
         $english = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
         $applicant = $this->getDataGenerator()->create_user();
         $DB->set_field_select('user', 'lang', 'pt_br', 'id IN (?, ?)', [$this->teacher->id, $applicant->id]);

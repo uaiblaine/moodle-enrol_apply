@@ -17,6 +17,7 @@
 namespace enrol_apply;
 
 use enrol_apply\local\approvalwrite;
+use enrol_apply\local\decision;
 use enrol_apply\local\submission;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -157,6 +158,54 @@ final class decision_lock_test extends \advanced_testcase {
         $this->assertSame(1, $this->plugin->{$method}([$busyueid], 'Hello'));
         $this->assertSame($after, $this->state($busy, $busyueid));
         $this->assertSame([], fake_lock_factory::$taken);
+    }
+
+    /**
+     * An application somebody else is deciding is told apart from one that is not the operator's, and the
+     * wait is paid once: after a lock did not come, the others are asked for without waiting.
+     *
+     * The control is a batch whose locks all come, each ready to wait, with nothing reported as busy.
+     *
+     * Changes that must make it fail: the busy rows not reported, or counted among the skipped; every row
+     * of a batch waiting while the lock store is down.
+     *
+     * @return void
+     */
+    public function test_a_busy_application_is_reported_and_waited_for_once(): void {
+        fake_lock_factory::install();
+        $this->setAdminUser();
+        $ids = array_map(fn(): int => $this->application()[1], range(1, 3));
+        fake_lock_factory::$timeouts = [];
+        $posted = array_merge($ids, [999999999]);
+        $decided = decision::apply('wait', $posted, '', [], ['note' => '']);
+        $this->assertSame(3, $decided);
+        $this->assertSame([5, 5, 5, 5], fake_lock_factory::$timeouts);
+        $outcome = decision::outcome(count($posted), $decided);
+        $this->assertSame([get_string('applicationsskipped', 'enrol_apply', 1)], $outcome['warnings']);
+        $this->assertSame(get_string('applicationsupdated', 'enrol_apply'), $outcome['message']);
+        $this->assertTrue($outcome['success']);
+
+        // The lock store down: nobody is decided, and nobody else is blamed for it.
+        fake_lock_factory::install(['enrol_apply_decision']);
+        $messages = [(int) $this->instance->id => 'Hello'];
+        $decided = decision::apply('wait', $ids, '', $messages, ['note' => '']);
+        $this->assertSame(0, $decided);
+        $this->assertSame([5, 0, 0], fake_lock_factory::$timeouts);
+        $outcome = decision::outcome(count($ids), $decided);
+        $this->assertSame([], $outcome['warnings']);
+        $this->assertSame(get_string('applicationsbusy', 'enrol_apply', 3), $outcome['message']);
+        $this->assertFalse($outcome['success']);
+
+        // One of them held by a colleague, one no longer there.
+        fake_lock_factory::install();
+        fake_lock_factory::$taken['enrol_apply_decision/' . $ids[0]] = true;
+        $decided = decision::apply('confirm', [$ids[0], $ids[1], 999999999], '', [], ['note' => '']);
+        $this->assertSame(1, $decided);
+        $outcome = decision::outcome(3, $decided);
+        $this->assertEqualsCanonicalizing([
+            get_string('applicationsskipped', 'enrol_apply', 1),
+            get_string('applicationsbusy', 'enrol_apply', 1),
+        ], $outcome['warnings']);
     }
 
     /**

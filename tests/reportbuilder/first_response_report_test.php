@@ -225,6 +225,39 @@ final class first_response_report_test extends \core_reportbuilder\tests\core_re
     }
 
     /**
+     * An average over the waits leaves out what nobody can decide, unenrolled or past its end date, and
+     * reads the enrolment through the entity's own join: a subquery inside an aggregate is refused by
+     * some databases and costs a probe per row on the others.
+     *
+     * Changes that must make it fail: the ended waits running on; a subquery in either expression.
+     *
+     * @return void
+     */
+    public function test_an_average_leaves_out_what_nobody_can_decide(): void {
+        $this->seed('open', ['timecreated' => self::NOW - 4 * DAYSECS]);
+        $this->seed('alsoopen', ['timecreated' => self::NOW - 2 * DAYSECS]);
+        $this->seed('gone', ['timecreated' => self::NOW - 90 * DAYSECS, 'userenrolmentid' => 999999999]);
+        $lapsed = $this->pending_enrolment((int) $this->instance->id, (int) get_admin()->id, time() - DAYSECS);
+        $this->seed('lapsed', ['timecreated' => self::NOW - 90 * DAYSECS, 'userenrolmentid' => $lapsed]);
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_reportbuilder');
+        $report = $generator->create_report(['name' => 'Average', 'source' => applications::class, 'default' => 0]);
+        foreach (['submission:waittime', 'submission:resolutiontime'] as $column) {
+            $generator->create_column([
+                'reportid' => $report->get('id'),
+                'uniqueidentifier' => $column,
+                'aggregation' => 'avg',
+            ]);
+        }
+        $this->assertSame([['3 d', '3 d']], array_map('array_values', $this->get_custom_report_content($report->get('id'))));
+
+        $columns = (new submissionentity())->initialise()->get_columns();
+        foreach (['waittime', 'resolutiontime'] as $name) {
+            $this->assertStringNotContainsStringIgnoringCase('select', implode(' ', $columns[$name]->get_fields()), $name);
+        }
+    }
+
+    /**
      * The wait for a resolution runs to the approval or the cancellation, and a deferral is still
      * open.
      *

@@ -15,8 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An application is decided by one request at a time.** Two deciders, or one pressing twice, could
   each read it as pending, and an approval could complete on an enrolment the other request had just
   cancelled, leaving a role and a message to somebody not enrolled. Each decision holds a lock for its
-  application and reads it again under the lock; one somebody else is deciding is skipped and not
-  counted. An enrolment removed from core's own pages in the middle gives nothing either.
+  application and reads it again under the lock; one somebody else is deciding is skipped, not
+  counted, and reported in a sentence of its own. An enrolment removed from core's own pages in the middle gives nothing either.
 - **`enrol/apply:manageapplications` carries `RISK_PERSONAL`**, as the viewing capability does:
   whoever decides reads what every applicant submitted.
 
@@ -24,7 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **An approval given back from core's "Edit enrolment" no longer repeats an earlier decision.** The
   message and the internal note of that decision are cleared, and a role or a group it chose is given
-  again only while the applicant still holds it.
+  again only while the applicant still holds it. When none of the chosen groups is held any more, the
+  approval joins none, not the method's own.
 - **The applications report counts apart what nobody can decide any more.** An undecided application
   whose applicant was unenrolled, or whose end date passed, was "still open" for ever, with a wait that
   kept growing and pulled the averages of custom reports. It is now "Ended without a decision", a figure
@@ -37,7 +38,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   too, and the queue announces the selection from a region that exists before the first tick.
 - An end date in a message is written in the applicant's time zone.
 - Uninstalling removes the questions the methods asked, and deleting a course while the plugin is
-  disabled removes their fields as well as their categories.
+  disabled removes their fields as well as their categories. Fields of a type the site disabled, or
+  no longer has, go too.
 - The help of "Enrolment expiry action" and of the default status says what each option does; two
   English typing errors.
 
@@ -46,7 +48,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Every notice is sent by a background task**, in its reader's language: a new application, an
   admission by key, a deferral and a cancellation join the approval, which already was. Applying and
   deciding in bulk no longer wait for the messages, and nobody is told of an application decided or
-  withdrawn before cron ran. New ad-hoc tasks `notify_application` and `notify_decision`.
+  withdrawn before cron ran. Each decider is told by a task of their own, so one notice that fails is
+  retried alone; a message corrected before cron is sent once, as corrected. New ad-hoc tasks `notify_application` and `notify_decision`.
 - The answers left without their record are swept by the daily purge, no longer on every course
   deletion, and on a site that keeps its records for ever too.
 - The queue's meters and muted text follow the theme's own tokens where it declares them.

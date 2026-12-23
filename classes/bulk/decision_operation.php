@@ -298,7 +298,10 @@ abstract class decision_operation extends enrol_bulk_enrolment_operation {
            so the only truthful count is of the rows whose state actually moved. */
         $after = $DB->get_records_list('user_enrolments', 'id', array_keys($selection), '', 'id, status');
         $decided = 0;
-        foreach ($candidates as $ueid) {
+        // Left alone because a colleague was deciding them: whatever moved there is not this decision's.
+        $busy = $this->plugin->get_busy_enrolment_ids();
+        $reached = array_diff($candidates, $busy);
+        foreach ($reached as $ueid) {
             $was = (int) $selection[$ueid]->status;
             $now = array_key_exists($ueid, $after) ? (int) $after[$ueid]->status : null;
             if (!$this->has_decided($was) && $this->has_decided($now)) {
@@ -306,7 +309,7 @@ abstract class decision_operation extends enrol_bulk_enrolment_operation {
             }
         }
 
-        /* Three counters rather than one, because one bucket would have to carry three
+        /* Four counters rather than one, because one bucket would have to carry
            unrelated reasons under a sentence naming a single one. Each number below is
            computed from the set its string describes, and nothing else. */
         if ($decided) {
@@ -318,13 +321,17 @@ abstract class decision_operation extends enrol_bulk_enrolment_operation {
             \core\notification::warning(get_string('bulkskipped', 'enrol_apply', $notawaiting));
         }
 
-        $unchanged = count($candidates) - $decided;
+        $unchanged = count($reached) - $decided;
         if ($unchanged) {
             \core\notification::warning(get_string('bulkunchanged', 'enrol_apply', $unchanged));
         }
 
-        /* The fourth counter, and the only one that is about applications this operation never
-           saw. Read AFTER the decision, like the other three and for a sharper reason: approval
+        if ($busy) {
+            \core\notification::warning(get_string('applicationsbusy', 'enrol_apply', count($busy)));
+        }
+
+        /* The last counter, and the only one that is about applications this operation never
+           saw. Read AFTER the decision, like the others and for a sharper reason: approval
            and cancellation take their own rows out of the "awaiting a decision" predicate, so
            reading before would count them as untouched. Deferral does not, which is what the
            exclusion list is for. */

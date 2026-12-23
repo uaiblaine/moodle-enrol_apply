@@ -122,6 +122,9 @@ class submission {
     /** @var string The table holding one frozen row per submitted value. */
     public const ANSWER_TABLE = 'enrol_apply_answer';
 
+    /** @var string What decidedgroups holds for a decider's choice nothing is left of: join none, not the method's own. */
+    public const NO_GROUPS = 'none';
+
     /** @var int Length of enrol_apply_answer.fieldkey; a longer key cannot be stored as it was. */
     public const KEY_LENGTH = 100;
 
@@ -912,7 +915,8 @@ class submission {
      *
      * Zero and duplicate ids are dropped before the list is joined. An empty list is stored as
      * the empty string and means "the decider chose nothing", which chosen_groups() reports as
-     * null so the caller falls back to the instance's own list.
+     * null so the caller falls back to the instance's own list. A choice nothing is left of is
+     * another fact, written by {@see forget_earlier_decision()} as NO_GROUPS.
      *
      * @param int $userenrolmentid User enrolment the decision applies to.
      * @param array $groupids Group ids the decider chose, already validated by the caller.
@@ -939,17 +943,15 @@ class submission {
     /**
      * The groups the decider chose, or null when no choice is recorded.
      *
-     * Null means "use the instance's own list", and it is the ONLY way of saying nothing here:
-     * a stored value that parses to no ids reads as no choice, never as an empty array. The
-     * sole caller branches on `=== null` and hands anything else to get_in_or_equal(), which
-     * throws on an empty array.
+     * Null means "use the instance's own list": a stored value that parses to no ids reads as no
+     * choice. An empty array means "join none", and comes from NO_GROUPS alone.
      *
      * record_decided_groups() stores only non-zero ids or the empty string, but a restore writes
      * this column from a foreign archive, so "0", a lone comma, or a list whose ids all fail to
      * map are all shapes the parse has to survive.
      *
      * @param int $userenrolmentid User enrolment the decision applies to.
-     * @return array|null Group ids, never empty; null when nothing usable was recorded.
+     * @return array|null Group ids, empty when the choice has nothing left; null when none was recorded.
      */
     public static function chosen_groups(int $userenrolmentid): ?array {
         global $DB;
@@ -965,6 +967,9 @@ class submission {
         $row = reset($rows);
         if (!$row || trim((string) $row->decidedgroups) === '') {
             return null;
+        }
+        if ($row->decidedgroups === self::NO_GROUPS) {
+            return [];
         }
 
         $ids = array_values(array_filter(array_map('intval', explode(',', (string) $row->decidedgroups))));
@@ -1095,7 +1100,9 @@ class submission {
      *
      * The message and the note go. Of the role and the groups the record keeps what the applicant
      * still holds in the course, by whatever route: forgetting those too would have the approval add
-     * the method's own beside them. Nothing the applicant holds is removed here.
+     * the method's own beside them. A choice of groups none of which is still held stays a choice,
+     * of none: the method's own list may name one the decider had left out. Nothing the applicant
+     * holds is removed here.
      *
      * @param int $userenrolmentid User enrolment being approved.
      * @param int $courseid Its course.
@@ -1119,7 +1126,7 @@ class submission {
         }
 
         $groups = self::chosen_groups($userenrolmentid);
-        if ($groups !== null) {
+        if ($groups) {
             [$insql, $params] = $DB->get_in_or_equal($groups, SQL_PARAMS_NAMED);
             $held = $DB->get_fieldset_select(
                 'groups_members',
@@ -1127,7 +1134,11 @@ class submission {
                 "userid = :userid AND groupid {$insql}",
                 ['userid' => $userid] + $params
             );
-            self::record_decided_groups($userenrolmentid, array_intersect($groups, array_map('intval', $held)));
+            $left = array_intersect($groups, array_map('intval', $held));
+            self::record_decided_groups($userenrolmentid, $left);
+            if (!$left) {
+                $DB->set_field('enrol_apply_submission', 'decidedgroups', self::NO_GROUPS, ['userenrolmentid' => $userenrolmentid]);
+            }
         }
     }
 

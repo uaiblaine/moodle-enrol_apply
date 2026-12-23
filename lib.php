@@ -79,6 +79,12 @@ class enrol_apply_plugin extends enrol_plugin {
     /** @var int Instance id the cached enroller in $lasternoller belongs to. */
     protected $lasternollerinstanceid = 0;
 
+    /** @var int[] User enrolment ids the last decision left alone because their lock did not come, see get_busy_enrolment_ids(). */
+    protected $busyids = [];
+
+    /** @var bool Whether a decision lock did not come in time, after which this object waits for none. */
+    protected $lockmissed = false;
+
     /** @var int[] User enrolment ids the last confirm_enrolment() call decided, see get_confirmed_enrolment_ids(). */
     protected $confirmedids = [];
 
@@ -1195,12 +1201,14 @@ class enrol_apply_plugin extends enrol_plugin {
         /* The applicant is told by an adhoc task rather than from here. Inside a key admission's
            transaction, notifying inline could announce an approval a rollback then undoes; the
            task re-reads the enrolment and stays silent unless it is active. Queueing is
-           deduplicated on classname, component and custom data
-           (\core\task\manager::get_queued_adhoc_task_record()), so the two passes send one
-           message. */
+           deduplicated on classname, component and custom data, so the two passes send one message;
+           the digest tells it from an earlier approval's, see queue_decision_notice(). */
         $task = new \enrol_apply\task\notify_approval();
         $task->set_component('enrol_apply');
-        $task->set_custom_data(['userenrolmentid' => (int) $userenrolmentid]);
+        $task->set_custom_data([
+            'userenrolmentid' => (int) $userenrolmentid,
+            'message' => $this->message_digest((int) $userenrolmentid),
+        ]);
         \core\task\manager::queue_adhoc_task($task, true);
 
         if (!\enrol_apply\local\decisionlog::is_owed((int) $userenrolmentid)) {
@@ -1222,10 +1230,16 @@ class enrol_apply_plugin extends enrol_plugin {
      * is what makes it safe to queue the task inside a transaction that may still roll back.
      *
      * @param int $userenrolmentid User enrolment that was approved.
+     * @param string|null $digest The {@see message_digest()} the task was queued with; null for a task
+     *     queued before there was one, which tells whatever the record says.
      * @return void
      */
-    public function notify_confirmed_application($userenrolmentid) {
+    public function notify_confirmed_application($userenrolmentid, ?string $digest = null) {
         global $DB;
+
+        if ($digest !== null && $digest !== $this->message_digest((int) $userenrolmentid)) {
+            return;
+        }
 
         $sql = "SELECT ue.*
                   FROM {user_enrolments} ue
@@ -1349,7 +1363,8 @@ class enrol_apply_plugin extends enrol_plugin {
         } else {
             // Re-checked against the course even though the caller validated: the record can be
             // older than the group it names, and groups_add_member() throws on an unknown id.
-            [$insql, $params] = $DB->get_in_or_equal($chosen, SQL_PARAMS_NAMED, 'gid');
+            // Empty for a choice nothing is left of, which joins none.
+            [$insql, $params] = $DB->get_in_or_equal($chosen, SQL_PARAMS_NAMED, 'gid', true, 0);
             $params['courseid'] = $instance->courseid;
             $groupids = array_keys($DB->get_records_select('groups', "courseid = :courseid AND id {$insql}", $params));
         }
@@ -2193,7 +2208,12 @@ class enrol_apply_plugin extends enrol_plugin {
             // A record to write to; see confirm_enrolment() and submission::ensure().
             \enrol_apply\local\submission::ensure((int) $userenrolment->id);
 
-            \enrol_apply\local\submission::record_outcome_message((int) $userenrolment->id, $message);
+            /* An empty box over an application already deferred is a corrected note, not a decision
+               without words: the message of that deferral stays, as it may not have been sent yet. */
+            $withmessage = trim($message) !== '';
+            if ($moved || $withmessage) {
+                \enrol_apply\local\submission::record_outcome_message((int) $userenrolment->id, $message);
+            }
 
             $this->record_decision_note($userenrolment, $decision);
 
@@ -2233,7 +2253,6 @@ class enrol_apply_plugin extends enrol_plugin {
                applicant, which must never be dropped silently; not when only the internal note
                was corrected. The log follows the same rule: a note corrected in silence is no
                decision. */
-            $withmessage = trim($message) !== '';
             if ($moved || $withmessage) {
                 $this->queue_decision_notice($userenrolment, 'waitinglist');
 
@@ -2339,7 +2358,8 @@ class enrol_apply_plugin extends enrol_plugin {
      * pending, and an approval could complete on an enrolment the other request had just cancelled.
      * The row is therefore read once its lock is held, and the lock is released when the caller asks
      * for the next row or leaves the loop, an exception included. An application somebody else is
-     * deciding is skipped, like one that no longer awaits a decision.
+     * deciding is skipped, and kept in {@see get_busy_enrolment_ids()}: unlike one that no longer
+     * awaits a decision, it may have to be decided again.
      *
      * Core's own pages take no such lock; activate() and wait_enrolment() read the enrolment again
      * for that reason.
@@ -2348,9 +2368,11 @@ class enrol_apply_plugin extends enrol_plugin {
      * @return \Generator The {user_enrolments} rows, as get_pending_user_enrolment() reads them.
      */
     protected function pending_one_at_a_time(array $enrols): \Generator {
+        $this->busyids = [];
         foreach ($enrols as $enrol) {
             $lock = $this->lock_decision((int) $enrol);
             if (!$lock) {
+                $this->busyids[] = (int) $enrol;
                 continue;
             }
             try {
@@ -2365,16 +2387,33 @@ class enrol_apply_plugin extends enrol_plugin {
     }
 
     /**
+     * The applications the last decision left alone because another request held their lock.
+     *
+     * @return int[] User enrolment ids.
+     */
+    public function get_busy_enrolment_ids(): array {
+        return $this->busyids;
+    }
+
+    /**
      * Take the lock under which one application is decided.
+     *
+     * Waited for until one does not come: with the lock store down every application of the batch
+     * would wait in turn, and the decider with them.
      *
      * @param int $userenrolmentid User enrolment the application belongs to.
      * @return \core\lock\lock|null The lock, or null when another request still holds it.
      */
     protected function lock_decision(int $userenrolmentid): ?\core\lock\lock {
         $lock = \core\lock\lock_config::get_lock_factory('enrol_apply_decision')
-            ->get_lock((string) $userenrolmentid, self::DECISION_LOCK_TIMEOUT);
+            ->get_lock((string) $userenrolmentid, $this->lockmissed ? 0 : self::DECISION_LOCK_TIMEOUT);
+        if (!$lock) {
+            $this->lockmissed = true;
 
-        return $lock ?: null;
+            return null;
+        }
+
+        return $lock;
     }
 
     /**
@@ -2419,8 +2458,12 @@ class enrol_apply_plugin extends enrol_plugin {
      *
      * Not sent from the decision: a bulk one would send up to a page of messages while the decider
      * waits, and each under that application's lock. An approval queues its own from
-     * complete_approval(). Deduplicated on the custom data, so a deferral whose message was corrected
-     * before cron ran sends the corrected one alone.
+     * complete_approval().
+     *
+     * Deduplicated on the custom data, which carries a digest of the message: core takes a task that
+     * is running for an equal one just queued, so without it a message corrected while the first is
+     * being sent would never leave. Queued apart, the two tell who is the newest: a task whose digest is
+     * no longer the record's stays silent, and the applicant reads the corrected message alone.
      *
      * @param stdClass $userenrolment The {user_enrolments} row decided, as the message is to describe it.
      * @param string $type Notification type: waitinglist or cancelation.
@@ -2434,8 +2477,21 @@ class enrol_apply_plugin extends enrol_plugin {
             'type' => $type,
             // A cancellation deletes the enrolment, so its template's {timeend} travels with the task.
             'timeend' => (int) $userenrolment->timeend,
+            'message' => $this->message_digest((int) $userenrolment->id),
         ]);
         \core\task\manager::queue_adhoc_task($task, true);
+    }
+
+    /**
+     * What tells the message now on an application's record from an earlier or a later one.
+     *
+     * A digest and not the text: the custom data of a task is read by no privacy request.
+     *
+     * @param int $userenrolmentid User enrolment the application belongs to.
+     * @return string The digest.
+     */
+    protected function message_digest(int $userenrolmentid): string {
+        return sha1(\enrol_apply\local\submission::outcome_message($userenrolmentid));
     }
 
     /**
@@ -2444,14 +2500,16 @@ class enrol_apply_plugin extends enrol_plugin {
      * Called from the ad-hoc task, so it re-establishes everything from the record, which outlives the
      * enrolment a cancellation deletes. A deferral is told only while the enrolment is still on the
      * waiting list; a cancellation deleted it, so nothing can have overtaken it. A record erased, or
-     * pseudonymised with its applicant or its course, names nobody to tell.
+     * pseudonymised with its applicant or its course, names nobody to tell. One whose message has
+     * changed since is told by the task queued with the change.
      *
      * @param int $userenrolmentid User enrolment the decision was taken on.
      * @param string $type Notification type: waitinglist or cancelation.
      * @param int $timeend End date the enrolment carried, 0 for none.
+     * @param string $digest The {@see message_digest()} the task was queued with.
      * @return void
      */
-    public function notify_decided_application(int $userenrolmentid, string $type, int $timeend): void {
+    public function notify_decided_application(int $userenrolmentid, string $type, int $timeend, string $digest): void {
         global $DB;
 
         $records = $DB->get_records(
@@ -2464,6 +2522,9 @@ class enrol_apply_plugin extends enrol_plugin {
         );
         $record = reset($records);
         if (!$record || (int) $record->userid <= 0 || !$DB->record_exists('course', ['id' => $record->courseid])) {
+            return;
+        }
+        if ($digest !== $this->message_digest($userenrolmentid)) {
             return;
         }
 
@@ -2627,15 +2688,21 @@ class enrol_apply_plugin extends enrol_plugin {
     /**
      * Tell whoever decides that an application came in, or that a key admitted somebody.
      *
-     * Called from the ad-hoc task, so everything is read back from the record: the comment, the frozen
-     * answers and what the key or the choice was. Silent when there is nothing to tell any more: the
-     * record is gone or no longer names its applicant or a course, an application was already decided
-     * or withdrawn, or the admitted person is no longer enrolled.
+     * In two steps, both from the ad-hoc task: without a recipient, one task is queued for each, and
+     * each of those tells its own. A notice that fails is then retried alone, instead of stopping the
+     * ones after it and repeating the ones before. The recipients are worked out again on their turn,
+     * so somebody who may no longer decide is not told.
+     *
+     * Everything is read back from the record: the comment, the frozen answers and what the key or
+     * the choice was. Silent when there is nothing to tell any more: the record is gone or no longer
+     * names its applicant or a course, an application was already decided or withdrawn, or the admitted
+     * person is no longer enrolled.
      *
      * @param int $submissionid Row id in enrol_apply_submission.
+     * @param int $recipientid Who to tell; 0 to queue one task for each recipient.
      * @return void
      */
-    public function notify_new_application(int $submissionid): void {
+    public function notify_new_application(int $submissionid, int $recipientid = 0): void {
         global $DB;
 
         $record = $DB->get_record('enrol_apply_submission', ['id' => $submissionid]);
@@ -2660,30 +2727,47 @@ class enrol_apply_plugin extends enrol_plugin {
         /* The application's group, as groupscope::application_group() reads it: the key's on a key
            route, the chosen one otherwise (C-D4). A narrowed recipient is told of the application by
            it, exactly as the queue will list it to them. */
+        $recipients = $this->application_recipients(
+            $instance,
+            $userenrolment,
+            \enrol_apply\local\groupscope::application_group((int) $userenrolment->id)
+        );
+        if ($recipientid === 0) {
+            // All of them or none: a fan-out cut short is retried whole.
+            $transaction = $DB->start_delegated_transaction();
+            foreach (array_keys($recipients) as $id) {
+                $task = new \enrol_apply\task\notify_application();
+                $task->set_component('enrol_apply');
+                $task->set_custom_data(['submissionid' => $submissionid, 'recipientid' => (int) $id]);
+                \core\task\manager::queue_adhoc_task($task, true);
+            }
+            $transaction->allow_commit();
+            return;
+        }
+        if (!isset($recipients[$recipientid])) {
+            return;
+        }
+
         $keygroupid = (int) $record->keygroupid;
+        [$recipient, $manageurl] = $recipients[$recipientid];
         $this->send_application_notification(
+            $recipient,
+            $manageurl,
             $instance,
             (int) $record->userid,
             (string) $record->comment,
             \enrol_apply\local\submission::read_snapshot($submissionid),
             $admitted ? $keygroupid : 0,
             $outcome === \enrol_apply\local\submission::KEY_FOR_REVIEW ? $keygroupid : 0,
-            \enrol_apply\local\groupscope::application_group((int) $userenrolment->id),
             $outcome === \enrol_apply\local\submission::KEY_NONE ? max(0, (int) ($record->chosengroupid ?? 0)) : 0
         );
     }
 
     /**
-     * Notify everybody configured to hear about a new application, or about an admission by key.
+     * Everybody configured to hear about a new application, or about an admission by key.
      *
      * The same recipients either way (G8): whoever would have decided the application keeps
-     * sight of who came in without them. An admission names its key group and links to the
-     * applicant's profile instead of a queue that holds nothing for it. An application a valid
-     * key sent for review is an ordinary new application that also names its key group, to the
-     * same recipients and by the same rule as an admission.
-     *
-     * An application made with a chosen group names that group too (C-D4), to the same recipients
-     * and by the same per-recipient rule as a key group ({@see application_notification_body()}).
+     * sight of who came in without them.
      *
      * A course recipient narrowed by separate groups ({@see \enrol_apply\local\groupscope}) is
      * told only of an application whose group (its key's, or the chosen one) is one of theirs, on a
@@ -2693,25 +2777,80 @@ class enrol_apply_plugin extends enrol_plugin {
      * course.
      *
      * @param stdClass $instance Course enrol instance.
+     * @param stdClass $userenrolment The applicant's {user_enrolments} row.
+     * @param int $groupid The application's group, as groupscope::application_group() reads it:
+     *     the key's whatever the key did, or the chosen one; 0 for none. Narrows the recipients.
+     * @return array User id => [their {user} record, the moodle_url of the queue that lists the
+     *     application to them], each once, at the first level that reaches them.
+     */
+    protected function application_recipients(stdClass $instance, stdClass $userenrolment, int $groupid): array {
+        $recipients = [];
+
+        /* Users holding the capability in the course context: under "the deciders of the
+           application's group" the setting needs the group to choose them. */
+        foreach ($this->get_notifycoursebased_users($instance, $groupid) as $user) {
+            /* Not kept: a recipient narrowed out here who also mentors the applicant is still told
+               below, by the level that is theirs. */
+            if (
+                !\enrol_apply\local\groupscope::allows_group(
+                    (int) $instance->courseid,
+                    $groupid,
+                    (int) $user->id,
+                    \enrol_apply\local\groupscope::DECIDE,
+                    (int) $instance->id
+                )
+            ) {
+                continue;
+            }
+            $recipients[(int) $user->id] = [$user, new moodle_url('/enrol/apply/manage.php', ['id' => $instance->id])];
+        }
+
+        // Users holding the capability in the applicant's own user context.
+        foreach ($this->get_notifyuserbased_users($userenrolment->userid) as $user) {
+            $recipients[(int) $user->id] ??= [
+                $user,
+                new moodle_url('/enrol/apply/manage.php', ['userenrol' => $userenrolment->id]),
+            ];
+        }
+
+        // Users configured globally in the plugin settings.
+        foreach ($this->get_notifyglobal_users() as $user) {
+            $recipients[(int) $user->id] ??= [$user, new moodle_url('/enrol/apply/manage.php')];
+        }
+
+        return $recipients;
+    }
+
+    /**
+     * Tell one person about a new application, or about an admission by key, in their language.
+     *
+     * An admission names its key group and links to the applicant's profile instead of a queue that
+     * holds nothing for it. An application a valid key sent for review is an ordinary new
+     * application that also names its key group, by the same rule as an admission. An application
+     * made with a chosen group names that group too (C-D4), by the same per-recipient rule
+     * ({@see application_notification_body()}).
+     *
+     * @param stdClass $recipient Who to tell.
+     * @param moodle_url $manageurl The queue that lists the application to them.
+     * @param stdClass $instance Course enrol instance.
      * @param int $userid Applicant user id.
      * @param string $applydescription Comment submitted with the application.
      * @param array $submitted Key, label and value of every submitted field and answer, as
      *     submission::read_snapshot() gives them: the answers given in this application, never the account's.
      * @param int $admittedgroupid The key group of an admission by key; 0 for an application waiting for review.
      * @param int $reviewgroupid The key group of an application a valid key sent for review; 0 otherwise.
-     * @param int $keygroupid The application's group, as groupscope::application_group() reads it:
-     *     the key's whatever the key did, or the chosen one; 0 for none. Narrows the recipients.
      * @param int $chosengroupid The group the applicant chose, 0 for none; named in the notice.
      * @return void
      */
     protected function send_application_notification(
+        stdClass $recipient,
+        moodle_url $manageurl,
         $instance,
         $userid,
         string $applydescription,
         array $submitted,
         int $admittedgroupid = 0,
         int $reviewgroupid = 0,
-        int $keygroupid = 0,
         int $chosengroupid = 0
     ) {
         global $CFG, $DB;
@@ -2725,114 +2864,46 @@ class enrol_apply_plugin extends enrol_plugin {
 
         /* Not MUST_EXIST: a group deleted since the key resolved must not cost the deciders the
            notice. It then names no group.
-           An application for review carries the same object without a url and is still mailed
-           as an application: only 'admitted' turns it into news. */
+           An application for review carries the same object and is still mailed as an application:
+           only 'admitted' turns it into news. */
         $admission = null;
         $namedgroupid = $admittedgroupid > 0 ? $admittedgroupid : $reviewgroupid;
         if ($namedgroupid > 0) {
-            $group = $DB->get_record('groups', ['id' => $namedgroupid], 'id, courseid, name, visibility');
             $admission = (object) [
                 'admitted' => $admittedgroupid > 0,
-                // Plain: the template double-stashes it, like the course name.
-                'group' => $group ? format_string($group->name, true, [
-                    'context' => context_course::instance($instance->courseid),
-                    'escape' => false,
-                ]) : '',
-                // The record, so each recipient is judged by the group's own visibility.
-                'grouprecord' => $group ?: null,
-                'url' => $admittedgroupid > 0 ? new moodle_url('/user/profile.php', ['id' => $userid]) : null,
+                'grouprecord' => $DB->get_record('groups', ['id' => $namedgroupid], 'id, courseid, name, visibility') ?: null,
             ];
         }
         $admitted = $admission !== null && $admission->admitted;
-
-        /* The group the applicant chose, carried like the key group above: its plain name for the
-           template's double stash, and its record so each recipient is judged by its visibility.
-           Not MUST_EXIST either: a group deleted since the choice was resolved names nothing. */
-        $choice = null;
-        if ($chosengroupid > 0) {
-            $group = $DB->get_record('groups', ['id' => $chosengroupid], 'id, courseid, name, visibility');
-            $choice = (object) [
-                'group' => $group ? format_string($group->name, true, [
-                    'context' => context_course::instance($instance->courseid),
-                    'escape' => false,
-                ]) : '',
-                'grouprecord' => $group ?: null,
-            ];
+        if ($admitted) {
+            $manageurl = new moodle_url('/user/profile.php', ['id' => $userid]);
         }
 
-        // One recipient's notice, composed in their language and carrying what they may see.
-        $tell = fn(stdClass $user, moodle_url $manageurl) => $this->in_language_of(
-            $user,
-            fn() => $this->send_application_notification_to(
-                $user,
-                $applicant,
-                $this->application_notification_body(
-                    $user,
-                    $manageurl,
-                    $course,
-                    $applicant,
-                    $applydescription,
-                    $submitted,
-                    $admission,
-                    $choice
-                ),
+        /* The group the applicant chose, carried like the key group above. Not MUST_EXIST either: a
+           group deleted since the choice was resolved names nothing. */
+        $choice = $chosengroupid > 0
+            ? (object) [
+                'grouprecord' => $DB->get_record('groups', ['id' => $chosengroupid], 'id, courseid, name, visibility') ?: null,
+            ]
+            : null;
+
+        $this->in_language_of($recipient, fn() => $this->send_application_notification_to(
+            $recipient,
+            $applicant,
+            $this->application_notification_body(
+                $recipient,
                 $manageurl,
-                $instance->courseid,
-                $admitted
-            )
-        );
-
-        /* Notify users holding the capability in the course context: under "the deciders of the
-           application's group" the setting needs the group to choose them. */
-        $recipients = $this->get_notifycoursebased_users($instance, $keygroupid);
-        $notified = [];
-        if ($recipients) {
-            $manageurl = $admission->url ?? new moodle_url('/enrol/apply/manage.php', ['id' => $instance->id]);
-            foreach ($recipients as $user) {
-                /* Not marked as notified: a recipient narrowed out here who also mentors the
-                   applicant is still told below, by the level that is theirs. */
-                if (
-                    !\enrol_apply\local\groupscope::allows_group(
-                        (int) $instance->courseid,
-                        $keygroupid,
-                        (int) $user->id,
-                        \enrol_apply\local\groupscope::DECIDE,
-                        (int) $instance->id
-                    )
-                ) {
-                    continue;
-                }
-                $tell($user, $manageurl);
-                $notified[$user->id] = true;
-            }
-        }
-
-        // Notify users holding the capability in the applicant's own user context.
-        $recipients = $this->get_notifyuserbased_users($userid);
-        if ($recipients) {
-            $userenrolment = $DB->get_record('user_enrolments', ['userid' => $userid, 'enrolid' => $instance->id]);
-            $manageurl = $admission->url ?? new moodle_url('/enrol/apply/manage.php', ['userenrol' => $userenrolment->id]);
-            foreach ($recipients as $user) {
-                if (isset($notified[$user->id])) {
-                    continue;
-                }
-                $tell($user, $manageurl);
-                $notified[$user->id] = true;
-            }
-        }
-
-        // Notify users configured globally in the plugin settings.
-        $recipients = $this->get_notifyglobal_users();
-        if ($recipients) {
-            $manageurl = $admission->url ?? new moodle_url('/enrol/apply/manage.php');
-            foreach ($recipients as $user) {
-                if (isset($notified[$user->id])) {
-                    continue;
-                }
-                $tell($user, $manageurl);
-                $notified[$user->id] = true;
-            }
-        }
+                $course,
+                $applicant,
+                $applydescription,
+                $submitted,
+                $admission,
+                $choice
+            ),
+            $manageurl,
+            $instance->courseid,
+            $admitted
+        ));
     }
 
     /**
@@ -2860,10 +2931,10 @@ class enrol_apply_plugin extends enrol_plugin {
      * @param string $applydescription Comment submitted with the application.
      * @param array $submitted Key, label and value of every submitted field, in form order.
      * @param stdClass|null $admission For an admission by key, or an application a valid key sent
-     *     for review: 'admitted' (which of the two), 'group', the key group's plain name (empty when
-     *     the group is gone), and 'grouprecord', its {groups} record or null.
-     * @param stdClass|null $choice For an application made with a chosen group: 'group', its plain
-     *     name (empty when the group is gone), and 'grouprecord', its {groups} record or null.
+     *     for review: 'admitted' (which of the two), and 'grouprecord', the key group's {groups}
+     *     record, null when the group is gone.
+     * @param stdClass|null $choice For an application made with a chosen group: 'grouprecord', its
+     *     {groups} record, null when the group is gone.
      * @return string Rendered HTML body.
      */
     protected function application_notification_body(
@@ -2892,22 +2963,18 @@ class enrol_apply_plugin extends enrol_plugin {
             $manageurl,
             $applydescription,
             $shown,
-            match (true) {
-                $admission === null => null,
-                $this->names_group_to($admission, $coursecontext, (int) $recipient->id) => $admission->group,
-                default => '',
-            },
+            $admission === null
+                ? null
+                : $this->group_name_for($admission->grouprecord, $coursecontext, (int) $recipient->id),
             $admission !== null && !$admission->admitted,
-            match (true) {
-                $choice === null => null,
-                $this->names_group_to($choice, $coursecontext, (int) $recipient->id) => $choice->group,
-                default => '',
-            }
+            $choice === null
+                ? null
+                : $this->group_name_for($choice->grouprecord, $coursecontext, (int) $recipient->id)
         );
     }
 
     /**
-     * Whether a notice may name a group to this recipient.
+     * The name of a group for a recipient's notice, or nothing where it may not be told to them.
      *
      * Only to a recipient holding enrol/apply:manageapplications in the course, the gate the review
      * page's group chooser applies, and not through a course role their lapsed enrolment left behind
@@ -2916,17 +2983,23 @@ class enrol_apply_plugin extends enrol_plugin {
      * judged for the recipient rather than for the current user, which a task's is not; and never
      * for a group that is gone.
      *
-     * @param stdClass $named An object with 'group' (the plain name, empty when the group is gone)
-     *     and 'grouprecord' (its {groups} record, or null).
+     * Formatted here, in the recipient's language, because a site may name its groups in several.
+     *
+     * @param stdClass|null $group The {groups} record, null when the group is gone.
      * @param context_course $coursecontext The course applied for.
      * @param int $recipientid The recipient.
-     * @return bool True when the name may go into this recipient's notice.
+     * @return string The plain name, which the template escapes like the course's; empty when it may not be told.
      */
-    protected function names_group_to(stdClass $named, context_course $coursecontext, int $recipientid): bool {
-        return $named->group !== ''
-            && $named->grouprecord !== null
-            && \enrol_apply\local\groupscope::holds_in_course('enrol/apply:manageapplications', $coursecontext, $recipientid)
-            && \enrol_apply\local\groupvisibility::visible_to($named->grouprecord, $recipientid);
+    protected function group_name_for(?stdClass $group, context_course $coursecontext, int $recipientid): string {
+        if (
+            $group === null
+            || !\enrol_apply\local\groupscope::holds_in_course('enrol/apply:manageapplications', $coursecontext, $recipientid)
+            || !\enrol_apply\local\groupvisibility::visible_to($group, $recipientid)
+        ) {
+            return '';
+        }
+
+        return format_string($group->name, true, ['context' => $coursecontext, 'escape' => false]);
     }
 
     /**

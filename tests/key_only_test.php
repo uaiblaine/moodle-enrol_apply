@@ -28,6 +28,7 @@ global $CFG;
 // At file scope so the CoversClass target below resolves when PHPUnit reads the attribute.
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
 require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/key_changing_plugin.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * Tests for the write door of a key-only instance (docs/design/group-key-only.md, Q1).
@@ -43,6 +44,8 @@ require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/key_changing_plugin.ph
 #[CoversClass(\enrol_apply_plugin::class)]
 #[CoversClass(\enrol_apply\local\groupkey::class)]
 final class key_only_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var string The key of the keyed group. */
     private const KEY = 'Turma-A-2027';
 
@@ -118,7 +121,7 @@ final class key_only_test extends \advanced_testcase {
         $result = $this->plugin->submit_application($this->instance, (int) $applicant->id, (object) ($data + [
             'applydescription' => 'Please',
         ]));
-        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 

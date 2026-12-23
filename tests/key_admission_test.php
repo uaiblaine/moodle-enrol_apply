@@ -27,6 +27,7 @@ global $CFG;
 // At file scope so the CoversClass target below resolves when PHPUnit reads the attribute.
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
 require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/key_changing_plugin.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * Tests for the write door's group key route (docs/design/group-enrolment-key.md, K4).
@@ -40,6 +41,8 @@ require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/key_changing_plugin.ph
 #[CoversClass(\enrol_apply\local\application_result::class)]
 #[CoversClass(\enrol_apply\event\application_admitted_by_key::class)]
 final class key_admission_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var string The key of the keyed group. */
     private const KEY = 'Turma-A-2027';
 
@@ -117,7 +120,7 @@ final class key_admission_test extends \advanced_testcase {
         $result = $this->plugin->submit_application($this->instance, (int) $applicant->id, (object) ($data + [
             'applydescription' => '',
         ]));
-        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -236,7 +239,7 @@ final class key_admission_test extends \advanced_testcase {
         $this->plugin->confirm_enrolment([(int) $this->record($approved)->userenrolmentid]);
 
         $sink = $this->redirectMessages();
-        $this->runAdhocTasks(\enrol_apply\task\notify_approval::class);
+        $this->send_notices(\enrol_apply\task\notify_approval::class);
         $messages = $sink->get_messages();
         $sink->close();
 

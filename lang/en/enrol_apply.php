@@ -64,6 +64,7 @@ $string['applicationkeyforreview_body'] = 'Your key for {$a} was accepted. Your 
 $string['applicationkeygroupfull_body'] = 'Your key for {$a} is valid, but that group has no seats left. Your application is waiting for a decision, and you will be notified once it has been reviewed.';
 $string['applicationkeynoplace_body'] = 'Your key for {$a} is valid, but this course has no places left. Your application is waiting for a decision, and you will be notified once it has been reviewed.';
 $string['applicationkeyunconfirmed_body'] = 'Your key for {$a} is valid, but a place for you could not be confirmed just now. Your application is waiting for a decision, and you will be notified once it has been reviewed.';
+$string['applicationsbusy'] = 'Applications left alone, because another decision on them was being recorded at that moment: {$a}. See how they stand now, and decide the ones still waiting.';
 $string['applicationsclosednotice'] = 'This enrolment method holds {$a->held} of a maximum {$a->limit} applications and is accepting no more. {$a->deferred} of them are deferred, and a deferred application is freed by nothing: cancel the ones you no longer need to make room.';
 $string['applicationsnonedecided'] = 'No application was decided. The ones you selected are no longer awaiting a decision, or are not yours to decide.';
 $string['applicationsskipped'] = 'Applications left alone, because they were no longer awaiting a decision or were not yours to decide: {$a}';

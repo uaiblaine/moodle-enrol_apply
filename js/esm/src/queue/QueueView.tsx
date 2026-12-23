@@ -485,9 +485,6 @@ const QueueView = (props: ViewProps): ReactElement => {
             gridwrites.current += 1;
             rowsseq.current += 1;
         }
-        /**
-         *
-         */
         const written = gridqueue.current.then(() => setPreference(enrolid, preference)).then(() => true, () => false);
         gridqueue.current = written.then((stored) => {
             gridwrites.current -= reread ? 1 : 0;

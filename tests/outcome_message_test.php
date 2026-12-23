@@ -331,8 +331,8 @@ final class outcome_message_test extends \advanced_testcase {
      * A stored group list that names no usable group falls back to the instance's own.
      *
      * Neither record_decided_groups() nor the restore writes a value such as "0" or a lone
-     * comma, but chosen_groups() must still read one as null: add_instance_groups() sends
-     * anything else to get_in_or_equal(), which throws a coding_exception on an empty array.
+     * comma, but chosen_groups() must still read one as null: an empty array is a choice nothing
+     * is left of (submission::NO_GROUPS), and joins none.
      *
      * Changes that must make it fail: chosen_groups() returning the empty array rather than null
      * (the premise assertion fails first).

@@ -33,6 +33,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 // At file scope so the CoversClass target below resolves when PHPUnit reads the attribute.
 require_once($CFG->dirroot . '/enrol/apply/notification.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * Tests for the notifications this plugin sends.
@@ -46,6 +47,8 @@ require_once($CFG->dirroot . '/enrol/apply/notification.php');
 #[CoversClass(\enrol_apply_plugin::class)]
 #[CoversClass(\enrol_apply\local\notifyrecipients::class)]
 final class notification_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var \stdClass Course the apply instance belongs to. */
     private $course;
 
@@ -155,7 +158,7 @@ final class notification_test extends \advanced_testcase {
 
         $sink = $this->redirectMessages();
         $result = $this->plugin->submit_application($this->instance, $applicant->id, (object) ['applydescription' => '']);
-        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -192,7 +195,7 @@ final class notification_test extends \advanced_testcase {
         $this->setAdminUser();
         $sink = $this->redirectMessages();
         $this->assertSame(1, $this->plugin->wait_enrolment([$ueid]));
-        $this->runAdhocTasks(\enrol_apply\task\notify_decision::class);
+        $this->send_notices(\enrol_apply\task\notify_decision::class);
         $messages = $sink->get_messages();
         $sink->close();
 
@@ -311,7 +314,7 @@ final class notification_test extends \advanced_testcase {
                 'userid' => $applicant->id,
             ]);
         }
-        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);

@@ -27,6 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 // At file scope so the CoversClass target below resolves when PHPUnit reads the attribute.
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * Tests for the key-only mode that sends applications for review (docs/design/group-review-scope.md, R1).
@@ -45,6 +46,8 @@ require_once($CFG->dirroot . '/enrol/apply/lib.php');
 #[CoversClass(\enrol_apply\local\applicantstate::class)]
 #[CoversClass(\enrol_apply\local\submission::class)]
 final class key_review_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var string The key of the keyed group. */
     private const KEY = 'Turma-A-2027';
 
@@ -124,7 +127,7 @@ final class key_review_test extends \advanced_testcase {
         $result = $this->plugin->submit_application($this->instance, (int) $applicant->id, (object) ($data + [
             'applydescription' => 'Please',
         ]));
-        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
 

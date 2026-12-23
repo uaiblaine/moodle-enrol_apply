@@ -249,14 +249,21 @@ backup/                      group mappings, comments and the durable trail, see
   rest from the durable record, stays silent when the application was decided, withdrawn or erased
   meanwhile, and composes each message under `in_language_of()` its reader (a task's own language is
   the site's), dates in the reader's time zone. A test that reads a notice runs the task first
-  (`runAdhocTasks()`, which leaves the administrator logged in). Gates `NQ1`-`NQ7`.
+  (`tests/fixtures/sends_notices.php`; it leaves the administrator logged in). Gates `NQ1`-`NQ7`.
+  A new application is fanned out: the first `notify_application` queues one per recipient, so a notice
+  that fails is retried alone. The two decision tasks carry `message_digest()`, because core takes a
+  running task for an equal one just queued: a corrected message has a task of its own, and a task whose
+  digest is no longer the record's stays silent. An empty box over an application already deferred
+  corrects the note and leaves the message, which may not have been sent. Gates `NM1`-`NM6`.
 
 - **An application is decided under its own lock (`enrol_apply_decision`), on the row read once the
   lock is held.** `pending_one_at_a_time()` is the one loop of the three decision methods; an
   application another request is deciding is skipped and not counted. Core's own pages take no such
   lock, and `update_user_enrol()` returns in silence when the row is gone, so `activate()` and
   `wait_enrolment()` read the enrolment again before giving or recording anything, and `activate()`
-  returns whether it did. Gates `QL1`-`QL5`.
+  returns whether it did. Gates `QL1`-`QL5`. The busy ones are `get_busy_enrolment_ids()`, told apart by
+  `decision::outcome()` and the bulk operations; after one lock did not come the object waits for no
+  other, so a batch with the lock store down waits once (`NM7`-`NM10`).
 
 - **`?userenrol=` is a page, not a narrower queue, and it is tested before `id=` for that
   reason.** It used to render the queue's table filtered to one row, bulk bar and all,
@@ -352,7 +359,7 @@ backup/                      group mappings, comments and the durable trail, see
   `reviewable_in_course()`, `confirm_enrolment()`'s `choosedecision`, the review renderer
   (`decision_controls_context()`, `reads_course_groups()`, `history_context()`,
   `enrolments_context()`, `capacity_context()`, `identity_context()`), the snapshot masking
-  (`visible_keys()`'s identity gate), the notices (`names_group_to()`, which the admission's naming now
+  (`visible_keys()`'s identity gate), the notices (`group_name_for()`, which the admission's naming now
   goes through too), `groupseats::overfilled_named_to()`, the bulk menu and `process()`, and the
   fields handler's `can_view()`. Behind `require_login($course)` it answers as `has_capability()` for a
   reader admitted by enrolment, so shared code may call it. Gates `LP6`-`LP25`.
@@ -2321,7 +2328,9 @@ backup/                      group mappings, comments and the durable trail, see
   Not setting is not enough there: core's "Edit enrolment" has no box, so before it completes an
   approval the plugin did not write itself, the observer calls `submission::forget_earlier_decision()`.
   The message and the note go; the role and the groups stay on the record only while the applicant still
-  holds them in the course, by any route (owner, 2026-12). Gates `FE1`-`FE7`.
+  holds them in the course, by any route (owner, 2026-12). Gates `FE1`-`FE7`. A choice of groups
+  none of which is still held is stored as `submission::NO_GROUPS`: `chosen_groups()` reads it as an
+  empty array, join none, where the empty string is no choice and joins the method's own (`NM11`-`NM13`).
 
 - **A decision's own data must be written BEFORE the enrolment is mutated, and never through
   `submission::decide()`.** `complete_approval()` runs **twice** for a queue approval:

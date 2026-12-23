@@ -27,6 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 // At file scope so the CoversClass targets below resolve when PHPUnit reads the attribute.
 require_once($CFG->dirroot . '/enrol/apply/lib.php');
+require_once($CFG->dirroot . '/enrol/apply/tests/fixtures/sends_notices.php');
 
 /**
  * Who decides a method's applications (C-D20) and which memberships scope a decider (C-D28), on
@@ -48,6 +49,8 @@ require_once($CFG->dirroot . '/enrol/apply/lib.php');
 #[CoversClass(queue::class)]
 #[CoversClass(\enrol_apply\table\applications::class)]
 final class group_deciders_test extends \advanced_testcase {
+    use \enrol_apply\sends_notices;
+
     /** @var \enrol_apply_plugin The plugin. */
     private $plugin;
 
@@ -141,7 +144,7 @@ final class group_deciders_test extends \advanced_testcase {
      * @return array The user enrolment id, the applicant and the messages the notice sent.
      */
     private function apply_for(\stdClass $instance, \stdClass $group): array {
-        global $PAGE, $USER;
+        global $USER;
 
         $previous = $USER;
         $this->setAdminUser();
@@ -155,10 +158,7 @@ final class group_deciders_test extends \advanced_testcase {
             (int) $group->id,
             submission::KEY_FOR_REVIEW
         );
-        // Cron gives each task a page of its own; the tests' has its address set.
-        $page = $PAGE;
-        $this->runAdhocTasks(\enrol_apply\task\notify_application::class);
-        $PAGE = $page;
+        $this->send_notices(\enrol_apply\task\notify_application::class);
         $messages = $sink->get_messages();
         $sink->close();
         $this->setUser($previous);
