@@ -22,6 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The queues' and the report's list keeps its distance from the filter bar** (2026112508): since the shared bar
+  came in (2026112506) the bar, or the chips under it, touched the list.
 - **A declaration left unticked on the application form says what to do** (2026112507): "Check that 'City/town' is up
   to date, then tick this box", where the message repeated the text beside the box. A required question left
   empty says it too, in the same words whether the browser or the server refuses it.

@@ -2106,6 +2106,11 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     position: relative;
 }
 
+/* The shared filter bar has no outer margin, so the list under it keeps the distance. */
+.enrol_apply-rview .enrol_apply-rview-region:not(.enrol_apply-rview-bandregion) {
+    margin-top: 0.75rem;
+}
+
 .enrol_apply-rview .enrol_apply-rview-region[aria-busy="true"] .enrol_apply-rview-dim {
     opacity: .55;
     transition: opacity var(--enrol-apply-motion-fast) var(--enrol-apply-motion-ease);
