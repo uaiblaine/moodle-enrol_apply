@@ -77,6 +77,20 @@ final class narrow_page_styles_test extends \basic_testcase {
     }
 
     /**
+     * The list keeps its distance from the filter bar, whose own rules give none.
+     *
+     * Changes that must make it fail: the distance dropped (gate BS1).
+     *
+     * @return void
+     */
+    public function test_the_list_keeps_its_distance_from_the_bar(): void {
+        $bar = $this->declarations('.enrol-apply-kit-bar');
+        $this->assertSame([], preg_grep('/^margin/', array_keys($bar)), 'the premise: the bar brings no margin of its own');
+        $list = $this->declarations('.enrol_apply-rview .enrol_apply-rview-region:not(.enrol_apply-rview-bandregion)');
+        $this->assertSame('0.75rem', $list['margin-top'] ?? null);
+    }
+
+    /**
      * On a phone the review page is as wide as the screen: a chip that ends in a group's name wraps,
      * and the row's negative margins are gone where there is one column.
      *
