@@ -1,0 +1,116 @@
+[
+  {
+    "name": "queue",
+    "user": "helena.martins",
+    "theme": "boost",
+    "url": "/enrol/apply/manage.php?id=24749",
+    "caption": "The approval queue of one method, with two applications selected and the three decisions under the rows",
+    "viewport": "1600x1600",
+    "clip": "#region-main",
+    "pad": 24,
+    "actions": [
+      {
+        "wait-for": ".enrol_apply-qview tbody tr:nth-child(3) input[type=checkbox]"
+      },
+      {
+        "click": ".enrol_apply-qview tbody tr:nth-child(1) input[type=checkbox]"
+      },
+      {
+        "click": ".enrol_apply-qview tbody tr:nth-child(3) input[type=checkbox]"
+      },
+      {
+        "wait-for": "[data-region=\"enrol_apply-dock\"]"
+      },
+      {
+        "click": "#region-main h2"
+      }
+    ]
+  },
+  {
+    "name": "site-queue",
+    "user": "admin",
+    "theme": "boost",
+    "url": "/enrol/apply/manage.php?category=242&perpage=30",
+    "caption": "The site-wide queue filtered to one course category, with applications of two methods selected",
+    "viewport": "1600x1600",
+    "clip": "#region-main",
+    "pad": 24,
+    "actions": [
+      {
+        "wait-for": ".enrol_apply-qview tbody tr:nth-child(3) input[type=checkbox]"
+      },
+      {
+        "click": ".enrol_apply-qview tbody tr:nth-child(1) input[type=checkbox]"
+      },
+      {
+        "click": ".enrol_apply-qview tbody tr:nth-child(2) input[type=checkbox]"
+      },
+      {
+        "click": ".enrol_apply-qview tbody tr:nth-child(3) input[type=checkbox]"
+      },
+      {
+        "wait-for": "[data-region=\"enrol_apply-dock\"]"
+      },
+      {
+        "click": "#region-main h2"
+      }
+    ]
+  },
+  {
+    "name": "site-queue-courses",
+    "user": "admin",
+    "theme": "boost",
+    "url": "/enrol/apply/manage.php?show=methods&category=242",
+    "caption": "The site-wide queue by course: one row per enrolment method with what awaits a decision and the places taken",
+    "viewport": "1600x1600",
+    "clip": "#region-main",
+    "pad": 24,
+    "actions": [
+      {
+        "wait-for": ".enrol_apply-qview tbody tr:nth-child(5)"
+      }
+    ]
+  },
+  {
+    "name": "report",
+    "user": "helena.martins",
+    "theme": "boost",
+    "url": "/enrol/apply/report.php?id=24749",
+    "caption": "The applications report: the turnaround band over every application of the course",
+    "viewport": "1600x1600",
+    "clip": "[data-region=\"enrol_apply-reportview\"]",
+    "pad": 40,
+    "actions": [
+      {
+        "wait-for": "[data-region=\"enrol_apply-rows\"] [data-record]"
+      },
+      {
+        "wait": 1500
+      }
+    ]
+  },
+  {
+    "name": "report-filters",
+    "user": "helena.martins",
+    "theme": "boost",
+    "url": "/enrol/apply/report.php?id=24749",
+    "caption": "The report's filter panel: each option says how many applications it would list",
+    "viewport": "1600x1600",
+    "clip": "[data-region=\"enrol_apply-reportview\"]",
+    "pad": 40,
+    "actions": [
+      {
+        "wait-for": "[data-region=\"enrol_apply-rows\"] [data-record]"
+      },
+      {
+        "click": "[data-region=\"enrol-apply-kit-bar\"] button[aria-haspopup=\"dialog\"]"
+      },
+      {
+        "wait-for": "[class*=\"enrol-apply-kit-fpanel\"]"
+      },
+      {
+        "wait": 1500
+      }
+    ]
+  }
+]
