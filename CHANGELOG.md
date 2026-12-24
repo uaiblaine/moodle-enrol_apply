@@ -75,6 +75,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The filter bar of the applications report and of the queues is the one the Dimensions family shares**
+  (2026112506), kept here as a generated copy, so nothing else has to be installed. What a reader sees change:
+  a filter chosen in a queue shows its chip at once, before the list answers; on a phone the filters open as a sheet from
+  the bottom of the screen; the search closes when the reader leaves it, with its text kept on a chip that reads
+  "Search: ..." (it read "Name: ..."), also when a page opens with a search already in its address; the icons
+  are the theme's; and a report filtered by both waits, by response and by resolution, says each by its own name.
+  The two choices of the turnaround band have the size of the bar's. The 26 strings only the old bar read
+  (`reportviewfilters`, `reportviewclearall`, `reportviewcolumns` and the like) are gone, their words now under
+  `kit_`: a site that customised one does it again there.
 - CI installs `customfield_pattern`, so the test and the scenario of a masked question run instead of
   being skipped.
 - **Every notice is sent by a background task**, in its reader's language: a new application, an

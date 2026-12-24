@@ -1,0 +1,9 @@
+import{columnActions as v,columnGroups as R,linkItems as h,viewChoices as P,viewSections as B}from"./barMenus";import{IconButton as L}from"./IconButton";import{ChoiceMenu as E,Menu as N}from"./Menu";import{fill as $,num as A}from"./str";import{jsx as u,jsxs as C}from"react/jsx-runtime";/**
+ * The bar's capsule of icon buttons: Filters, then Columns, View and Download, each menu under its own button.
+ *
+ * Generated copy of local_dimensionskit: change it there and run mdl kit sync, never here.
+ *
+ * @module     enrol_apply/dimensionskit/Capsule
+ * @copyright  2026 Anderson Blaine
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */const O=({id:f,assets:l,columns:t,view:n,downloads:p,inforce:r,filters:k,layer:s,setLayer:w,closeLayer:y})=>{const{strings:e}=l;if(r===null&&!t&&!n&&p.length===0)return null;const i=(o,c,g)=>{const m=g!==void 0;return C("span",{className:"enrol-apply-kit-anchor",children:[u(L,{assets:l,...c,chevron:m,popup:m?"menu":"dialog",expanded:s===o,controls:`${f}-${o}`,onClick:()=>w(s===o?null:o),onKeyDown:d=>{m&&(d.key==="ArrowDown"||d.key==="ArrowUp")&&(d.preventDefault(),w(o))},ref:o==="filters"?k:void 0}),g]})},a=(o,c)=>({assets:l,id:`${f}-${o}`,label:c,open:s===o}),b=n?P(l,n):[];return C("div",{className:"enrol-apply-kit-capsule",children:[r===null?null:i("filters",{icon:"filter",label:r>0?$(e.filtersinforce,A(r)):e.filters,badge:r}),t?i("columns",{icon:"columns",label:e.columns},u(E,{...a("columns",e.columns),groups:R(l,t),actions:v(l,t)})):null,n?i("view",{icon:(b.find(o=>o.value===n.value)??b[0])?.icon??"list",label:e.view},u(N,{...a("view",e.view),sections:B(l,n),onClose:y})):null,p.length>0?i("download",{icon:"download",label:e.download},u(N,{...a("download",e.download),sections:[{items:h(p,"download")}],onClose:y})):null]})};export{O as Capsule};

@@ -465,6 +465,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       Bar,
       {
         labels,
+        assets: props.assets,
         narrow,
         scope: current.scope,
         total: rows === null ? null : rows.total,
@@ -539,7 +540,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 703,
+        lineNumber: 704,
         columnNumber: 13
       }
     ),
@@ -560,7 +561,7 @@ const ReportView = /* @__PURE__ */ __name((props) => {
       false,
       {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 718,
+        lineNumber: 719,
         columnNumber: 17
       }
     ) : null,
@@ -570,17 +571,17 @@ const ReportView = /* @__PURE__ */ __name((props) => {
         " ",
         /* @__PURE__ */ jsxDEV("a", { href: props.retentionurl, children: labels.retentionchange }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-          lineNumber: 733,
+          lineNumber: 734,
           columnNumber: 57
         })
       ] }, void 0, true, {
         fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-        lineNumber: 733,
+        lineNumber: 734,
         columnNumber: 50
       }) : null
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/report/ReportView.tsx",
-      lineNumber: 731,
+      lineNumber: 732,
       columnNumber: 17
     }) : null
   ] }, void 0, true, {

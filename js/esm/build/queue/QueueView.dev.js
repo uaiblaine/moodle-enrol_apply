@@ -393,7 +393,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
     run({ sort: key, direction, page: 0 }, true);
   }, "onSort");
   const shown = allcolumns.filter((column) => column.active);
-  const extraViews = config.methods === null ? [] : [{ value: METHODS, label: config.methods.label, icon: "queue" }];
+  const extraViews = config.methods === null ? [] : [{ value: METHODS, label: config.methods.label, icon: "list" }];
   const methodlabels = { ...labels, ...config.methods ?? {} };
   const cards = view === "cards" || view === "auto" && narrow;
   useEffect(() => {
@@ -528,6 +528,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         Bar,
         {
           labels,
+          assets: config.assets,
           narrow,
           query: current,
           rows,
@@ -593,7 +594,7 @@ const QueueView = /* @__PURE__ */ __name((props) => {
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/queue/QueueView.tsx",
-          lineNumber: 794,
+          lineNumber: 795,
           columnNumber: 25
         }
       ) : listbody

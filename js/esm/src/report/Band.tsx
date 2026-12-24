@@ -33,7 +33,7 @@
 
 import {useState} from 'react';
 import type {ReactElement} from 'react';
-import {Segmented} from '../datareport/Segmented';
+import {Segmented} from '../kit';
 import {ReadError} from '../datareport/Rows';
 import {duration, fill, fillObject, num} from '../datareport/str';
 import type {Breakdown, Measure, SummaryAnswer} from './types';
@@ -179,9 +179,8 @@ const BreakdownPanel = ({labels, bymethod, bygroup, methods}: {labels: Record<st
                 {methods > 1 ? (
                     <Segmented
                         label={labels.breakdown}
-                        small
                         value={by}
-                        options={[{value: 'method', label: labels.bymethod}, {value: 'group', label: labels.bygroup}]}
+                        cells={[{value: 'method', label: labels.bymethod}, {value: 'group', label: labels.bygroup}]}
                         onChange={(value) => setBy(value as 'method' | 'group')}
                     />
                 ) : <span>{labels.bygroup}</span>}
@@ -234,9 +233,8 @@ export const Band = ({labels, summary, loading, error, compactHint, measure, met
             <span className="enrol_apply-rview-bandtitle">{labels.turnaround}</span>
             <Segmented
                 label={labels.measure}
-                small
                 value={measure}
-                options={[{value: 'first', label: labels.measurefirst}, {value: 'resolution', label: labels.measureresolution}]}
+                cells={[{value: 'first', label: labels.measurefirst}, {value: 'resolution', label: labels.measureresolution}]}
                 onChange={(value) => onMeasure(value as Measure)}
             />
         </div>

@@ -106,6 +106,7 @@ classes/local/queueengine.php  the queue read headlessly (one method's, or id 0:
 classes/bulk/                the participants page's three bulk decisions
 report.php, classes/reportbuilder/  the course report and a custom-report datasource, both over the durable record
 classes/output/report_view.php, js/esm/src/report/  the course report's React view (5.3), its shell and its client
+classes/local/dimensionskit/, js/esm/src/dimensionskit/  the filter bar: a generated copy, never edited here
 classes/output/queue_view.php, js/esm/src/queue/  the grid view of the method, site-wide and mentee queues (their page; view=table for the table), its shell and its client
 renderer.php                 page rendering plus the notification e-mail body
 templates/                   manage, manage_actions, queue_capacity, queue_chip, queue_filters, review
@@ -1396,17 +1397,24 @@ backup/                      group mappings, comments and the durable trail, see
   script would look for a form a scripting browser never builds from a noscript). Build:
   `js/esm/bundle.json` names `src/views.tsx`, the one entry, which mounts the view its `mount` prop
   names (the report when it names none); the parts a second view shares are
-  `js/esm/src/datareport/` (the bar's View menu takes a caller's `extraViews`: the caller draws that
-  view, and the shared rows never receive its value); core's task writes the per-file outputs,
+  `js/esm/src/datareport/`; core's task writes the per-file outputs,
   then the fleet's bundle step writes `js/esm/build/bundle.js` and its manifest, which
   `tests/bundle_test.php` checks against the sources. Behat waits on `pending.ts`'s holds.
   **The grid fills its frame**: the last column's `col` states no width and takes what the others leave
   (`min-width: 100%` with `table-layout: fixed`), its handle stays inside the edge, and the line under
   the grid speaks of scrolling only while `useSideways()` measures an overflow. Gates `GW1`, `GW2`; the
   rest is Jest's (`js/esm/tests/datareport/Grid.test.tsx`).
-  **The bar's empty search folds with the click that leaves it** (`datareport/press.ts`), never on the
-  blur: the fold moves the buttons beside it, and a click whose release finds another target is lost.
-  Gates `js_rview_*`, `js_press_*`.
+  **The filter bar is a generated copy of the family's kit** (`local_dimensionskit`, which nothing here
+  depends on): `js/esm/src/dimensionskit/`, `classes/local/dimensionskit/`, the marked block that ends
+  `styles.css` and the `kit_` strings, all written by `mdl kit sync` and never edited here
+  (`tests/dimensionskit_copy_test.php`). A change is made in the kit, with its test, then synced; the
+  reasons are `moodle-dev/docs/designs/shared-filter-bar.md`. The two `Bar.tsx` are what is this plugin's:
+  they turn the report's and the queue's answers into the bar's props and read what it hands back as one
+  change at a time (`datareport/barprops.ts`), because each view writes a filter its own way. A facet's
+  chip says what is asked now, but never a value the server refused; a view with a body of its own ("By
+  course") is a choice of the View menu whose value the shared rows never receive. Icons and words arrive
+  in the props (`assets::export()`), so `lib.php`'s icon map returns the kit's keys too. Jest:
+  `js/esm/tests/report/Bar.test.tsx`, `js/esm/tests/queue/Bar.test.tsx`.
   **The panel's counts are faceted, and one definition carries the scope and the search.** Each
   facet's options are counted over the table's FROM and `headless_table::where_without()` (core's
   `init_sql()` rebuilt: base condition, every other filter, the appended conditions), so a count is

@@ -26,6 +26,7 @@
  */
 
 import type {Column, ViewMode} from '../datareport/types';
+import type {BarAssets} from '../kit';
 
 export type {Column, ViewMode};
 
@@ -99,6 +100,8 @@ export type ViewProps = {
      */
     methods: Record<string, string> | null,
     labels: Record<string, string>,
+    /** The filter bar's own words and icons. */
+    assets: BarAssets,
 };
 
 /** One of the queue's three decisions: its formaction, and the table's label and button style for it. */

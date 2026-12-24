@@ -1,0 +1,9 @@
+/**
+ * What the bar's three menus hold, from the props a surface gives: Columns, View and Download.
+ *
+ * Generated copy of local_dimensionskit: change it there and run mdl kit sync, never here.
+ *
+ * @module     enrol_apply/dimensionskit/barMenus
+ * @copyright  2026 Anderson Blaine
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */const l=(a,t)=>a.map((i,s)=>({key:`link-${s}`,label:i.label,icon:i.icon??t,href:i.href})),o=({strings:a},t)=>{const i={auto:a.viewauto,table:a.table,cards:a.cards,list:a.list};return[...t.automatic?[{value:"auto",hint:a.viewautohint}]:[],...t.choices].map(e=>({...e,label:e.label??i[e.value]??e.value,icon:e.icon??e.value}))},r=(a,t)=>{const i=[],s=[];return o(a,t).forEach(e=>(e.separated?s:i).push({key:`view-${e.value}`,label:e.label,icon:e.icon,hint:e.hint,checked:e.value===t.value,onSelect:()=>t.onChange(e.value)})),[{choices:!0,items:i},{choices:!0,items:s},{items:l(t.links??[],"table")}]},d=({strings:a},t)=>{const i=new Set(t.shown),s=e=>t.onChange(t.catalogue.filter(n=>n.fixed||(n.key===e?!i.has(e):i.has(n.key))).map(n=>n.key));return[{label:a.columnsets,items:(t.sets??[]).map(e=>({key:`set-${e.name}`,label:e.label,checked:e.active,onSelect:()=>{e.active||t.onSet?.(e.name)}}))},{items:t.catalogue.map(e=>({key:`column-${e.key}`,label:e.label,hint:e.hint??(e.fixed&&a.alwaysshown||e.isnew&&a.new||void 0),marked:e.isnew&&!e.hint&&!e.fixed,checked:e.fixed||i.has(e.key),disabled:e.fixed,onSelect:()=>s(e.key)}))}]},u=({strings:a},t)=>[{key:"default",label:a.defaultcolumns,icon:"columns",disabled:t.isDefault,onSelect:t.onDefault},...t.onResetWidths?[{key:"widths",label:a.resetwidths,icon:"reset",disabled:!t.hasWidths,onSelect:t.onResetWidths}]:[]];export{u as columnActions,d as columnGroups,l as linkItems,o as viewChoices,r as viewSections};

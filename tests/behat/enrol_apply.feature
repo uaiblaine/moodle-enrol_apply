@@ -83,7 +83,7 @@ Feature: Enrolment upon approval
     And I click on "Back" "button" in the "Cancel 1 application" "dialogue"
     And "Cancel 1 application" "dialogue" should not exist
     And I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "1 application" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "1 application" in the "[data-region='enrol-apply-kit-total']" "css_element"
     And I click on "Cancel applications" "button" in the "[data-region='enrol_apply-dock']" "css_element"
     And I click on "Cancel 1" "button" in the "Cancel 1 application" "dialogue"
     And I should see "The selected enrolment applications have been updated."

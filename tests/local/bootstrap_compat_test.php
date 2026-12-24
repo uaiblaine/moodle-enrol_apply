@@ -540,7 +540,6 @@ final class bootstrap_compat_test extends \basic_testcase {
             '.enrol_apply-rview .enrol_apply-rview-track' => 'a bar\'s track, drawn empty',
             '.enrol_apply-rview .enrol_apply-rview-fill' => 'the bar inside the track',
             '.enrol_apply-rview .enrol_apply-rview-fill--late' => 'the same bar, recoloured',
-            '.enrol_apply-rview .enrol_apply-rview-menu-sep' => 'a menu\'s separator line',
             '.enrol_apply-rview .enrol_apply-rview-resize::after' => 'a resize handle\'s line',
             '.enrol_apply-rview .enrol_apply-rview-resize:hover::after, '
                 . '.enrol_apply-rview .enrol_apply-rview-resize:focus-visible::after, '

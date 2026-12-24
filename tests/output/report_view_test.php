@@ -144,6 +144,7 @@ final class report_view_test extends \advanced_testcase {
         $this->assertSame([
             'enrolid', 'reportid', 'measure', 'perpage', 'perpages', 'searchmin', 'downloadurl', 'formats', 'queueurl',
             'pendingstatus', 'tableurl', 'retention', 'retentionurl', 'methods', 'labels',
+            'assets',
         ], array_keys($props));
         $this->assertSame((int) $this->instance->id, $props['enrolid']);
         $this->assertSame((int) $report->get_report_persistent()->get('id'), $props['reportid']);
@@ -268,7 +269,7 @@ final class report_view_test extends \advanced_testcase {
             $this->assertStringNotContainsString('[[', $text, $name);
         }
         // The placeholders the client fills are still there.
-        $this->assertStringContainsString('{$a}', $labels['count']);
+        $this->assertStringContainsString('{$a}', $labels['searchgroups']);
         $this->assertStringContainsString('{$a->total}', $labels['range']);
     }
 }

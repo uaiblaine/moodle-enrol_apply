@@ -1,0 +1,72 @@
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+import { jsxDEV } from "react/jsx-dev-runtime";
+/**
+ * A control with an icon and no visible word: its accessible name, and the tooltip that repeats it.
+ *
+ * Generated copy of local_dimensionskit: change it there and run mdl kit sync, never here.
+ *
+ * @module     enrol_apply/dimensionskit/IconButton
+ * @copyright  2026 Anderson Blaine
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+import { Counter } from "./Counter";
+import { Icon } from "./Icon";
+const IconButton = /* @__PURE__ */ __name(({
+  assets,
+  icon,
+  label,
+  tip,
+  chevron = false,
+  badge,
+  pressed,
+  popup,
+  expanded,
+  controls,
+  onClick,
+  onKeyDown,
+  ref
+}) => /* @__PURE__ */ jsxDEV(
+  "button",
+  {
+    type: "button",
+    className: "enrol-apply-kit-iconbtn",
+    "aria-label": label,
+    "data-enrol-apply-kit-tip": tip ?? label,
+    "aria-pressed": pressed,
+    "aria-haspopup": popup,
+    "aria-expanded": expanded,
+    "aria-controls": controls,
+    ref,
+    onClick,
+    onKeyDown,
+    children: [
+      /* @__PURE__ */ jsxDEV(Icon, { assets, name: icon }, void 0, false, {
+        fileName: "public/enrol/apply/js/esm/src/dimensionskit/IconButton.tsx",
+        lineNumber: 75,
+        columnNumber: 9
+      }),
+      chevron ? /* @__PURE__ */ jsxDEV(Icon, { assets, name: "chevron", className: "enrol-apply-kit-chevron" }, void 0, false, {
+        fileName: "public/enrol/apply/js/esm/src/dimensionskit/IconButton.tsx",
+        lineNumber: 76,
+        columnNumber: 20
+      }) : null,
+      /* @__PURE__ */ jsxDEV(Counter, { value: badge, loud: true }, void 0, false, {
+        fileName: "public/enrol/apply/js/esm/src/dimensionskit/IconButton.tsx",
+        lineNumber: 77,
+        columnNumber: 9
+      })
+    ]
+  },
+  void 0,
+  true,
+  {
+    fileName: "public/enrol/apply/js/esm/src/dimensionskit/IconButton.tsx",
+    lineNumber: 62,
+    columnNumber: 5
+  }
+), "IconButton");
+export {
+  IconButton
+};
+//# sourceMappingURL=IconButton.dev.js.map

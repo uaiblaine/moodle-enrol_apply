@@ -1965,29 +1965,19 @@ body.path-enrol-apply:not(.jsenabled) .enrol_apply-accordion .collapse {
 /* The course report's React view (R4, Moodle 5.3; js/esm/src/report). Its root is the shell's
    wrapper, which carries data-enrol-apply-report and so the report's tokens above; these are the
    further tokens of the Design System the view paints with (tokens.md), each the family name, then
-   Bootstrap's, then Bootstrap 5.3's light default. Every layer the view opens is drawn inside this
-   root, so no other root is needed. */
+   Bootstrap's, then Bootstrap 5.3's light default. The filter bar has its own, at the end of this file. */
 .enrol_apply-rview {
     --enrol-apply-surface-alt: var(--dimensions-surface-alt, var(--bs-tertiary-bg, #f8f9fa));
     --enrol-apply-hover: var(--dimensions-hover, var(--bs-primary-bg-subtle, #cfe2ff));
-    --enrol-apply-pressed: var(--dimensions-pressed, color-mix(in srgb, var(--enrol-apply-brand-tint) 85%, var(--enrol-apply-surface)));
     --enrol-apply-ink-strong: var(--dimensions-ink-strong, var(--bs-emphasis-color, #000));
     --enrol-apply-ink-faint: var(--dimensions-ink-faint, var(--bs-tertiary-color, rgba(33, 37, 41, .5)));
     --enrol-apply-accent: var(--dimensions-accent, var(--bs-link-color, #0f6cbf));
     --enrol-apply-focus-ring: var(--dimensions-focus-ring, var(--bs-emphasis-color, #000));
     --enrol-apply-focus-width: var(--dimensions-focus-width, 2px);
-    --enrol-apply-radius-xl: var(--dimensions-radius-xl, 16px);
     --enrol-apply-motion-fast: var(--dimensions-motion-fast, 150ms);
     --enrol-apply-motion-base: var(--dimensions-motion-base, 250ms);
     --enrol-apply-motion-ease: var(--dimensions-motion-ease, cubic-bezier(.4, 0, .2, 1));
-    --enrol-apply-bar-inner: 2rem;
     color: var(--enrol-apply-ink);
-}
-
-@media (pointer: coarse) {
-    .enrol_apply-rview {
-        --enrol-apply-bar-inner: 2.25rem;
-    }
 }
 
 .enrol_apply-rview .enrol_apply-rview-tablelink {
@@ -2029,12 +2019,6 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
         position: static;
         visibility: visible;
     }
-}
-
-.enrol_apply-rview .enrol_apply-rview-icon {
-    flex: none;
-    height: 1rem;
-    width: 1rem;
 }
 
 .enrol_apply-rview :focus-visible {
@@ -2297,709 +2281,6 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
 
 .enrol_apply-rview .enrol_apply-rview-input {
     margin-top: 0.375rem;
-}
-
-/* Segmented control (segmented-control.md). */
-.enrol_apply-rview .enrol_apply-rview-seg {
-    color: var(--enrol-apply-ink-muted);
-    background: var(--enrol-apply-surface-inset);
-    border: 1px solid transparent;
-    border-radius: var(--enrol-apply-radius-lg);
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0.125rem;
-    padding: 0.1875rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-seg-cell {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: var(--enrol-apply-radius-md);
-    color: var(--enrol-apply-ink-muted);
-    display: inline-flex;
-    font-size: 0.875rem;
-    font-weight: 500;
-    gap: 0.375rem;
-    height: var(--enrol-apply-bar-inner);
-    padding: 0 0.75rem;
-    transition:
-        background-color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease),
-        color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease);
-}
-
-.enrol_apply-rview .enrol_apply-rview-seg-cell:hover {
-    color: var(--enrol-apply-ink);
-    transition-duration: var(--enrol-apply-motion-fast);
-}
-
-.enrol_apply-rview .enrol_apply-rview-seg-cell[aria-checked="true"] {
-    background: var(--enrol-apply-surface);
-    box-shadow: var(--enrol-apply-elevation-sm);
-    color: var(--enrol-apply-ink);
-    font-weight: 600;
-}
-
-.enrol_apply-rview .enrol_apply-rview-seg--small .enrol_apply-rview-seg-cell {
-    font-size: 0.8125rem;
-    height: 1.75rem;
-    padding: 0 0.5rem;
-}
-
-/* Filter bar (filter-bar.md, icon-button.md, counter.md, tooltip.md). */
-.enrol_apply-rview .enrol_apply-rview-bar {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-    position: relative;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar-spacer {
-    flex: 1 1 0;
-}
-
-/* The row of controls (the cluster, then the search's capsule) is the panel's anchor, so the panel
-   hangs under the controls and never under the chips row below them. */
-.enrol_apply-rview .enrol_apply-rview-bar-controls {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    justify-content: flex-end;
-    margin-inline-start: auto;
-    position: relative;
-}
-
-/* A button that opens a menu and its menu: the menu hangs under the button, at its end. */
-.enrol_apply-rview .enrol_apply-rview-anchor {
-    display: inline-flex;
-    position: relative;
-}
-
-/* A view drawing a body of its own leaves a menu out (the queue's "By course" view has no Columns). */
-.enrol_apply-rview .enrol_apply-rview-anchor[hidden] {
-    display: none;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar-cluster {
-    color: var(--enrol-apply-ink-muted);
-    align-items: center;
-    background: var(--enrol-apply-surface-inset);
-    border-radius: var(--enrol-apply-radius-lg);
-    display: inline-flex;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar-count {
-    color: var(--enrol-apply-ink-muted);
-    font-size: 0.875rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    padding: 0 0.5rem 0 0.75rem;
-    white-space: nowrap;
-}
-
-.enrol_apply-rview .enrol_apply-rview-capsule {
-    color: var(--enrol-apply-ink-muted);
-    align-items: center;
-    background: var(--enrol-apply-surface);
-    border: 1px solid var(--enrol-apply-line);
-    border-radius: var(--enrol-apply-radius-lg);
-    box-shadow: var(--enrol-apply-elevation-sm);
-    display: inline-flex;
-    gap: 0.125rem;
-    padding: 0.1875rem;
-    position: relative;
-}
-
-.enrol_apply-rview .enrol_apply-rview-iconbtn {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: var(--enrol-apply-radius-md);
-    color: var(--enrol-apply-ink-muted);
-    display: inline-flex;
-    gap: 0.125rem;
-    height: var(--enrol-apply-bar-inner);
-    justify-content: center;
-    min-width: var(--enrol-apply-bar-inner);
-    padding: 0 0.375rem;
-    position: relative;
-    transition:
-        background-color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease),
-        color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease);
-}
-
-.enrol_apply-rview .enrol_apply-rview-iconbtn:hover {
-    background: var(--enrol-apply-surface-alt);
-    color: var(--enrol-apply-ink);
-    transition-duration: var(--enrol-apply-motion-fast);
-}
-
-.enrol_apply-rview .enrol_apply-rview-iconbtn[aria-expanded="true"] {
-    background: var(--enrol-apply-brand-tint);
-    color: var(--enrol-apply-brand-ink);
-}
-
-.enrol_apply-rview .enrol_apply-rview-chevron {
-    height: 0.75rem;
-    width: 0.75rem;
-}
-
-/* The tooltip naming an icon button or the eraser after 100 ms of rest on hover or keyboard focus
-   (tooltip.md): the balloon above the host, wrapping at 260 px, with its arrow; the host's aria-label is
-   the name. Never while the host's own menu or panel is open. */
-.enrol_apply-rview [data-enrol-apply-tip]::after,
-.enrol_apply-rview [data-enrol-apply-tip]::before {
-    left: 50%;
-    opacity: 0;
-    pointer-events: none;
-    position: absolute;
-    transition: opacity var(--enrol-apply-motion-fast) ease;
-}
-
-.enrol_apply-rview [data-enrol-apply-tip]::after {
-    background: var(--enrol-apply-ink);
-    border-radius: var(--enrol-apply-radius-sm);
-    bottom: calc(100% + 0.5rem);
-    box-shadow: 0 0.5rem 1rem var(--enrol-apply-shadow);
-    color: var(--enrol-apply-surface);
-    content: attr(data-enrol-apply-tip);
-    font-size: 0.75rem;
-    font-weight: 400;
-    line-height: 1.35;
-    max-width: 16.25rem;
-    padding: 0.35rem 0.55rem;
-    text-align: center;
-    transform: translateX(-50%);
-    white-space: normal;
-    width: max-content;
-    z-index: 20;
-}
-
-.enrol_apply-rview [data-enrol-apply-tip]::before {
-    border: 5px solid transparent;
-    border-top-color: var(--enrol-apply-ink);
-    bottom: calc(100% - 0.125rem);
-    content: "";
-    margin-left: -5px;
-    z-index: 21;
-}
-
-.enrol_apply-rview [data-enrol-apply-tip]:not([aria-expanded="true"]):hover::after,
-.enrol_apply-rview [data-enrol-apply-tip]:not([aria-expanded="true"]):hover::before,
-.enrol_apply-rview [data-enrol-apply-tip]:not([aria-expanded="true"]):focus-visible::after,
-.enrol_apply-rview [data-enrol-apply-tip]:not([aria-expanded="true"]):focus-visible::before {
-    opacity: 1;
-    transition-delay: 100ms;
-}
-
-/* The search's capsule ends the bar: the balloons of its button and of the eraser line up with their
-   host's end edge, so they stay over the bar, the arrow still over the host's middle. */
-.enrol_apply-rview .enrol_apply-rview-searchcap [data-enrol-apply-tip]::after {
-    left: auto;
-    right: 0;
-    transform: none;
-}
-
-.enrol_apply-rview .enrol_apply-rview-badge {
-    background: var(--enrol-apply-brand-fill);
-    border-radius: 50rem;
-    color: var(--enrol-apply-on-brand-fill);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    height: 1rem;
-    line-height: 1rem;
-    min-width: 1rem;
-    padding: 0 0.25rem;
-    position: absolute;
-    right: -0.25rem;
-    text-align: center;
-    top: -0.25rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-search {
-    align-items: center;
-    background: var(--enrol-apply-surface-inset);
-    border-radius: var(--enrol-apply-radius-md);
-    color: var(--enrol-apply-ink-muted);
-    display: inline-flex;
-    gap: 0.375rem;
-    height: var(--enrol-apply-bar-inner);
-    padding: 0 0.5rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-search:focus-within {
-    outline: var(--enrol-apply-focus-width) solid var(--enrol-apply-focus-ring);
-    outline-offset: 2px;
-}
-
-.enrol_apply-rview .enrol_apply-rview-search input {
-    appearance: none;
-    background: transparent;
-    border: 0;
-    color: var(--enrol-apply-ink);
-    font-size: 0.875rem;
-    min-width: 60px;
-    outline: none;
-    width: 190px;
-}
-
-/* The browser's own clear button goes: the eraser is the one control that clears, and never a cross. */
-.enrol_apply-rview .enrol_apply-rview-search input::-webkit-search-cancel-button {
-    display: none;
-}
-
-.enrol_apply-rview .enrol_apply-rview-eraser {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: var(--enrol-apply-radius-xs);
-    color: var(--enrol-apply-ink-muted);
-    display: inline-flex;
-    flex: none;
-    height: 1.5rem;
-    justify-content: center;
-    margin-inline-end: -0.25rem;
-    padding: 0;
-    position: relative;
-    transition:
-        background-color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease),
-        color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease);
-    width: 1.5rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-eraser:hover {
-    background: var(--enrol-apply-surface-alt);
-    color: var(--enrol-apply-ink);
-    transition-duration: var(--enrol-apply-motion-fast);
-}
-
-.enrol_apply-rview .enrol_apply-rview-eraser:focus-visible {
-    outline: var(--enrol-apply-focus-width) solid var(--enrol-apply-focus-ring);
-    outline-offset: 0.125rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-spin {
-    border: 2px solid var(--enrol-apply-line);
-    border-radius: 50%;
-    border-top-color: var(--enrol-apply-brand-fill);
-    flex: none;
-    height: 0.875rem;
-    width: 0.875rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .enrol_apply-rview .enrol_apply-rview-spin {
-        animation: enrol_apply-rview-spin 700ms linear infinite;
-    }
-}
-
-@keyframes enrol_apply-rview-spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-/* Chips (chip.md). */
-.enrol_apply-rview .enrol_apply-rview-chips {
-    align-items: center;
-    display: flex;
-    flex: 1 0 100%;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-chips[hidden] {
-    display: none;
-}
-
-.enrol_apply-rview .enrol_apply-rview-chip {
-    align-items: center;
-    background: var(--enrol-apply-brand-tint);
-    border: 1px solid var(--enrol-apply-brand-edge);
-    border-radius: var(--enrol-apply-radius-sm);
-    color: var(--enrol-apply-brand-ink);
-    display: inline-flex;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    gap: 0.375rem;
-    height: 1.75rem;
-    max-width: 100%;
-    padding: 0 0.375rem 0 0.5rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-chip span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.enrol_apply-rview .enrol_apply-rview-chip .enrol_apply-rview-icon {
-    height: 0.75rem;
-    width: 0.75rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-clearall {
-    background: none;
-    border: 0;
-    color: var(--enrol-apply-ink);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    padding: 0 0.25rem;
-    text-decoration: underline;
-}
-
-/* Menus (menu.md) and the filter panel (filter-panel.md, panel-popover-sheet.md). A menu hangs under
-   its own button (its anchor), the panel under the row of controls; both at that box's end. */
-.enrol_apply-rview .enrol_apply-rview-menu,
-.enrol_apply-rview .enrol_apply-rview-fpanel {
-    color: var(--enrol-apply-ink);
-    background: var(--enrol-apply-surface);
-    border: 1px solid var(--enrol-apply-line);
-    box-shadow: var(--enrol-apply-elevation-md);
-    max-height: 70vh;
-    position: absolute;
-    right: 0;
-    top: calc(100% + 0.375rem);
-    z-index: 20;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu {
-    border-radius: var(--enrol-apply-radius-md);
-    min-width: 13.75rem;
-    overflow: auto;
-    padding: 0.25rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu[hidden],
-.enrol_apply-rview .enrol_apply-rview-fpanel[hidden] {
-    display: none;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-sep {
-    background: var(--enrol-apply-line);
-    height: 1px;
-    margin: 0.25rem 0;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-item {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: var(--enrol-apply-radius-xs);
-    color: var(--enrol-apply-ink);
-    display: flex;
-    font-size: 0.875rem;
-    gap: 0.5rem;
-    min-height: 2rem;
-    padding: 0.25rem 0.5rem;
-    text-align: start;
-    text-decoration: none;
-    transition:
-        background-color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease),
-        color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease);
-    width: 100%;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-item:hover {
-    background: var(--enrol-apply-hover);
-    color: var(--enrol-apply-brand-ink);
-    transition-duration: var(--enrol-apply-motion-fast);
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-item:active {
-    background: var(--enrol-apply-pressed);
-    color: var(--enrol-apply-brand-ink);
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-item:focus-visible {
-    outline-offset: -2px;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-item[aria-disabled="true"] {
-    background: transparent;
-    color: var(--enrol-apply-ink-faint);
-    cursor: default;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-item[aria-checked="true"] {
-    font-weight: 600;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-item > .enrol_apply-rview-icon:first-child {
-    color: var(--enrol-apply-ink-muted);
-    transition:
-        color var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease),
-        transform var(--enrol-apply-motion-base) var(--enrol-apply-motion-ease);
-}
-
-/* On hover the leading icon takes the item's ink and moves 2 px towards the label (hover.md). */
-.enrol_apply-rview .enrol_apply-rview-menu-item:not([aria-disabled="true"]):hover > .enrol_apply-rview-icon:first-child {
-    color: var(--enrol-apply-brand-ink);
-    transform: translateX(0.125rem);
-    transition-duration: var(--enrol-apply-motion-fast);
-}
-
-/* RTLCSS does not mirror transform, so the shift towards the label needs its own direction. */
-.dir-rtl .enrol_apply-rview .enrol_apply-rview-menu-item:not([aria-disabled="true"]):hover > .enrol_apply-rview-icon:first-child {
-    transform: translateX(-0.125rem);
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-label {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-hint {
-    color: var(--enrol-apply-ink-muted);
-    font-size: 0.75rem;
-    font-weight: 400;
-}
-
-.enrol_apply-rview .enrol_apply-rview-tick {
-    color: var(--enrol-apply-brand-ink);
-    visibility: hidden;
-}
-
-.enrol_apply-rview .enrol_apply-rview-menu-item[aria-checked="true"] .enrol_apply-rview-tick {
-    visibility: visible;
-}
-
-.enrol_apply-rview .enrol_apply-rview-box {
-    align-items: center;
-    border: 1px solid var(--enrol-apply-control-line);
-    border-radius: var(--enrol-apply-radius-xs);
-    display: inline-flex;
-    flex: none;
-    height: 1rem;
-    justify-content: center;
-    width: 1rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-box .enrol_apply-rview-icon {
-    color: var(--enrol-apply-on-brand-fill);
-    height: 0.75rem;
-    visibility: hidden;
-    width: 0.75rem;
-}
-
-.enrol_apply-rview [aria-checked="true"] > .enrol_apply-rview-box,
-.enrol_apply-rview [aria-pressed="true"] > .enrol_apply-rview-box {
-    color: var(--enrol-apply-on-brand-fill);
-    background: var(--enrol-apply-brand-fill);
-    border-color: var(--enrol-apply-brand-fill);
-}
-
-.enrol_apply-rview [aria-checked="true"] > .enrol_apply-rview-box .enrol_apply-rview-icon,
-.enrol_apply-rview [aria-pressed="true"] > .enrol_apply-rview-box .enrol_apply-rview-icon {
-    visibility: visible;
-}
-
-.enrol_apply-rview .enrol_apply-rview-fpanel {
-    border-radius: var(--enrol-apply-radius-lg);
-    display: flex;
-    flex-direction: column;
-    max-width: 100%;
-    min-width: 18.75rem;
-    width: 24rem;
-}
-
-/* The groups scroll; the foot stays in view under them. */
-.enrol_apply-rview .enrol_apply-rview-fpanel-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 0.75rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-fgroup {
-    margin-bottom: 0.75rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-fpanel-head {
-    color: var(--enrol-apply-ink-muted);
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 0 0 0.375rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-fpanel-opts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-fpanel-opt {
-    align-items: center;
-    background: var(--enrol-apply-surface);
-    border: 1px solid var(--enrol-apply-control-line);
-    border-radius: var(--enrol-apply-radius-sm);
-    color: var(--enrol-apply-ink);
-    display: inline-flex;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    gap: 0.375rem;
-    line-height: 1.25;
-    /* A minimum, not a height: an admission route's label is a sentence, and wraps in the panel. */
-    min-height: 1.75rem;
-    padding: 0.1875rem 0.5rem;
-    text-align: left;
-}
-
-.enrol_apply-rview .enrol_apply-rview-fpanel-opt[aria-checked="true"] {
-    background: var(--enrol-apply-brand-tint);
-    border-color: var(--enrol-apply-brand-edge);
-    color: var(--enrol-apply-brand-ink);
-}
-
-.enrol_apply-rview .enrol_apply-rview-optlist {
-    border: 1px solid var(--enrol-apply-line);
-    border-radius: var(--enrol-apply-radius-md);
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    margin-top: 0.375rem;
-    max-height: 15rem;
-    overflow-y: auto;
-    padding: 0.25rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-optrow {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: var(--enrol-apply-radius-xs);
-    color: var(--enrol-apply-ink);
-    display: flex;
-    font-size: 0.8125rem;
-    gap: 0.5rem;
-    min-height: 2rem;
-    padding: 0 0.5rem;
-    text-align: start;
-}
-
-.enrol_apply-rview .enrol_apply-rview-optrow:hover {
-    color: var(--enrol-apply-brand-ink);
-    background: var(--enrol-apply-hover);
-}
-
-.enrol_apply-rview .enrol_apply-rview-optrow[aria-pressed="true"] {
-    font-weight: 600;
-}
-
-/* An option's quiet count (counter.md): beside its label in an option, at the row's end in a searched list. */
-.enrol_apply-rview .enrol_apply-rview-optcount {
-    color: var(--enrol-apply-ink-muted);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-}
-
-.enrol_apply-rview .enrol_apply-rview-optrow .enrol_apply-rview-optcount {
-    margin-inline-start: auto;
-}
-
-/* A searched list's field and, for the groups, the grouping select beside it (RP-D23). */
-.enrol_apply-rview .enrol_apply-rview-find {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-find .enrol_apply-rview-input {
-    flex: 1 1 10rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-grouping {
-    flex: 0 1 auto;
-    margin-top: 0.375rem;
-    width: auto;
-}
-
-/* A menu's heading (menu.md): the Columns menu's sets. */
-.enrol_apply-rview .enrol_apply-rview-menu-head {
-    color: var(--enrol-apply-ink-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 0.375rem 0.5rem 0.125rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-fpanel-foot {
-    border-top: 1px solid var(--enrol-apply-line);
-    display: flex;
-    flex: none;
-    gap: 0.5rem;
-    justify-content: space-between;
-    padding: 0.75rem;
-}
-
-.enrol_apply-rview .enrol_apply-rview-fpanel-foot .btn {
-    min-height: 2rem;
-}
-
-/* The bar's narrow step (filter-line contract, section 2), written by Bar.tsx while the view's own
-   container is under 576 px: the controls on a line of their own, the scope on the next one with its
-   cells sharing the width, the chips after it. The menus hang from the controls' end, not from their
-   button (220 px under a button near the start would leave the screen), and the panel is a sheet from
-   the bottom of the screen. While the search is open the cluster hides and the field takes the line. */
-.enrol_apply-rview .enrol_apply-rview-bar--narrow > .enrol_apply-rview-bar-spacer {
-    display: none;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow > .enrol_apply-rview-bar-controls {
-    flex: 1 0 100%;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow > .enrol_apply-rview-seg {
-    display: flex;
-    flex: 1 0 100%;
-    order: 1;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow > .enrol_apply-rview-seg .enrol_apply-rview-seg-cell {
-    flex: 1 1 0;
-    justify-content: center;
-    min-width: 0;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow > .enrol_apply-rview-chips {
-    order: 2;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow .enrol_apply-rview-capsule,
-.enrol_apply-rview .enrol_apply-rview-bar--narrow .enrol_apply-rview-anchor {
-    position: static;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow.enrol_apply-rview-bar--searching .enrol_apply-rview-bar-cluster {
-    display: none;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow.enrol_apply-rview-bar--searching .enrol_apply-rview-searchcap,
-.enrol_apply-rview .enrol_apply-rview-bar--narrow.enrol_apply-rview-bar--searching .enrol_apply-rview-search {
-    flex: 1 1 0;
-    min-width: 0;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow .enrol_apply-rview-search input {
-    flex: 1 1 auto;
-    width: auto;
-}
-
-.enrol_apply-rview .enrol_apply-rview-bar--narrow .enrol_apply-rview-fpanel {
-    border-radius: var(--enrol-apply-radius-xl) var(--enrol-apply-radius-xl) 0 0;
-    bottom: 0;
-    left: 0;
-    max-height: 80vh;
-    position: fixed;
-    right: 0;
-    top: auto;
-    width: auto;
-    z-index: 1050;
 }
 
 /* The bounded grid (section 5b): the frame scrolls both ways, the heading row and the Applicant
@@ -3390,18 +2671,6 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     width: auto;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .enrol_apply-rview .enrol_apply-rview-seg-cell,
-    .enrol_apply-rview .enrol_apply-rview-iconbtn,
-    .enrol_apply-rview .enrol_apply-rview-eraser,
-    .enrol_apply-rview .enrol_apply-rview-menu-item,
-    .enrol_apply-rview .enrol_apply-rview-menu-item > .enrol_apply-rview-icon:first-child,
-    .enrol_apply-rview [data-enrol-apply-tip]::after,
-    .enrol_apply-rview [data-enrol-apply-tip]::before {
-        transition: none;
-    }
-}
-
 /* The scenarios above a new method's settings form (template instance_presets): one card a row on a
    phone, two from 576 px, four from 1200 px. A panel: 12 px, a 1 px edge, no elevation. The chosen
    card's edge is thicker as well as tinted, and its link reads "Chosen", so the state is not told by
@@ -3748,3 +3017,921 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     font-size: 0.875rem;
     margin: 0.5rem 0 0;
 }
+
+/* mdl kit: start. Generated copy of local_dimensionskit: change it there, never here. */
+
+/* The tokens, on the bar, on every layer that can leave it, and on the -root class for a part drawn outside a bar.
+   Each reads the family's name, then Bootstrap's, then a literal, and no rule below holds a colour of its own. */
+.enrol-apply-kit-bar,
+.enrol-apply-kit-menu,
+.enrol-apply-kit-fpanel,
+.enrol-apply-kit-root {
+    --enrol-apply-kit-surface: var(--dimensions-surface, var(--bs-body-bg, #fff));
+    --enrol-apply-kit-surface-alt: var(--dimensions-surface-alt, var(--bs-tertiary-bg, #f8f9fa));
+    --enrol-apply-kit-surface-inset: var(--dimensions-surface-inset, var(--bs-secondary-bg, #e9ecef));
+    --enrol-apply-kit-line: var(--dimensions-line, var(--bs-border-color, #dee2e6));
+    --enrol-apply-kit-control-line: var(--dimensions-control-line, var(--bs-gray-500, #8f959e));
+    --enrol-apply-kit-ink: var(--dimensions-ink, var(--bs-body-color, #1d2125));
+    --enrol-apply-kit-ink-muted: var(--dimensions-ink-muted, var(--bs-secondary-color, rgba(29, 33, 37, .75)));
+    --enrol-apply-kit-ink-faint: var(--dimensions-ink-faint, var(--bs-tertiary-color, rgba(29, 33, 37, .5)));
+    --enrol-apply-kit-brand-fill: var(--dimensions-brand-fill, var(--bs-primary, #0f6cbf));
+    --enrol-apply-kit-on-brand-fill: var(--dimensions-on-brand-fill, #fff);
+    --enrol-apply-kit-brand-ink: var(--dimensions-brand-ink, var(--bs-primary-text-emphasis, #062b4c));
+    --enrol-apply-kit-brand-tint: var(--dimensions-brand-tint, var(--bs-primary-bg-subtle, #cfe2f2));
+    --enrol-apply-kit-brand-edge: var(--dimensions-brand-edge, var(--bs-primary-border-subtle, #9fc4e5));
+    --enrol-apply-kit-danger-ink: var(--dimensions-danger-ink, var(--bs-danger-text-emphasis, #51140d));
+    --enrol-apply-kit-danger-tint: var(--dimensions-danger-tint, var(--bs-danger-bg-subtle, #f4d6d2));
+    --enrol-apply-kit-hover:
+        var(
+            --dimensions-hover,
+            color-mix(in srgb, var(--enrol-apply-kit-brand-tint) 55%, var(--enrol-apply-kit-surface))
+        );
+    --enrol-apply-kit-pressed:
+        var(
+            --dimensions-pressed,
+            color-mix(in srgb, var(--enrol-apply-kit-brand-tint) 85%, var(--enrol-apply-kit-surface))
+        );
+    --enrol-apply-kit-focus-ring: var(--dimensions-focus-ring, var(--bs-emphasis-color, #000));
+    --enrol-apply-kit-focus-width: var(--dimensions-focus-width, 2px);
+    --enrol-apply-kit-radius-xs: var(--dimensions-radius-xs, 4px);
+    --enrol-apply-kit-radius-sm: var(--dimensions-radius-sm, 6px);
+    --enrol-apply-kit-radius-md: var(--dimensions-radius-md, 8px);
+    --enrol-apply-kit-radius-lg: var(--dimensions-radius-lg, 12px);
+    --enrol-apply-kit-radius-xl: var(--dimensions-radius-xl, 16px);
+    --enrol-apply-kit-elevation-sm:
+        var(
+            --dimensions-elevation-sm,
+            0 1px 2px rgba(7, 0, 147, .08),
+            0 1px 3px rgba(7, 0, 147, .06)
+        );
+    --enrol-apply-kit-elevation-md: var(--dimensions-elevation-md, 0 4px 12px rgba(7, 0, 147, .1));
+    --enrol-apply-kit-shadow: var(--dimensions-shadow, rgba(0, 0, 0, .1));
+    --enrol-apply-kit-motion-fast: var(--dimensions-motion-fast, 150ms);
+    --enrol-apply-kit-motion-base: var(--dimensions-motion-base, 250ms);
+    --enrol-apply-kit-motion-ease: var(--dimensions-motion-ease, cubic-bezier(.4, 0, .2, 1));
+    --enrol-apply-kit-bar-inner: 2rem;
+}
+
+/* The dark mode's shadows, the only values of the kit's own that it must undo. */
+[data-bs-theme="dark"] .enrol-apply-kit-bar,
+[data-bs-theme="dark"] .enrol-apply-kit-menu,
+[data-bs-theme="dark"] .enrol-apply-kit-fpanel,
+[data-bs-theme="dark"] .enrol-apply-kit-root {
+    --enrol-apply-kit-elevation-sm: var(--dimensions-elevation-sm, 0 1px 2px rgba(0, 0, 0, .5));
+    --enrol-apply-kit-elevation-md: var(--dimensions-elevation-md, 0 4px 12px rgba(0, 0, 0, .55));
+    --enrol-apply-kit-shadow: var(--dimensions-shadow, rgba(0, 0, 0, .5));
+}
+
+@media (pointer: coarse) {
+    .enrol-apply-kit-bar,
+    .enrol-apply-kit-menu,
+    .enrol-apply-kit-fpanel,
+    .enrol-apply-kit-root {
+        --enrol-apply-kit-bar-inner: 2.25rem;
+    }
+}
+
+/* An icon as core's renderer wrote it, at the size of the control it is in. The outer element's font size is the
+   icon's size, so a control changes one property and an image icon follows it too. */
+.enrol-apply-kit-icon {
+    display: inline-flex;
+    flex: none;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.enrol-apply-kit-icon .icon {
+    font-size: 1em;
+    height: 1em;
+    margin: 0;
+    padding: 0;
+    width: 1em;
+}
+
+/* The bar. */
+.enrol-apply-kit-bar {
+    align-items: center;
+    color: var(--enrol-apply-kit-ink);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    position: relative;
+}
+
+.enrol-apply-kit-bar-spacer {
+    flex: 1 1 0;
+}
+
+/* The row of controls is the panel's anchor, so the panel hangs under it and never under the chips. */
+.enrol-apply-kit-bar-controls {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    position: relative;
+}
+
+.enrol-apply-kit-bar-cluster {
+    align-items: center;
+    background: var(--enrol-apply-kit-surface-inset);
+    border-radius: var(--enrol-apply-kit-radius-lg);
+    color: var(--enrol-apply-kit-ink-muted);
+    display: inline-flex;
+    min-height: calc(var(--enrol-apply-kit-bar-inner) + 0.5rem);
+}
+
+.enrol-apply-kit-bar-count {
+    color: var(--enrol-apply-kit-ink-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    padding-block: 0;
+    padding-inline: 0.75rem 0.5rem;
+    white-space: nowrap;
+}
+
+.enrol-apply-kit-bar-count:empty {
+    padding: 0;
+}
+
+.enrol-apply-kit-capsule {
+    align-items: center;
+    background: var(--enrol-apply-kit-surface);
+    border: 1px solid var(--enrol-apply-kit-line);
+    border-radius: var(--enrol-apply-kit-radius-lg);
+    box-shadow: var(--enrol-apply-kit-elevation-sm);
+    color: var(--enrol-apply-kit-ink-muted);
+    display: inline-flex;
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    position: relative;
+}
+
+/* A button and the menu that hangs under it, at its end. */
+.enrol-apply-kit-anchor {
+    display: inline-flex;
+    position: relative;
+}
+
+/* The focus ring of every control the kit draws. */
+.enrol-apply-kit-iconbtn:focus-visible,
+.enrol-apply-kit-seg-cell:focus-visible,
+.enrol-apply-kit-eraser:focus-visible,
+.enrol-apply-kit-chip:focus-visible,
+.enrol-apply-kit-clearall:focus-visible,
+.enrol-apply-kit-fpanel-opt:focus-visible,
+.enrol-apply-kit-search-field:focus-within {
+    outline: var(--enrol-apply-kit-focus-width) solid var(--enrol-apply-kit-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Inwards where the items touch each other, or their container clips. */
+.enrol-apply-kit-menu .enrol-apply-kit-menu-item:focus-visible,
+.enrol-apply-kit-fpanel-row:focus-visible {
+    outline: var(--enrol-apply-kit-focus-width) solid var(--enrol-apply-kit-focus-ring);
+    outline-offset: -2px;
+}
+
+/* Icon button. */
+.enrol-apply-kit-iconbtn {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--enrol-apply-kit-radius-md);
+    color: var(--enrol-apply-kit-ink-muted);
+    display: inline-flex;
+    gap: 0.125rem;
+    height: var(--enrol-apply-kit-bar-inner);
+    justify-content: center;
+    min-width: var(--enrol-apply-kit-bar-inner);
+    padding: 0 0.375rem;
+    position: relative;
+}
+
+.enrol-apply-kit-iconbtn:hover {
+    background: var(--enrol-apply-kit-surface-alt);
+    color: var(--enrol-apply-kit-ink);
+}
+
+.enrol-apply-kit-iconbtn[aria-pressed="true"],
+.enrol-apply-kit-iconbtn[aria-expanded="true"] {
+    background: var(--enrol-apply-kit-brand-tint);
+    color: var(--enrol-apply-kit-brand-ink);
+}
+
+.enrol-apply-kit-chevron {
+    font-size: 0.75rem;
+}
+
+/* Counters. */
+.enrol-apply-kit-counter {
+    color: var(--enrol-apply-kit-ink-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.enrol-apply-kit-badge {
+    background: var(--enrol-apply-kit-brand-fill);
+    border-radius: 50rem;
+    color: var(--enrol-apply-kit-on-brand-fill);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    height: 1rem;
+    inset-inline-end: -0.25rem;
+    line-height: 1rem;
+    min-width: 1rem;
+    padding: 0 0.25rem;
+    position: absolute;
+    text-align: center;
+    top: -0.25rem;
+}
+
+.enrol-apply-kit-badge[hidden] {
+    display: none;
+}
+
+/* Tooltip: the balloon over its host with the arrow between them. Never while the host's own layer is open. */
+[data-enrol-apply-kit-tip]::after,
+[data-enrol-apply-kit-tip]::before {
+    inset-inline-start: 50%;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+[data-enrol-apply-kit-tip]::after {
+    background: var(--enrol-apply-kit-ink);
+    border-radius: var(--enrol-apply-kit-radius-sm);
+    bottom: calc(100% + 0.5rem);
+    box-shadow: 0 0.5rem 1rem var(--enrol-apply-kit-shadow);
+    color: var(--enrol-apply-kit-surface);
+    content: attr(data-enrol-apply-kit-tip);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    max-width: 16.25rem;
+    padding: 0.35rem 0.55rem;
+    text-align: center;
+    white-space: normal;
+    width: max-content;
+    z-index: 20;
+}
+
+[data-enrol-apply-kit-tip]::before {
+    border: 5px solid transparent;
+    border-top-color: var(--enrol-apply-kit-ink);
+    bottom: calc(100% - 0.125rem);
+    content: "";
+    z-index: 21;
+}
+
+/* A transform does not follow the direction, so the half step back needs its own. */
+.dir-rtl [data-enrol-apply-kit-tip]::after,
+.dir-rtl [data-enrol-apply-kit-tip]::before {
+    transform: translateX(50%);
+}
+
+/* The search ends the bar: its balloons end where their host does, and stay over the bar. */
+.enrol-apply-kit-search [data-enrol-apply-kit-tip]::after,
+.dir-rtl .enrol-apply-kit-search [data-enrol-apply-kit-tip]::after {
+    inset-inline: auto 0;
+    transform: none;
+}
+
+[data-enrol-apply-kit-tip]:not([aria-expanded="true"]):hover::after,
+[data-enrol-apply-kit-tip]:not([aria-expanded="true"]):hover::before,
+[data-enrol-apply-kit-tip]:not([aria-expanded="true"]):focus-visible::after,
+[data-enrol-apply-kit-tip]:not([aria-expanded="true"]):focus-visible::before {
+    opacity: 1;
+}
+
+/* One balloon at a time: under the pointer, the focused neighbour's goes. */
+.enrol-apply-kit-capsule:hover [data-enrol-apply-kit-tip]:not([aria-expanded="true"]):not(:hover)::after,
+.enrol-apply-kit-capsule:hover [data-enrol-apply-kit-tip]:not([aria-expanded="true"]):not(:hover)::before {
+    opacity: 0;
+}
+
+/* Segmented control. */
+.enrol-apply-kit-seg {
+    background: var(--enrol-apply-kit-surface-inset);
+    border: 1px solid transparent;
+    border-radius: var(--enrol-apply-kit-radius-lg);
+    color: var(--enrol-apply-kit-ink-muted);
+    display: inline-flex;
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    position: relative;
+}
+
+.enrol-apply-kit-seg-cell {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--enrol-apply-kit-radius-md);
+    color: var(--enrol-apply-kit-ink-muted);
+    display: inline-flex;
+    font-size: 0.875rem;
+    font-weight: 500;
+    gap: 0.375rem;
+    min-height: var(--enrol-apply-kit-bar-inner);
+    padding: 0 0.75rem;
+    position: relative;
+}
+
+.enrol-apply-kit-seg-cell[aria-checked="true"] {
+    background: var(--enrol-apply-kit-surface);
+    box-shadow: var(--enrol-apply-kit-elevation-sm);
+    color: var(--enrol-apply-kit-ink);
+    font-weight: 600;
+}
+
+.enrol-apply-kit-seg-thumb {
+    background: var(--enrol-apply-kit-surface);
+    border-radius: var(--enrol-apply-kit-radius-md);
+    box-shadow: var(--enrol-apply-kit-elevation-sm);
+    color: var(--enrol-apply-kit-ink);
+    inset-inline-start: 0;
+    position: absolute;
+    top: 0;
+}
+
+.enrol-apply-kit-seg--thumb .enrol-apply-kit-seg-cell[aria-checked="true"] {
+    background: transparent;
+    box-shadow: none;
+    color: var(--enrol-apply-kit-ink);
+}
+
+/* The search in place. */
+.enrol-apply-kit-search-field {
+    align-items: center;
+    background: var(--enrol-apply-kit-surface-inset);
+    border-radius: var(--enrol-apply-kit-radius-md);
+    color: var(--enrol-apply-kit-ink-muted);
+    display: inline-flex;
+    gap: 0.375rem;
+    height: var(--enrol-apply-kit-bar-inner);
+    padding: 0 0.5rem;
+}
+
+.enrol-apply-kit-search-field .enrol-apply-kit-search-input {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--enrol-apply-kit-ink);
+    font-size: 0.875rem;
+    min-width: 60px;
+    outline: none;
+    padding: 0;
+    width: 190px;
+}
+
+/* The eraser is the one control that clears. */
+.enrol-apply-kit-search-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.enrol-apply-kit-eraser {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--enrol-apply-kit-radius-xs);
+    color: var(--enrol-apply-kit-ink-muted);
+    display: inline-flex;
+    flex: none;
+    height: 1.5rem;
+    justify-content: center;
+    margin-inline-end: -0.25rem;
+    padding: 0;
+    position: relative;
+    width: 1.5rem;
+}
+
+.enrol-apply-kit-eraser:hover {
+    background: var(--enrol-apply-kit-surface-alt);
+    color: var(--enrol-apply-kit-ink);
+}
+
+.enrol-apply-kit-spin {
+    border: 2px solid var(--enrol-apply-kit-line);
+    border-radius: 50%;
+    border-top-color: var(--enrol-apply-kit-brand-fill);
+    flex: none;
+    height: 1rem;
+    width: 1rem;
+}
+
+/* Chips. */
+.enrol-apply-kit-chips {
+    align-items: center;
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.enrol-apply-kit-chips[hidden] {
+    display: none;
+}
+
+.enrol-apply-kit-chip {
+    align-items: center;
+    background: var(--enrol-apply-kit-brand-tint);
+    border: 1px solid var(--enrol-apply-kit-brand-edge);
+    border-radius: var(--enrol-apply-kit-radius-sm);
+    color: var(--enrol-apply-kit-brand-ink);
+    display: inline-flex;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    gap: 0.375rem;
+    height: 1.75rem;
+    max-width: 100%;
+    padding-block: 0;
+    padding-inline: 0.5rem 0.375rem;
+}
+
+.enrol-apply-kit-chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.enrol-apply-kit-chip .enrol-apply-kit-icon {
+    font-size: 0.75rem;
+}
+
+.enrol-apply-kit-clearall {
+    background: none;
+    border: 0;
+    color: var(--enrol-apply-kit-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 0 0.25rem;
+}
+
+.enrol-apply-kit-clearall:hover {
+    color: var(--enrol-apply-kit-brand-ink);
+}
+
+/* The layers: a menu under its button, the panel under the row of controls, each at that box's end. */
+.enrol-apply-kit-menu,
+.enrol-apply-kit-fpanel {
+    background: var(--enrol-apply-kit-surface);
+    border: 1px solid var(--enrol-apply-kit-line);
+    box-shadow: var(--enrol-apply-kit-elevation-md);
+    color: var(--enrol-apply-kit-ink);
+    inset-inline-end: 0;
+    max-height: 70vh;
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    z-index: 20;
+}
+
+.enrol-apply-kit-menu[hidden],
+.enrol-apply-kit-fpanel[hidden] {
+    display: none;
+}
+
+/* Menu. */
+.enrol-apply-kit-menu {
+    border-radius: var(--enrol-apply-kit-radius-md);
+    max-width: 24rem;
+    min-width: 13.75rem;
+    overflow-y: auto;
+    padding: 0.25rem;
+    width: max-content;
+}
+
+.enrol-apply-kit-menu-head {
+    color: var(--enrol-apply-kit-ink-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.375rem 0.5rem 0.125rem;
+}
+
+.enrol-apply-kit-menu-sep {
+    border-top: 1px solid var(--enrol-apply-kit-line);
+    margin: 0.25rem 0;
+}
+
+.enrol-apply-kit-menu .enrol-apply-kit-menu-item {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--enrol-apply-kit-radius-xs);
+    color: var(--enrol-apply-kit-ink);
+    display: flex;
+    font-size: 0.875rem;
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.5rem;
+    text-align: start;
+    text-decoration: none;
+    white-space: normal;
+    width: 100%;
+}
+
+.enrol-apply-kit-menu .enrol-apply-kit-menu-item[aria-checked="true"] {
+    font-weight: 600;
+}
+
+.enrol-apply-kit-menu-item > .enrol-apply-kit-icon:first-child {
+    color: var(--enrol-apply-kit-ink-muted);
+}
+
+.enrol-apply-kit-menu .enrol-apply-kit-menu-item:hover {
+    background: var(--enrol-apply-kit-hover);
+    color: var(--enrol-apply-kit-brand-ink);
+}
+
+.enrol-apply-kit-menu-item:hover > .enrol-apply-kit-icon:first-child {
+    color: var(--enrol-apply-kit-brand-ink);
+}
+
+.enrol-apply-kit-menu .enrol-apply-kit-menu-item:active {
+    background: var(--enrol-apply-kit-pressed);
+    color: var(--enrol-apply-kit-brand-ink);
+}
+
+.enrol-apply-kit-menu .enrol-apply-kit-menu-item--danger,
+.enrol-apply-kit-menu-item--danger > .enrol-apply-kit-icon:first-child,
+.enrol-apply-kit-menu-item--danger:hover > .enrol-apply-kit-icon:first-child {
+    color: var(--enrol-apply-kit-danger-ink);
+}
+
+.enrol-apply-kit-menu .enrol-apply-kit-menu-item--danger:hover {
+    background: var(--enrol-apply-kit-danger-tint);
+    color: var(--enrol-apply-kit-danger-ink);
+}
+
+.enrol-apply-kit-menu .enrol-apply-kit-menu-item[aria-disabled="true"],
+.enrol-apply-kit-menu-item[aria-disabled="true"] > .enrol-apply-kit-icon:first-child {
+    background: transparent;
+    color: var(--enrol-apply-kit-ink-faint);
+    cursor: default;
+}
+
+.enrol-apply-kit-menu-label,
+.enrol-apply-kit-fpanel-row > .enrol-apply-kit-fpanel-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.enrol-apply-kit-menu-hint {
+    color: var(--enrol-apply-kit-ink-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.enrol-apply-kit-menu-hint--new {
+    color: var(--enrol-apply-kit-brand-ink);
+    font-weight: 600;
+}
+
+.enrol-apply-kit-tick {
+    color: var(--enrol-apply-kit-brand-ink);
+    visibility: hidden;
+}
+
+[aria-checked="true"] > .enrol-apply-kit-tick {
+    visibility: visible;
+}
+
+/* The check box of a choice, in a menu or a searched list. */
+.enrol-apply-kit-box {
+    align-items: center;
+    border: 1px solid var(--enrol-apply-kit-control-line);
+    border-radius: var(--enrol-apply-kit-radius-xs);
+    display: inline-flex;
+    flex: none;
+    height: 1rem;
+    justify-content: center;
+    width: 1rem;
+}
+
+.enrol-apply-kit-box > .enrol-apply-kit-icon {
+    font-size: 0.75rem;
+    opacity: 0;
+}
+
+[aria-checked="true"] > .enrol-apply-kit-box,
+[aria-pressed="true"] > .enrol-apply-kit-box {
+    background: var(--enrol-apply-kit-brand-fill);
+    border-color: var(--enrol-apply-kit-brand-fill);
+    color: var(--enrol-apply-kit-on-brand-fill);
+}
+
+[aria-checked="true"] > .enrol-apply-kit-box > .enrol-apply-kit-icon,
+[aria-pressed="true"] > .enrol-apply-kit-box > .enrol-apply-kit-icon {
+    opacity: 1;
+}
+
+/* Filter panel: the groups scroll, the foot stays in view. */
+.enrol-apply-kit-fpanel {
+    border-radius: var(--enrol-apply-kit-radius-lg);
+    display: flex;
+    flex-direction: column;
+    min-width: 18.75rem;
+    outline: none;
+    width: 24rem;
+}
+
+.enrol-apply-kit-fpanel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.75rem;
+}
+
+.enrol-apply-kit-fpanel-group {
+    margin-bottom: 0.75rem;
+}
+
+.enrol-apply-kit-fpanel-head {
+    color: var(--enrol-apply-kit-ink-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0 0 0.375rem;
+}
+
+.enrol-apply-kit-fpanel-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.enrol-apply-kit-fpanel-opt {
+    align-items: center;
+    background: var(--enrol-apply-kit-surface);
+    border: 1px solid var(--enrol-apply-kit-control-line);
+    border-radius: var(--enrol-apply-kit-radius-sm);
+    color: var(--enrol-apply-kit-ink);
+    display: inline-flex;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    gap: 0.375rem;
+    line-height: 1.25;
+    min-height: 1.75rem;
+    padding: 0.125rem 0.5rem;
+    text-align: start;
+}
+
+.enrol-apply-kit-fpanel-opt[aria-checked="true"],
+.enrol-apply-kit-fpanel-opt[aria-pressed="true"] {
+    background: var(--enrol-apply-kit-brand-tint);
+    border-color: var(--enrol-apply-kit-brand-edge);
+    color: var(--enrol-apply-kit-brand-ink);
+}
+
+.enrol-apply-kit-fpanel-find {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.enrol-apply-kit-fpanel-find .form-control {
+    flex: 1 1 10rem;
+    width: auto;
+}
+
+.enrol-apply-kit-fpanel-find .form-select {
+    flex: 0 1 auto;
+    width: auto;
+}
+
+.enrol-apply-kit-fpanel-list {
+    border: 1px solid var(--enrol-apply-kit-line);
+    border-radius: var(--enrol-apply-kit-radius-md);
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin-top: 0.375rem;
+    max-height: 15rem;
+    overflow-y: auto;
+    padding: 0.25rem;
+}
+
+.enrol-apply-kit-fpanel-row {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--enrol-apply-kit-radius-xs);
+    color: var(--enrol-apply-kit-ink);
+    display: flex;
+    flex: none;
+    font-size: 0.8125rem;
+    gap: 0.5rem;
+    min-height: 2rem;
+    padding: 0 0.5rem;
+    text-align: start;
+}
+
+.enrol-apply-kit-fpanel-row:hover {
+    background: var(--enrol-apply-kit-hover);
+    color: var(--enrol-apply-kit-brand-ink);
+}
+
+.enrol-apply-kit-fpanel-row:active {
+    background: var(--enrol-apply-kit-pressed);
+    color: var(--enrol-apply-kit-brand-ink);
+}
+
+.enrol-apply-kit-fpanel-row[aria-pressed="true"] {
+    font-weight: 600;
+}
+
+.enrol-apply-kit-note {
+    color: var(--enrol-apply-kit-ink-muted);
+    font-size: 0.8125rem;
+    margin: 0.25rem 0;
+}
+
+.enrol-apply-kit-fpanel-foot {
+    border-top: 1px solid var(--enrol-apply-kit-line);
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
+    justify-content: space-between;
+    padding: 0.75rem;
+}
+
+.enrol-apply-kit-fpanel-foot .btn {
+    min-height: 2rem;
+}
+
+/* The narrow step: the controls on a line of their own, then the scope, its cells sharing the width, then the
+   chips. A menu hangs from the controls' end, since under a button near the start it would leave the screen. */
+.enrol-apply-kit-bar--narrow > .enrol-apply-kit-bar-spacer {
+    display: none;
+}
+
+.enrol-apply-kit-bar--narrow > .enrol-apply-kit-bar-controls {
+    flex: 1 0 100%;
+}
+
+.enrol-apply-kit-bar--narrow > .enrol-apply-kit-seg {
+    flex: 1 0 100%;
+    order: 1;
+}
+
+.enrol-apply-kit-bar--narrow > .enrol-apply-kit-seg > .enrol-apply-kit-seg-cell {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+}
+
+.enrol-apply-kit-bar--narrow > .enrol-apply-kit-chips {
+    order: 2;
+}
+
+.enrol-apply-kit-bar--narrow .enrol-apply-kit-capsule,
+.enrol-apply-kit-bar--narrow .enrol-apply-kit-anchor {
+    position: static;
+}
+
+.enrol-apply-kit-bar--narrow .enrol-apply-kit-menu {
+    max-width: 100%;
+}
+
+.enrol-apply-kit-bar--narrow.enrol-apply-kit-bar--searching .enrol-apply-kit-bar-cluster {
+    display: none;
+}
+
+.enrol-apply-kit-bar--narrow .enrol-apply-kit-search-field,
+.enrol-apply-kit-bar--narrow.enrol-apply-kit-bar--searching .enrol-apply-kit-search {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.enrol-apply-kit-bar--narrow .enrol-apply-kit-search-field .enrol-apply-kit-search-input {
+    flex: 1 1 auto;
+    width: auto;
+}
+
+.enrol-apply-kit-fpanel--sheet {
+    border-radius: var(--enrol-apply-kit-radius-xl) var(--enrol-apply-kit-radius-xl) 0 0;
+    bottom: 0;
+    inset-inline: 0;
+    max-height: 80vh;
+    position: fixed;
+    top: auto;
+    width: auto;
+    z-index: 1050;
+}
+
+/* Motion: a toggle changes at fast, a hover arrives at fast and leaves at base, a layer enters from its button's
+   side and closes at once. */
+@media (prefers-reduced-motion: no-preference) {
+    .enrol-apply-kit-iconbtn,
+    .enrol-apply-kit-eraser,
+    .enrol-apply-kit-seg-cell,
+    .enrol-apply-kit-chip,
+    .enrol-apply-kit-clearall,
+    .enrol-apply-kit-fpanel-opt,
+    .enrol-apply-kit-box {
+        transition:
+            background-color var(--enrol-apply-kit-motion-fast) var(--enrol-apply-kit-motion-ease),
+            border-color var(--enrol-apply-kit-motion-fast) var(--enrol-apply-kit-motion-ease),
+            color var(--enrol-apply-kit-motion-fast) var(--enrol-apply-kit-motion-ease);
+    }
+
+    .enrol-apply-kit-menu .enrol-apply-kit-menu-item,
+    .enrol-apply-kit-menu-item > .enrol-apply-kit-icon:first-child,
+    .enrol-apply-kit-fpanel-row {
+        transition:
+            background-color var(--enrol-apply-kit-motion-base) var(--enrol-apply-kit-motion-ease),
+            color var(--enrol-apply-kit-motion-base) var(--enrol-apply-kit-motion-ease),
+            transform var(--enrol-apply-kit-motion-base) var(--enrol-apply-kit-motion-ease);
+    }
+
+    .enrol-apply-kit-menu .enrol-apply-kit-menu-item:hover,
+    .enrol-apply-kit-menu-item:hover > .enrol-apply-kit-icon:first-child,
+    .enrol-apply-kit-fpanel-row:hover {
+        transition-duration: var(--enrol-apply-kit-motion-fast);
+    }
+
+    .enrol-apply-kit-menu-item:not([aria-disabled="true"]):hover > .enrol-apply-kit-icon:first-child {
+        transform: translateX(0.125rem);
+    }
+
+    .dir-rtl .enrol-apply-kit-menu-item:not([aria-disabled="true"]):hover > .enrol-apply-kit-icon:first-child {
+        transform: translateX(-0.125rem);
+    }
+
+    .enrol-apply-kit-chevron {
+        transition: transform var(--enrol-apply-kit-motion-base) var(--enrol-apply-kit-motion-ease);
+    }
+
+    .enrol-apply-kit-box > .enrol-apply-kit-icon {
+        transform: scale(.6);
+        transition:
+            opacity var(--enrol-apply-kit-motion-fast) var(--enrol-apply-kit-motion-ease),
+            transform var(--enrol-apply-kit-motion-base) var(--enrol-apply-kit-motion-ease);
+    }
+
+    [aria-checked="true"] > .enrol-apply-kit-box > .enrol-apply-kit-icon,
+    [aria-pressed="true"] > .enrol-apply-kit-box > .enrol-apply-kit-icon {
+        transform: none;
+    }
+
+    .enrol-apply-kit-seg-thumb {
+        transition: transform var(--enrol-apply-kit-motion-base) var(--enrol-apply-kit-motion-ease);
+    }
+
+    [data-enrol-apply-kit-tip]::after,
+    [data-enrol-apply-kit-tip]::before {
+        transition: opacity var(--enrol-apply-kit-motion-fast) ease;
+    }
+
+    .enrol-apply-kit-menu:not([hidden]),
+    .enrol-apply-kit-fpanel:not([hidden]),
+    .enrol-apply-kit-search-field {
+        animation: enrol-apply-kit-enter var(--enrol-apply-kit-motion-fast) var(--enrol-apply-kit-motion-ease);
+    }
+
+    .enrol-apply-kit-fpanel--sheet:not([hidden]) {
+        animation-name: enrol-apply-kit-rise;
+    }
+
+    .enrol-apply-kit-spin {
+        animation: enrol-apply-kit-spin 700ms linear infinite;
+    }
+}
+
+/* The rest before a tooltip shows is not motion: it holds with less motion too. */
+[data-enrol-apply-kit-tip]:not([aria-expanded="true"]):hover::after,
+[data-enrol-apply-kit-tip]:not([aria-expanded="true"]):hover::before,
+[data-enrol-apply-kit-tip]:not([aria-expanded="true"]):focus-visible::after,
+[data-enrol-apply-kit-tip]:not([aria-expanded="true"]):focus-visible::before {
+    transition-delay: 100ms;
+}
+
+.enrol-apply-kit-iconbtn[aria-expanded="true"] > .enrol-apply-kit-chevron {
+    transform: rotate(180deg);
+}
+
+@keyframes enrol-apply-kit-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-0.25rem);
+    }
+}
+
+@keyframes enrol-apply-kit-rise {
+    from {
+        opacity: 0;
+        transform: translateY(0.25rem);
+    }
+}
+
+@keyframes enrol-apply-kit-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* mdl kit: end. */
