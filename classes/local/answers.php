@@ -168,6 +168,9 @@ class answers {
             }
 
             self::data($field)->instance_form_definition($mform);
+            if ($field->get_configdata_property('required')) {
+                self::word_required_rule($mform, $field);
+            }
 
             $description = (string) $field->get('description');
             if ($description !== '') {
@@ -190,6 +193,34 @@ class answers {
         }
 
         conditions::add_to_form($mform, conditions::effective($instance, $fields), $fields);
+    }
+
+    /**
+     * What an applicant is told of a required question left without an answer.
+     *
+     * @param field_controller $field The question.
+     * @return string
+     */
+    protected static function required_message(field_controller $field): string {
+        return $field->get('type') === 'checkbox'
+            ? get_string('questionrequiredtick', 'enrol_apply')
+            : get_string('questionrequired', 'enrol_apply');
+    }
+
+    /**
+     * Give the required rule a type added the words validate() answers with, since the browser is asked first.
+     *
+     * @param MoodleQuickForm $mform The application form, with the question already added.
+     * @param field_controller $field The question.
+     * @return void
+     */
+    protected static function word_required_rule(MoodleQuickForm $mform, field_controller $field): void {
+        $element = self::element_name($field);
+        foreach ($mform->_rules[$element] ?? [] as $index => $rule) {
+            if ($rule['type'] === 'required') {
+                $mform->_rules[$element][$index]['message'] = self::required_message($field);
+            }
+        }
     }
 
     /**
@@ -248,10 +279,10 @@ class answers {
             }
             if (
                 $field->get_configdata_property('required')
-                && !isset($errors[$element])
                 && !conditions::is_answered($field, $data[$element])
             ) {
-                $errors[$element] = get_string('required');
+                // Over the type's own words for the same thing: a select says its own.
+                $errors[$element] = self::required_message($field);
             }
         }
 

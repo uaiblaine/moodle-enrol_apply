@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A declaration left unticked on the application form says what to do** (2026112507): "Check that 'City/town' is up
+  to date, then tick this box", where the message repeated the text beside the box. A required question left
+  empty says it too, in the same words whether the browser or the server refuses it.
 - **A press on a link in a row is no longer lost when the list is drawn again** (2026112505), in the queue and in the
   report: each drawing replaced the row's own links with equal ones.
 - **An approval given back from core's "Edit enrolment" no longer repeats an earlier decision.** The

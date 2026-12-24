@@ -633,7 +633,8 @@ final class application_form_test extends \advanced_testcase {
             'confirm_s_institution' => 1,
         ], []);
 
-        $this->assertArrayHasKey('confirm_s_city', $errors);
+        // The message says what to do: the checkbox's own text beside it would only be read twice.
+        $this->assertSame("Check that 'City/town' is up to date, then tick this box.", $errors['confirm_s_city'] ?? null);
         $this->assertArrayNotHasKey('confirm_s_institution', $errors);
     }
 
@@ -709,7 +710,7 @@ final class application_form_test extends \advanced_testcase {
         ];
 
         $errors = $this->make_form()->validation($submitted, []);
-        $this->assertArrayHasKey('confirmall', $errors);
+        $this->assertSame('Check that these details are up to date, then tick this box.', $errors['confirmall'] ?? null);
 
         // The control: ticked, the same submission is accepted.
         $errors = $this->make_form()->validation($submitted + ['confirmall' => 1], []);
@@ -807,13 +808,13 @@ final class application_form_test extends \advanced_testcase {
         ]);
         $key = fields::custom_key($fieldid);
         $this->ask_for([$key]);
-        $expected = get_string('confirmfield', 'enrol_apply', 'R&amp;D &lt; Lab');
+        $name = 'R&amp;D &lt; Lab';
 
         $mform = (new \ReflectionProperty(\moodleform::class, '_form'))->getValue($this->make_form());
-        $this->assertSame($expected, $mform->getElement('confirm_' . $key)->getText());
+        $this->assertSame(get_string('confirmfield', 'enrol_apply', $name), $mform->getElement('confirm_' . $key)->getText());
 
         $errors = $this->make_form()->validation(['profile_field_lab' => 'Physics', 'confirm_' . $key => 0], []);
-        $this->assertSame($expected, $errors['confirm_' . $key] ?? null);
+        $this->assertSame(get_string('confirmfieldrequired', 'enrol_apply', $name), $errors['confirm_' . $key] ?? null);
     }
 
     /**

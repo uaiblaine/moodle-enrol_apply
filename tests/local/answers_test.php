@@ -324,7 +324,7 @@ final class answers_test extends \advanced_testcase {
         $this->assertTrue((new \MoodleQuickForm_Rule_Required())->validate('   '));
 
         $errors = answers::validate($this->instance, ['customfield_motivation' => '   '], []);
-        $this->assertSame(get_string('required'), $errors['customfield_motivation'] ?? null);
+        $this->assertSame('Answer this question to go on.', $errors['customfield_motivation'] ?? null);
 
         // The control: a real answer passes.
         $this->assertSame([], answers::validate($this->instance, ['customfield_motivation' => 'Training'], []));
@@ -365,6 +365,39 @@ final class answers_test extends \advanced_testcase {
 
         $errors = answers::validate($this->instance, $empty, []);
         $this->assertEqualsCanonicalizing(array_keys($empty), array_keys($errors));
+        $this->assertSame('Tick this box to go on.', $errors['customfield_agree']);
+        $this->assertSame('Answer this question to go on.', $errors['customfield_shift']);
+    }
+
+    /**
+     * The browser refuses a required question with the words the server has: whichever answers first says what to do.
+     *
+     * @return void
+     */
+    public function test_the_browser_says_what_the_server_says_of_a_required_question(): void {
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->create_field('checkbox', 'agree', ['required' => 1]);
+        $this->create_field('text', 'motivation', ['required' => 1]);
+        $this->create_field('text', 'nickname');
+
+        $form = new application_form(null, null, 'post', '', null, true, [
+            'instance' => $this->instance->id,
+            'id' => $this->course->id,
+        ]);
+        $mform = (new \ReflectionProperty(\moodleform::class, '_form'))->getValue($form);
+        $errors = $form->validation(['customfield_agree' => 0, 'customfield_motivation' => '', 'customfield_nickname' => ''], []);
+
+        foreach (['agree' => 'Tick this box to go on.', 'motivation' => 'Answer this question to go on.'] as $name => $message) {
+            $required = array_filter(
+                $mform->_rules['customfield_' . $name],
+                static fn(array $rule): bool => $rule['type'] === 'required'
+            );
+            $this->assertSame([$message], array_column($required, 'message'), $name);
+            $this->assertSame($message, $errors['customfield_' . $name] ?? null);
+        }
+        // The control: a question that is not required has neither.
+        $this->assertNotContains('required', array_column($mform->_rules['customfield_nickname'] ?? [], 'type'));
+        $this->assertArrayNotHasKey('customfield_nickname', $errors);
     }
 
     /**

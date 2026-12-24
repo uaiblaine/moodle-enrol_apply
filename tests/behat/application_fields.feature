@@ -52,7 +52,7 @@ Feature: Questions an enrolment method asks of its own
   Scenario: A question shows only when the earlier answer calls for it
     Given the "C1" apply method asks a select "Shift" of "Morning,Night"
     And the "C1" apply method asks a "text" "Night permit number"
-    And in "C1" "Night permit number" shows when "Shift" is "Night"
+    And the "C1" apply method shows "Night permit number" when "Shift" is "Night"
     And I log in as "student1"
     And I am on "Course 1" course homepage
     When I press "Start application"

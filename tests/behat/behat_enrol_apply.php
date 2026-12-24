@@ -200,17 +200,17 @@ class behat_enrol_apply extends behat_base {
     }
 
     /**
-     * Scroll the page so that an element sits in the middle of the window.
+     * Scroll an element to the middle of the window, clear of the dock of the applications queue.
      *
      * The queue's dock is sticky at the bottom of the window while rows are still to scroll by, so an element
      * near that edge can sit under it; a person scrolls it away, and so does this.
      *
-     * @When /^I scroll "(?P<element_string>(?:[^"]|\\")*)" "(?P<selector_string>[^"]*)" to the middle of the window$/
+     * @When /^I scroll "(?P<element_string>(?:[^"]|\\")*)" "(?P<selector_string>[^"]*)" clear of the applications queue's dock$/
      * @param string $element The element's locator.
      * @param string $selectortype The selector type.
      * @return void
      */
-    public function i_scroll_to_the_middle_of_the_window(string $element, string $selectortype): void {
+    public function i_scroll_clear_of_the_dock(string $element, string $selectortype): void {
         $node = $this->get_selected_node($selectortype, $element);
         $this->execute_script('(function () {
             var node = document.evaluate(' . json_encode($node->getXpath()) . ', document, null,
@@ -246,7 +246,7 @@ class behat_enrol_apply extends behat_base {
     /**
      * Show one question of an apply enrolment method only when a select question has an answer.
      *
-     * @Given /^in "(?P<course_string>[^"]*)" "(?P<q_string>[^"]*)" shows when "(?P<c_string>[^"]*)" is "(?P<o_string>[^"]*)"$/
+     * @Given /^the "(?P<s_string>[^"]*)" apply method shows "(?P<q>[^"]*)" when "(?P<c_string>[^"]*)" is "(?P<o_string>[^"]*)"$/
      * @param string $shortname Course shortname.
      * @param string $name The question shown conditionally.
      * @param string $controller The select question it depends on.
@@ -442,7 +442,7 @@ class behat_enrol_apply extends behat_base {
      *
      * Skipped where local_groupdist is not installed: without it no group has seats.
      *
-     * @Given /^the group "(?P<group_string>[^"]*)" of "(?P<course_string>[^"]*)" has "(?P<seats_number>\d+)" seats$/
+     * @Given /^the group "(?P<group_string>[^"]*)" of "(?P<course_string>[^"]*)" has "(?P<seats_number>\d+)" seats for applicants$/
      * @param string $groupname The group, by name.
      * @param string $shortname Course shortname.
      * @param string $seats Seats; 0 is full from the start.
