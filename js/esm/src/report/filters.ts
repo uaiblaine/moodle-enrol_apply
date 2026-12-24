@@ -105,7 +105,8 @@ export const chosen = (filter: Filter): string => {
         return operator === IS_EQUAL_TO ? String(value) : '';
     }
 
-    return String(value);
+    // "Is not equal to", which core's table view offers, holds the one option the rows leave out.
+    return operator === EQUAL_TO ? String(value) : '';
 };
 
 /**

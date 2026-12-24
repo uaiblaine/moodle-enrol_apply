@@ -88,6 +88,17 @@ describe('the filters', () => {
         expect(calls.onFilter).not.toHaveBeenCalled();
     });
 
+    it('never says the option the rows leave out as if it were the one they hold', () => {
+        const not = filter('status', 'choice', {operator: 2, value: 1});
+        render(<Bar {...given} filters={[not]} />);
+        expect(chips()).toEqual(['status title']);
+        press('button', 'filters 1');
+        const status = within(screen.getByRole('radiogroup', {name: 'status title'}));
+        expect(status.getByRole('radio', {name: 'One 4'})).not.toBeChecked();
+        press('button', 'remove status title');
+        expect(calls.onRemoveFilter.mock.calls).toEqual([[not]]);
+    });
+
     it('never says a number of days the panel does not offer as if it were an option', () => {
         const wait = filter(WAIT, 'waited', {operator: 2, value: 12, unit: DAY});
         render(<Bar {...given} filters={[wait]} />);

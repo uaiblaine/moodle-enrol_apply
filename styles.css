@@ -3394,6 +3394,15 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     width: 190px;
 }
 
+/* iOS zooms the page into a field whose text is under 16px, and leaves it zoomed. */
+@media (pointer: coarse) {
+    .enrol-apply-kit-search-field .enrol-apply-kit-search-input,
+    .enrol-apply-kit-fpanel-find .form-control,
+    .enrol-apply-kit-fpanel-find .form-select {
+        font-size: 1rem;
+    }
+}
+
 /* The eraser is the one control that clears. */
 .enrol-apply-kit-search-input::-webkit-search-cancel-button {
     display: none;

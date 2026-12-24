@@ -49,7 +49,7 @@ const chosen = /* @__PURE__ */ __name((filter) => {
   if (filter.facet === "decider") {
     return operator === IS_EQUAL_TO ? String(value) : "";
   }
-  return String(value);
+  return operator === EQUAL_TO ? String(value) : "";
 }, "chosen");
 const withChoice = /* @__PURE__ */ __name((set, filter, value) => {
   const values = without(set, filter);
