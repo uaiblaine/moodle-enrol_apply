@@ -2,12 +2,12 @@
   "component": "enrol_apply",
   "kit": {
     "release": "0.1",
-    "version": 2026100501,
-    "commit": "f1390ea8d0736aaba21751c5741405d6b7e79090",
+    "version": 2026100502,
+    "commit": "024c2b5b0461487d954b56fe3f6c98c42ec4c81b",
     "dirty": false
   },
   "files": {
-    "classes/local/dimensionskit/assets.php": "cc7d0df50934fb743538f710cec1470bceb1437a",
+    "classes/local/dimensionskit/assets.php": "f0cdaa68e9251bc29405ba8502d4f934013fc38e",
     "js/esm/src/dimensionskit/Capsule.tsx": "cbf99ae28b46eff0d2600f226e792430d4ae2f5f",
     "js/esm/src/dimensionskit/Chips.tsx": "439ba302b1f37d74c26349b6bd892712cb768bdd",
     "js/esm/src/dimensionskit/Counter.tsx": "16279a8260b4c9c54a33baab7f9a956ee42e5a65",
@@ -31,7 +31,7 @@
   },
   "css": {
     "file": "styles.css",
-    "sha1": "3c72b83a102880fe6ac84e190cdd6d5c4d360875"
+    "sha1": "afb7b3c31a65b644dbed5218cac97428e7088c9e"
   },
   "strings": {
     "en": {

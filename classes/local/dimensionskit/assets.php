@@ -32,6 +32,15 @@ use core\output\pix_icon;
  */
 class assets {
     /**
+     * The automatic view: a table beside two cards, which is what it chooses between.
+     *
+     * Font Awesome has no glyph of it, and a pix file would be an image, which takes no colour from its button.
+     */
+    private const AUTO_ICON = '<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"'
+        . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+        . '<path d="M2 3h7v10H2zM11 3h3v4h-3zM11 9h3v4h-3z"/></svg>';
+
+    /**
      * The words and the icons.
      *
      * A surface may add icons of its own under keys of its own, rendered by the same renderer and never from text a
@@ -53,7 +62,6 @@ class assets {
      */
     public static function icon_map(): array {
         return [
-            'enrol_apply:auto' => 'fa-arrows-left-right',
             'enrol_apply:cards' => 'fa-grip',
             'enrol_apply:columns' => 'fa-table-columns',
             'enrol_apply:list' => 'fa-list',
@@ -110,7 +118,7 @@ class assets {
         global $OUTPUT;
 
         return [
-            'auto' => $OUTPUT->render(new pix_icon('auto', '', 'enrol_apply')),
+            'auto' => self::AUTO_ICON,
             'cards' => $OUTPUT->render(new pix_icon('cards', '', 'enrol_apply')),
             'chevron' => $OUTPUT->render(new pix_icon('t/expanded', '')),
             'columns' => $OUTPUT->render(new pix_icon('columns', '', 'enrol_apply')),
