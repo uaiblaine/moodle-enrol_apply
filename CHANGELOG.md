@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A filter set to "is not equal to" in the report's table view is no longer shown as its opposite** (2026112509): the
+  bar named the one option the list leaves out, and marked it in the panel. It is now shown by the filter's name, and
+  removed from there.
+- **The bar's search no longer makes an iPhone zoom into the page** (2026112509).
 - **The queues' and the report's list keeps its distance from the filter bar** (2026112508): since the shared bar
   came in (2026112506) the bar, or the chips under it, touched the list.
 - **A declaration left unticked on the application form says what to do** (2026112507): "Check that 'City/town' is up
@@ -80,6 +84,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **"Automatic" in the View menu draws a table beside two cards** (2026112509), in place of the two arrows.
 - **The filter bar of the applications report and of the queues is the one the Dimensions family shares**
   (2026112506), kept here as a generated copy, so nothing else has to be installed. What a reader sees change:
   a filter chosen in a queue shows its chip at once, before the list answers; on a phone the filters open as a sheet from
