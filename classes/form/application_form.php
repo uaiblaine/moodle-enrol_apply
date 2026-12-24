@@ -906,7 +906,7 @@ class application_form extends dynamic_form {
             }
             $anyvalue = true;
             if ($confirmeach && empty($data['confirm_' . $key])) {
-                $errors['confirm_' . $key] = get_string('confirmfield', 'enrol_apply', fields::label($key, true));
+                $errors['confirm_' . $key] = get_string('confirmfieldrequired', 'enrol_apply', fields::label($key, true));
             }
         }
 
@@ -956,7 +956,7 @@ class application_form extends dynamic_form {
            the same rule the per-field mode applies, so the two modes agree about a form with
            nothing filled in. */
         if (!$confirmeach && $anyvalue && empty($data['confirmall'])) {
-            $errors['confirmall'] = get_string('confirmalldetails', 'enrol_apply');
+            $errors['confirmall'] = get_string('confirmalldetailsrequired', 'enrol_apply');
         }
 
         return $errors;

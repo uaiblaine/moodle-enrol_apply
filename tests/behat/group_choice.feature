@@ -37,7 +37,7 @@ Feature: The applicant chooses a group when applying
   # full group needs local_groupdist's seats; without it the seats step skips the scenario.
   @javascript
   Scenario: The list shows groups with places, typing finds a full group disabled, and the choice is named after submitting
-    Given the group "Évening K" of "C1" has "0" seats
+    Given the group "Évening K" of "C1" has "0" seats for applicants
     And I log in as "student1"
     And I am on "Course 1" course homepage
     When I press "Start application"

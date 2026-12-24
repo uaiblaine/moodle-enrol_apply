@@ -95,7 +95,7 @@ Feature: The approval queue of one method in its grid view
     And "[data-region='enrol_apply-dock']" "css_element" should not exist
     When I click on "Select Student 1" "checkbox"
     # The dock the first box brings covers the rows at the window's bottom edge: a person scrolls them up.
-    And I scroll "Select Student 2" "checkbox" to the middle of the window
+    And I scroll "Select Student 2" "checkbox" clear of the applications queue's dock
     And I click on "Select Student 2" "checkbox"
     Then I should see "2 selected on this page" in the "[data-region='enrol_apply-dock']" "css_element"
     When I click on "Confirm" "button" in the "[data-region='enrol_apply-dock']" "css_element"

@@ -2006,7 +2006,13 @@ backup/                      group mappings, comments and the durable trail, see
   `application_form::CONFIRM_EACH_UP_TO` (3) editable fields, each gets its own "is up to date"
   checkbox; above that they share one. Only *editable* fields count — a locked field is
   read-only and never confirmed — and with nothing filled in there is nothing to confirm in
-  either mode.
+  either mode. The error under an unticked one says what to do (`confirmfieldrequired`,
+  `confirmalldetailsrequired`), never the checkbox's own text again; a required question has one
+  message for the browser and the server (`answers::required_message()`).
+- **Every Behat step of this plugin names the application** (apply, applied, applicant,
+  application) outside its quoted values: two plugins of one site that define the same step make
+  Behat refuse every scenario of the default suite, and no single-plugin CI sees it.
+  `tests/local/behat_steps_test.php` holds it, and that no line of a feature answers to a core step too.
 
 - **Nothing below the form honours a field lock.** `user_update_user()` consults no capability
   and no `field_lock_*` setting; `profile_save_data()` performs no authorisation check of any
