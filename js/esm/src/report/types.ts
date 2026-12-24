@@ -25,6 +25,7 @@
  */
 
 import type {Column, FilterOption, Grouping, ViewMode} from '../datareport/types';
+import type {BarAssets} from '../kit';
 
 // The shared parts' shapes the report's answers already have, field for field.
 export type {Column, FilterOption, Grouping, ViewMode};
@@ -52,6 +53,8 @@ export type ViewProps = {
     retentionurl: string,
     methods: number,
     labels: Record<string, string>,
+    /** The filter bar's own words and icons. */
+    assets: BarAssets,
 };
 
 /** One cell of a row: the report's own formatted HTML. */

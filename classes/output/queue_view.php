@@ -19,6 +19,7 @@ namespace enrol_apply\output;
 use context_course;
 use enrol_apply\local\capacity;
 use enrol_apply\local\coursefilter;
+use enrol_apply\local\dimensionskit\assets;
 use enrol_apply\local\groupscope;
 use enrol_apply\local\queue;
 use enrol_apply\local\queueengine;
@@ -348,6 +349,8 @@ class queue_view implements renderable, templatable {
             // The "By course" view (SQ-D9): its label and its table's strings, for a site-wide reader alone.
             'methods' => $this->offers_methods() ? self::methods_labels() : null,
             'labels' => self::labels(),
+            // The filter bar's own words and icons.
+            'assets' => assets::export(),
         ];
     }
 
@@ -489,7 +492,8 @@ class queue_view implements renderable, templatable {
     }
 
     /**
-     * The strings the component draws, by the name it reads them under, in the plain spelling.
+     * The strings the component draws, by the name it reads them under, in the plain spelling. The filter bar
+     * has its own ({@see assets}); here are the nouns it is handed.
      *
      * A literal per string, so tools that check string ids find every one of them. Strings that take a
      * value arrive with their placeholder, which the client fills (js/esm/src/datareport/str.ts).
@@ -500,39 +504,27 @@ class queue_view implements renderable, templatable {
         return [
             'all' => get_string('queuestatusall', 'enrol_apply'),
             'andmore' => get_string('queuesheetandmore', 'enrol_apply'),
-            'allgroupings' => get_string('reportviewallgroupings', 'enrol_apply'),
-            'always' => get_string('reportviewalways', 'enrol_apply'),
-            'any' => get_string('reportviewany', 'enrol_apply'),
             'applicant' => get_string('reportapplicant', 'enrol_apply'),
             'appliedfrom' => get_string('queuefilterfrom', 'enrol_apply'),
             'appliedto' => get_string('queuefilterto', 'enrol_apply'),
             'awaiting' => get_string('queueawaiting', 'enrol_apply'),
+            'bar' => get_string('reportviewbar', 'enrol_apply'),
             'back' => get_string('back'),
             'caption' => get_string('queueviewcaption', 'enrol_apply'),
-            'cards' => get_string('reportviewcards', 'enrol_apply'),
-            'clearall' => get_string('reportviewclearall', 'enrol_apply'),
-            'clearfilters' => get_string('reportviewclearfilters', 'enrol_apply'),
-            'cleartext' => get_string('reportviewcleartext', 'enrol_apply'),
             'close' => get_string('closebuttontitle'),
             'closed' => get_string('queueapplicationsclosed', 'enrol_apply'),
             'closes' => get_string('queueviewcloses', 'enrol_apply'),
-            'columns' => get_string('reportviewcolumns', 'enrol_apply'),
             'coretable' => get_string('reportviewtableview', 'enrol_apply'),
             'count' => get_string('reportviewcount', 'enrol_apply'),
             'count_one' => get_string('reportviewcount_one', 'enrol_apply'),
             'courses' => get_string('queueviewcourses', 'enrol_apply'),
-            'defaultcolumns' => get_string('reportviewdefaultcolumns', 'enrol_apply'),
             'deferred' => get_string('submissionstatuswaiting', 'enrol_apply'),
             'deferredshare' => get_string('queueviewdeferredshare', 'enrol_apply'),
             'dock' => get_string('queueviewdock', 'enrol_apply'),
             'dockmethods' => get_string('queueviewdockmethods', 'enrol_apply'),
             'empty' => get_string('queueviewempty', 'enrol_apply'),
-            'filterchip' => get_string('reportviewfilterchip', 'enrol_apply'),
-            'filters' => get_string('reportviewfilters', 'enrol_apply'),
-            'filterson' => get_string('reportviewfilterson', 'enrol_apply'),
             'grantsdeciding' => get_string('queuegrantsdecidingrole', 'enrol_apply'),
             'grid' => get_string('reportviewgrid', 'enrol_apply'),
-            'grouping' => get_string('reportviewgrouping', 'enrol_apply'),
             'held' => get_string('reviewapplicants', 'enrol_apply'),
             'late' => get_string('reportviewlate', 'enrol_apply'),
             'less' => get_string('reportviewless', 'enrol_apply'),
@@ -549,8 +541,6 @@ class queue_view implements renderable, templatable {
             'more' => get_string('reportviewmore', 'enrol_apply'),
             'morefilters' => get_string('reportviewtableview', 'enrol_apply'),
             'morefiltershelp' => get_string('queueviewmorefiltersnote', 'enrol_apply'),
-            'moregroups' => get_string('reportviewmoregroups', 'enrol_apply'),
-            'moregroupsgrouping' => get_string('reportviewmoregroupsgrouping', 'enrol_apply'),
             'narrowed' => get_string('reportviewnarrowed', 'enrol_apply'),
             'next' => get_string('reportviewnext', 'enrol_apply'),
             'nocategorymatch' => get_string('queueviewnocategorymatch', 'enrol_apply'),
@@ -575,11 +565,8 @@ class queue_view implements renderable, templatable {
             'presetanswers' => get_string('reportviewpresetanswers', 'enrol_apply'),
             'preseteverything' => get_string('queueviewpreseteverything', 'enrol_apply'),
             'presetglance' => get_string('queueviewpresetglance', 'enrol_apply'),
-            'presets' => get_string('reportviewpresets', 'enrol_apply'),
             'previous' => get_string('reportviewprevious', 'enrol_apply'),
             'range' => get_string('reportviewrange', 'enrol_apply'),
-            'removefilter' => get_string('reportviewremovefilter', 'enrol_apply'),
-            'resetwidths' => get_string('reportviewresetwidths', 'enrol_apply'),
             'resize' => get_string('reportviewresize', 'enrol_apply'),
             'resizehint' => get_string('reportviewresizehint', 'enrol_apply'),
             'retry' => get_string('reportviewretry', 'enrol_apply'),
@@ -589,7 +576,6 @@ class queue_view implements renderable, templatable {
             'scrollhint' => get_string('reportviewscrollhint', 'enrol_apply'),
             'search' => get_string('reportviewsearch', 'enrol_apply'),
             'searchcategories' => get_string('queueviewsearchcategories', 'enrol_apply'),
-            'searchchip' => get_string('reportviewsearchchip', 'enrol_apply'),
             'searchcourses' => get_string('queueviewsearchcourses', 'enrol_apply'),
             'searchgroups' => get_string('reportviewsearchgroups', 'enrol_apply'),
             'selectapplicant' => get_string('selectapplicant', 'enrol_apply'),
@@ -608,13 +594,9 @@ class queue_view implements renderable, templatable {
             'sheetwaitline' => get_string('queuesheetwaitline', 'enrol_apply'),
             'sheetwaitone' => get_string('queuesheetwaitone', 'enrol_apply'),
             'spans' => get_string('queuesheetspans', 'enrol_apply'),
-            'show' => get_string('reportviewshow', 'enrol_apply'),
-            'showcount' => get_string('reportviewshowcount', 'enrol_apply'),
             'status' => get_string('queuestatus', 'enrol_apply'),
-            'table' => get_string('reportviewtable', 'enrol_apply'),
-            'view' => get_string('reportviewview', 'enrol_apply'),
-            'viewauto' => get_string('reportviewviewauto', 'enrol_apply'),
-            'viewautohint' => get_string('reportviewviewautohint', 'enrol_apply'),
+            'thing' => get_string('reportviewthing', 'enrol_apply'),
+            'things' => get_string('reportviewthings', 'enrol_apply'),
             'viewonly' => get_string('queueviewonly', 'enrol_apply'),
             'waitdays' => get_string('waitdays', 'enrol_apply'),
             'waitdayshours' => get_string('waitdayshours', 'enrol_apply'),

@@ -10,17 +10,8 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-const fill = /* @__PURE__ */ __name((template, value) => (template || "").split("{$a}").join(value), "fill");
-const fillObject = /* @__PURE__ */ __name((template, values) => Object.entries(values).reduce((text, [name, value]) => text.split(`{$a->${name}}`).join(value), template || ""), "fillObject");
-const fillCount = /* @__PURE__ */ __name((labels, key, count, shown) => fill(count === 1 && labels[`${key}_one`] ? labels[`${key}_one`] : labels[key], shown), "fillCount");
-const num = /* @__PURE__ */ __name((value) => {
-  const lang = document.documentElement.lang || void 0;
-  try {
-    return new Intl.NumberFormat(lang).format(value);
-  } catch {
-    return String(value);
-  }
-}, "num");
+import { fill, fillObject, num } from "../kit";
+import { fill as fill2, fillCount, fillObject as fillObject2, num as num2 } from "../kit";
 const duration = /* @__PURE__ */ __name((labels, seconds) => {
   const s = Math.max(0, seconds);
   if (s < 3600) {
@@ -47,10 +38,10 @@ const plain = /* @__PURE__ */ __name((html) => {
 }, "plain");
 export {
   duration,
-  fill,
+  fill2 as fill,
   fillCount,
-  fillObject,
-  num,
+  fillObject2 as fillObject,
+  num2 as num,
   plain
 };
 //# sourceMappingURL=str.dev.js.map

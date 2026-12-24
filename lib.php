@@ -3294,7 +3294,7 @@ class enrol_apply_plugin extends enrol_plugin {
 function enrol_apply_get_fontawesome_icon_map() {
     return [
         'enrol_apply:key' => 'fa-key',
-    ];
+    ] + \enrol_apply\local\dimensionskit\assets::icon_map();
 }
 
 /**

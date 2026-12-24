@@ -172,7 +172,7 @@ final class queue_view_test extends \advanced_testcase {
 
         $this->assertSame([
             'mount', 'enrolid', 'kind', 'initial', 'perpage', 'perpages', 'searchmin', 'pageurl', 'statuses', 'reporturl',
-            'decision', 'methods', 'labels',
+            'decision', 'methods', 'labels', 'assets',
         ], array_keys($props));
         // A method's queue offers no "By course" view: it is one method already.
         $this->assertNull($props['methods']);
@@ -210,9 +210,7 @@ final class queue_view_test extends \advanced_testcase {
             $this->assertStringStartsNotWith('[[', $text, "{$name} names a string that does not exist");
         }
         $expected = [
-            'all', 'pending', 'deferred', 'scope', 'count', 'count_one', 'filters', 'filterson', 'columns', 'presets', 'always',
-            'defaultcolumns', 'resetwidths', 'view', 'viewauto', 'viewautohint', 'table', 'cards', 'coretable', 'search',
-            'cleartext', 'removefilter', 'searchchip', 'clearall', 'any', 'clearfilters', 'show', 'showcount', 'grid',
+            'all', 'pending', 'deferred', 'scope', 'count', 'count_one', 'bar', 'thing', 'things', 'coretable', 'search', 'grid',
             'caption', 'resize', 'more', 'less', 'loading', 'loaderror', 'retry', 'empty', 'nomatch', 'nomatchhelp',
             'scrollhint', 'resizehint', 'range', 'pageof', 'pages', 'previous', 'next', 'perpage', 'review', 'reviewapplicant',
             'placestaken', 'held', 'ofmany', 'awaiting', 'oldest', 'late', 'status', 'open', 'closed', 'closes',
@@ -224,8 +222,8 @@ final class queue_view_test extends \advanced_testcase {
         foreach ($expected as $name) {
             $this->assertArrayHasKey($name, $labels);
         }
-        // No Download in the queue (CQ-D11).
-        $this->assertArrayNotHasKey('download', $labels);
+        // The placeholder the client fills is still there.
+        $this->assertStringContainsString('{$a}', $labels['count']);
         $this->assertSame('Grid view', get_string('queueviewgrid', 'enrol_apply'));
         // The page box's name contains the table's "Select all", which the scenarios locate it by.
         $this->assertStringContainsString(get_string('selectall'), $labels['selectpage']);

@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The queue's filter bar: the shared bar (datareport/Bar) with the queue's vocabulary.
+ * The queue's filter bar: the kit's bar with the queue's facts and nouns.
  *
  * The scope is All, Pending or Deferred. Filters draws the facets the rows answer counts (group, how
  * the group was named, waited more than, applied before; on the site-wide queue the course and the
@@ -33,9 +33,9 @@
  */
 
 import type {ReactElement} from 'react';
-import {Bar as DataBar} from '../datareport/Bar';
-import {fill, fillObject, num} from '../datareport/str';
-import type {Chip, ColumnSet, ExtraView, FacetDefinition} from '../datareport/types';
+import {barColumns, barView, facetChanges, singleValues} from '../datareport/barprops';
+import {FilterBar, fill, fillCount, fillObject, num} from '../kit';
+import type {BarAssets, BarCount, Chip, Facet as BarFacet, ViewChoice} from '../kit';
 import type {Column, Facet, Preset, Query, RowsAnswer, Scope, ViewMode} from './types';
 
 /** The group filter's value for every group, explicitly (groupfilter::ANY). */
@@ -46,6 +46,7 @@ export const GROUP = 'group';
 
 type BarProps = {
     labels: Record<string, string>,
+    assets: BarAssets,
     narrow: boolean,
     query: Query,
     rows: RowsAnswer | null,
@@ -55,7 +56,7 @@ type BarProps = {
     haswidths: boolean,
     view: ViewMode,
     /** The caller's own views after the built-in ones: "By course" on the site-wide queue, none elsewhere. */
-    extraViews: ExtraView[],
+    extraViews: ViewChoice[],
     /** The "By course" view's methods while it is shown (null while they load), undefined while the list is. */
     methods?: number | null,
     search: string,
@@ -74,9 +75,6 @@ type BarProps = {
     onResetWidths: () => void,
     onView: (view: ViewMode | string) => void,
 };
-
-/** Every view the queue offers. */
-const VIEWS: ViewMode[] = ['auto', 'table', 'cards'];
 
 /**
  * A Columns set's name, by the literal key of each (a label is never looked up by a computed name).
@@ -139,57 +137,81 @@ const omittedNote = (labels: Record<string, string>, facet: Facet): string => {
  * @param {object} rows The rows answer.
  * @returns {Array} The facets.
  */
-const facets = (labels: Record<string, string>, rows: RowsAnswer): FacetDefinition[] => {
-    const counted: FacetDefinition[] = rows.facets.map((facet) => ({
-        name: facet.name,
-        title: facet.title,
+const facets = (labels: Record<string, string>, rows: RowsAnswer): BarFacet[] => [
+    ...rows.facets.map((facet): BarFacet => ({
+        key: facet.name,
+        label: facet.title,
+        kind: 'single',
         options: facet.options,
-        groupings: [],
         find: finder(labels, facet.name),
         note: omittedNote(labels, facet),
         // The search names every option the facet has, the ones the cap left out included.
         total: facet.options.length + Math.max(0, facet.omitted),
-    }));
-    const find = finder(labels, '');
-    const listed: FacetDefinition[] = rows.fieldfilters.filter((field) => field.control === 'select').map((field) => ({
-        name: field.name,
-        title: field.title,
-        // A count of -1 is "not counted": the option is shown, with no number.
-        options: field.options.map((option) => ({...option, count: -1})),
-        groupings: [],
-        find,
-    }));
+    })),
+    ...rows.fieldfilters.filter((field) => field.control === 'select').map((field): BarFacet => ({
+        key: field.name,
+        label: field.title,
+        kind: 'single',
+        options: field.options,
+        find: finder(labels, ''),
+    })),
+];
 
-    return [...counted, ...listed];
+/**
+ * What the panel and its chips say is in force: what is asked now, where the panel offers it or the server applied it.
+ *
+ * A value the server refused (one an address was forged with) is neither, and "every group" is the panel's "Any".
+ *
+ * @param {object} query What is asked.
+ * @param {object} rows The rows answer.
+ * @param {Array} offered The panel's facets.
+ * @returns {Array} Each facet's key and value.
+ */
+const inForce = (query: Query, rows: RowsAnswer, offered: BarFacet[]): [string, string][] =>
+    offered.map((facet): [string, string] => {
+        const value = query.filters[facet.key] ?? '';
+        const known = facet.options.some((option) => option.value === value)
+            || rows.filters.some((filter) => filter.name === facet.key && filter.value === value);
+
+        return [facet.key, known && !(facet.key === GROUP && value === ANY_GROUP) ? value : ''];
+    });
+
+/**
+ * What a filter the panel does not draw reads as on its chip: its heading and its value.
+ *
+ * @param {object} labels The strings.
+ * @param {object} rows The rows answer.
+ * @param {string} name The filter's name.
+ * @returns {string} The heading.
+ */
+const chipTitle = (labels: Record<string, string>, rows: RowsAnswer, name: string): string => {
+    if (name === 'appliedfrom') {
+        return labels.appliedfrom;
+    }
+    if (name === 'appliedto') {
+        return labels.appliedto;
+    }
+
+    return rows.fieldfilters.find((entry) => entry.name === name)?.title ?? name;
 };
 
 /**
- * What a filter in force reads as on its chip: its heading and its option's label, or its value.
+ * The count: the applications, or the enrolment methods while the "By course" view is shown.
  *
- * @param {object} labels The strings.
- * @param {object} rows The rows answer, whose filters are the ones the server applied.
- * @param {string} name The filter's name.
- * @param {string} value Its value.
- * @returns {object} The chip.
+ * @param {object} props The bar's props.
+ * @returns {object} The bar's count, whose total is always the applications the filters list.
  */
-const chip = (labels: Record<string, string>, rows: RowsAnswer, name: string, value: string): Chip => {
-    let title = name;
-    let shown = value;
-    const facet = rows.facets.find((entry) => entry.name === name);
-    const field = rows.fieldfilters.find((entry) => entry.name === name);
-    if (facet) {
-        title = facet.title;
-        shown = facet.options.find((option) => option.value === value)?.label ?? value;
-    } else if (field) {
-        title = field.title;
-        shown = field.options.find((option) => option.value === value)?.label ?? value;
-    } else if (name === 'appliedfrom') {
-        title = labels.appliedfrom;
-    } else if (name === 'appliedto') {
-        title = labels.appliedto;
+const count = ({labels, rows, methods, narrow}: BarProps): BarCount => {
+    const total = rows === null ? null : rows.total;
+    if (methods === undefined) {
+        return {total};
     }
+    if (methods === null) {
+        return {total, text: ''};
+    }
+    const sentence = fillCount(labels, 'methods', methods);
 
-    return {key: name, text: fillObject(labels.filterchip, {title, value: shown})};
+    return {total, text: narrow ? num(methods) : sentence, spoken: sentence};
 };
 
 /**
@@ -199,74 +221,63 @@ const chip = (labels: Record<string, string>, rows: RowsAnswer, name: string, va
  * @returns {object} The bar.
  */
 export const Bar = (props: BarProps): ReactElement => {
-    const {labels, rows, query} = props;
-    // The "By course" view is shown: its value is the View menu's choice, and the count is of its methods.
+    const {labels, assets, rows, query} = props;
+    // The "By course" view is shown: its value is the View menu's choice, and its body has no chosen columns.
     const bycourse = props.methods !== undefined;
-    const sets: ColumnSet[] = props.presets.map((preset) => ({
-        name: preset.name,
-        label: presetLabel(labels, preset.name),
-        active: preset.active,
-    }));
-    // The panel shows what is asked now; "every group" is the panel's "Any".
-    const values = Object.fromEntries(Object.entries(query.filters)
-        .map(([name, value]) => [name, name === GROUP && value === ANY_GROUP ? '' : value]));
-    // The chips name what the server applied, as it cleaned it.
-    const chips = rows === null ? [] : rows.filters.map((filter) => chip(labels, rows, filter.name, filter.value));
+    const offered = rows === null ? [] : facets(labels, rows);
+    const values = rows === null ? {} : singleValues(inForce(query, rows, offered));
+    // What the panel does not draw, as the server cleaned it.
+    const chips: Chip[] = rows === null ? [] : rows.filters
+        .filter((filter) => !offered.some((facet) => facet.key === filter.name))
+        .map((filter) => ({
+            key: filter.name,
+            text: fillObject(assets.strings.facetchip, {facet: chipTitle(labels, rows, filter.name), value: filter.value}),
+            /**
+             * Release the filter.
+             *
+             * @returns {void}
+             */
+            onRemove: () => props.onFilter(filter.name, ''),
+        }));
 
     return (
-        <DataBar
-            labels={labels}
+        <FilterBar
+            id="enrol_apply-queuebar"
+            label={labels.bar}
+            assets={assets}
+            words={{things: labels.things, thingsOne: labels.thing}}
             narrow={props.narrow}
-            scopes={[
-                {value: 'all', label: labels.all},
-                {value: 'pending', label: labels.pending},
-                {value: 'deferred', label: labels.deferred},
-            ]}
-            scope={query.scope}
-            total={rows === null ? null : rows.total}
-            facets={rows === null ? [] : facets(labels, rows)}
+            count={count(props)}
+            scope={{
+                label: labels.scope,
+                value: query.scope,
+                cells: [
+                    {value: 'all', label: labels.all},
+                    {value: 'pending', label: labels.pending},
+                    {value: 'deferred', label: labels.deferred},
+                ],
+                onChange: props.onScope as (scope: string) => void,
+            }}
+            facets={offered}
             values={values}
-            panelnote={(
-                <p className="enrol_apply-rview-note">
-                    {labels.morefiltershelp}{' '}
-                    <a href={props.tableurl}>{labels.morefilters}</a>
-                </p>
-            )}
-            chips={chips}
+            onFacets={(next) => facetChanges(values, next).forEach(([name, value]) => props.onFilter(name, value))}
+            panelNote={<>{labels.morefiltershelp}{' '}<a href={props.tableurl}>{labels.morefilters}</a></>}
+            extraChips={chips}
             aside={props.reporturl !== '' ? (
                 <a className="enrol_apply-qview-tolink" href={props.reporturl}>{labels.openreport}</a>
             ) : null}
-            columns={props.columns}
-            sets={sets}
-            usedefault={props.usedefault}
-            haswidths={props.haswidths}
-            view={bycourse ? query.show : props.view}
-            views={VIEWS}
-            extraViews={props.extraViews}
-            hidecolumns={bycourse}
-            countkey={bycourse ? 'methods' : 'count'}
-            counted={props.methods}
-            tableurl={props.tableurl}
-            downloads={[]}
-            search={props.search}
-            searchmin={props.searchmin}
-            searching={props.searching}
-            onScope={(scope) => props.onScope(scope as Scope)}
-            onSearch={props.onSearch}
-            onFacet={props.onFilter}
-            onRemoveChip={(name) => props.onFilter(name, '')}
+            columns={bycourse ? undefined : barColumns(props, (name) => presetLabel(labels, name))}
+            view={barView(bycourse ? query.show : props.view, props.extraViews,
+                {label: labels.coretable, href: props.tableurl}, props.onView)}
+            search={{
+                value: props.search,
+                min: props.searchmin,
+                placeholder: labels.search,
+                busy: props.searching,
+                onChange: props.onSearch,
+            }}
             onClearFilters={props.onClearFilters}
             onClearAll={props.onClearAll}
-            onColumn={props.onColumn}
-            onSet={(name) => {
-                const preset = props.presets.find((entry) => entry.name === name);
-                if (preset) {
-                    props.onPreset(preset);
-                }
-            }}
-            onDefaultColumns={props.onDefaultColumns}
-            onResetWidths={props.onResetWidths}
-            onView={props.onView}
         />
     );
 };

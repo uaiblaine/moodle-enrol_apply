@@ -35,7 +35,7 @@ Feature: The site-wide approval queue in its grid view
     When I am on the "enrol_apply > manage applications" page
     Then I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
     And I should see "Course 1" in the "Student 1" "table_row"
     And I should see "Apply for this course" in the "Student 1" "table_row"
     And I should see "Course 2" in the "Student 2" "table_row"
@@ -53,7 +53,7 @@ Feature: The site-wide approval queue in its grid view
   Scenario: A selection across enrolment methods is decided method by method on the grid
     Given I log in as "admin"
     And I am on the "enrol_apply > applications queue grid" page
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
     When I click on "Select all on this page" "checkbox"
     Then I should see "2 selected on this page" in the "[data-region='enrol_apply-dock']" "css_element"
     And I should see "in 2 enrolment methods" in the "[data-region='enrol_apply-dock']" "css_element"
@@ -80,19 +80,19 @@ Feature: The site-wide approval queue in its grid view
   Scenario: The course filter narrows the grid to one course, and the address keeps it
     Given I log in as "admin"
     And I am on the "enrol_apply > applications queue grid" page
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
     When I press "Filters"
     And I press "Course 1 1"
     And I press "Show 1"
-    Then I should see "Course 1" in the "[data-region='enrol_apply-chips']" "css_element"
+    Then I should see "Course 1" in the "[data-region='enrol-apply-kit-chips']" "css_element"
     And I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "1 application" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "1 application" in the "[data-region='enrol-apply-kit-total']" "css_element"
     # The course is the address's course parameter: the same address, loaded again, lands filtered.
     When I reload the page
     Then I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "1 application" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "1 application" in the "[data-region='enrol-apply-kit-total']" "css_element"
 
   Scenario: A site-wide viewer reads the grid with no selection and no decision
     Given the following "users" exist:
@@ -123,23 +123,23 @@ Feature: The site-wide approval queue in its grid view
     And "student3" has applied to "C1" with the key of ""
     And I log in as "admin"
     And I am on the "enrol_apply > applications queue grid" page
-    And I should see "3 applications" in the "[data-region='enrol_apply-total']" "css_element"
-    When I click on "View" "button" in the "[data-region='enrol_apply-bar']" "css_element"
-    And I click on "By course" "button" in the "[data-region='enrol_apply-bar']" "css_element"
-    Then I should see "2 enrolment methods" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "3 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
+    When I click on "View" "button" in the "[data-region='enrol-apply-kit-bar']" "css_element"
+    And I click on "By course" "button" in the "[data-region='enrol-apply-kit-bar']" "css_element"
+    Then I should see "2 enrolment methods" in the "[data-region='enrol-apply-kit-total']" "css_element"
     And I should see "Apply for this course" in the "Course 1" "table_row"
     And I should see "Moderator recruitment" in the "Course 2" "table_row"
     And I should see "2" in the "//tr[contains(., 'Apply for this course')]//*[@data-figure='awaiting']" "xpath_element"
     And I should see "1" in the "//tr[contains(., 'Moderator recruitment')]//*[@data-figure='awaiting']" "xpath_element"
     And I should see "0" in the "//tr[contains(., 'Apply for this course')]//*[@data-figure='deferred']" "xpath_element"
     And "Select all on this page" "checkbox" should not exist
-    And "Columns" "button" should not be visible
+    And "Columns" "button" should not exist
     # The view is the address's show=methods: the same address, loaded again, lands on it.
     When I reload the page
-    Then I should see "2 enrolment methods" in the "[data-region='enrol_apply-total']" "css_element"
+    Then I should see "2 enrolment methods" in the "[data-region='enrol-apply-kit-total']" "css_element"
     And I should see "Moderator recruitment" in the "Course 2" "table_row"
     When I click on "Open the queue" "link" in the "Course 1" "table_row"
     Then I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should see "Student 3" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"

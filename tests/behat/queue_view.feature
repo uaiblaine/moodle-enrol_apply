@@ -36,7 +36,7 @@ Feature: The approval queue of one method in its grid view
     When I am on the "C1" "enrol_apply > applications queue grid" page
     Then I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
     And I should see "Awaiting decision" in the "[data-region='enrol_apply-tiles']" "css_element"
     When I follow "Table view"
     Then I should see "Student 1"
@@ -50,39 +50,38 @@ Feature: The approval queue of one method in its grid view
     And I click on "Review" "link" in the "Student 2" "table_row"
     And I press "Defer this application"
     When I am on the "C1" "enrol_apply > applications queue grid" page
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
-    And I click on "Deferred" "button" in the "[data-region='enrol_apply-bar']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
+    And I click on "Deferred" "button" in the "[data-region='enrol-apply-kit-bar']" "css_element"
     Then I should see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "1 application" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "1 application" in the "[data-region='enrol-apply-kit-total']" "css_element"
     # The scope is the address's status parameter: the same address, loaded again, lands on it.
     When I reload the page
     Then I should see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "1 application" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "1 application" in the "[data-region='enrol-apply-kit-total']" "css_element"
 
   Scenario: The search narrows the rows, shows as a chip once closed, and the address keeps it
     Given I log in as "teacher1"
     And I am on the "C1" "enrol_apply > applications queue grid" page
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
     When I press "Search by name"
     And I set the field "Search by name" to "Student 1"
     Then I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "1 application" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "1 application" in the "[data-region='enrol-apply-kit-total']" "css_element"
     When I press the escape key
-    Then I should see "Name: Student 1" in the "[data-region='enrol_apply-chips']" "css_element"
+    Then I should see "Search: Student 1" in the "[data-region='enrol-apply-kit-chips']" "css_element"
     # The search is the address's search parameter: the same address, loaded again, lands filtered,
-    # with the field open on the text in force.
+    # with the field folded and the text in force on its chip.
     When I reload the page
     Then I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And the field "Search by name" matches value "Student 1"
-    When I press the escape key
-    Then I should see "Name: Student 1" in the "[data-region='enrol_apply-chips']" "css_element"
-    When I press "Remove filter Name: Student 1"
+    And "Search by name" "field" should not exist
+    And I should see "Search: Student 1" in the "[data-region='enrol-apply-kit-chips']" "css_element"
+    When I press "Remove filter Search: Student 1"
     Then I should see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
 
   Scenario: Approving two selected applicants with a message enrols them, and the grid lists the rest
     Given the following "users" exist:
@@ -91,7 +90,7 @@ Feature: The approval queue of one method in its grid view
     And "student3" has applied to "C1" with the key of ""
     And I log in as "teacher1"
     When I am on the "C1" "enrol_apply > applications queue grid" page
-    Then I should see "3 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    Then I should see "3 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
     # Nothing selected, no dock.
     And "[data-region='enrol_apply-dock']" "css_element" should not exist
     When I click on "Select Student 1" "checkbox"
@@ -110,7 +109,7 @@ Feature: The approval queue of one method in its grid view
     And I should see "Student 3" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And I should not see "Student 2" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "1 application" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "1 application" in the "[data-region='enrol-apply-kit-total']" "css_element"
     And "[data-region='enrol_apply-dock']" "css_element" should not exist
     And I log out
     And I log in as "student1"
@@ -127,13 +126,13 @@ Feature: The approval queue of one method in its grid view
     And I click on "Back" "button" in the "Cancel 1 application" "dialogue"
     And "Cancel 1 application" "dialogue" should not exist
     And I should see "1 selected on this page" in the "[data-region='enrol_apply-dock']" "css_element"
-    And I should see "2 applications" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "2 applications" in the "[data-region='enrol-apply-kit-total']" "css_element"
     # The sheet's button is the confirmation.
     When I click on "Cancel applications" "button" in the "[data-region='enrol_apply-dock']" "css_element"
     And I click on "Cancel 1" "button" in the "Cancel 1 application" "dialogue"
     Then I should see "The selected enrolment applications have been updated."
     And I should not see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
-    And I should see "1 application" in the "[data-region='enrol_apply-total']" "css_element"
+    And I should see "1 application" in the "[data-region='enrol-apply-kit-total']" "css_element"
     When I click on "Select Student 2" "checkbox"
     And I click on "Defer" "button" in the "[data-region='enrol_apply-dock']" "css_element"
     Then I should see "Deferred applications stay in this queue until someone decides them." in the "Defer 1 application" "dialogue"
@@ -173,6 +172,6 @@ Feature: The approval queue of one method in its grid view
     When I click on "Select all on this page" "checkbox"
     Then I should see "2 selected on this page" in the "[data-region='enrol_apply-dock']" "css_element"
     # Another scope is another set of rows: nothing out of sight stays selected.
-    When I click on "Pending" "button" in the "[data-region='enrol_apply-bar']" "css_element"
+    When I click on "Pending" "button" in the "[data-region='enrol-apply-kit-bar']" "css_element"
     Then I should see "Student 1" in the "[data-region='enrol_apply-rows']" "css_element"
     And "[data-region='enrol_apply-dock']" "css_element" should not exist

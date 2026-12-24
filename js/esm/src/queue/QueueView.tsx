@@ -630,7 +630,7 @@ const QueueView = (props: ViewProps): ReactElement => {
 
     const shown = allcolumns.filter((column) => column.active);
     // The "By course" view is in the View menu of the site-wide queue alone (the props offer it there).
-    const extraViews = config.methods === null ? [] : [{value: METHODS, label: config.methods.label, icon: 'queue'}];
+    const extraViews = config.methods === null ? [] : [{value: METHODS, label: config.methods.label, icon: 'list'}];
     const methodlabels = {...labels, ...(config.methods ?? {})};
     const cards = view === 'cards' || (view === 'auto' && narrow);
 
@@ -752,6 +752,7 @@ const QueueView = (props: ViewProps): ReactElement => {
                     <Notices labels={labels} narrowed={derived.narrowed} viewonly={derived.viewonly} />
                     <Bar
                         labels={labels}
+                        assets={config.assets}
                         narrow={narrow}
                         query={current}
                         rows={rows}
