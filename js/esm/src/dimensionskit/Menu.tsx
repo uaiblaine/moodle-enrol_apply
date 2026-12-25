@@ -53,6 +53,9 @@ export type MenuItem = {
 /** Items between two separators; a section of choices is a radio group of its own. */
 export type MenuSection = {label?: string, choices?: boolean, items: MenuItem[]};
 
+/** Check boxes under one heading; the note, a line after them, says why those that are off cannot be turned on. */
+export type ChoiceGroup = {label?: string, note?: string, items: MenuItem[]};
+
 type Kind = 'menuitem' | 'menuitemradio' | 'menuitemcheckbox';
 
 type LayerProps = {
@@ -61,7 +64,7 @@ type LayerProps = {
     id: string,
     label: string,
     open: boolean,
-    sections: {label?: string, kind: Kind, items: MenuItem[]}[],
+    sections: (ChoiceGroup & {kind: Kind})[],
     onSelect: (item: MenuItem) => void,
 };
 
@@ -73,7 +76,7 @@ type MenuProps = Omit<LayerProps, 'sections' | 'onSelect'> & {
 
 type ChoiceMenuProps = Omit<LayerProps, 'sections' | 'onSelect'> & {
     /** Groups of check boxes; a press toggles one and the menu stays open. */
-    groups: {label?: string, items: MenuItem[]}[],
+    groups: ChoiceGroup[],
     /** After the check boxes. */
     actions?: MenuItem[],
 };
@@ -103,7 +106,16 @@ const menuKeys = (event: KeyboardEvent<HTMLElement>): void => {
     }
 };
 
-type ItemProps = {assets: BarAssets, item: MenuItem, kind: Kind, stop: boolean, onFocus: () => void, onSelect: () => void};
+type ItemProps = {
+    assets: BarAssets,
+    item: MenuItem,
+    kind: Kind,
+    stop: boolean,
+    /** The id of the line that says why the item is disabled. */
+    reason?: string,
+    onFocus: () => void,
+    onSelect: () => void,
+};
 
 /**
  * One item: its icon or its check box, its label, its hint and, for the chosen one of a group, the tick.
@@ -111,7 +123,7 @@ type ItemProps = {assets: BarAssets, item: MenuItem, kind: Kind, stop: boolean, 
  * @param {object} props See ItemProps.
  * @returns {object} The button, or the link.
  */
-const Item = ({assets, item, kind, stop, onFocus, onSelect}: ItemProps): ReactElement => {
+const Item = ({assets, item, kind, stop, reason, onFocus, onSelect}: ItemProps): ReactElement => {
     const inside = (
         <>
             {kind === 'menuitemcheckbox' ? (
@@ -144,6 +156,7 @@ const Item = ({assets, item, kind, stop, onFocus, onSelect}: ItemProps): ReactEl
             type="button"
             aria-checked={kind === 'menuitem' ? undefined : Boolean(item.checked)}
             aria-disabled={item.disabled ? true : undefined}
+            aria-describedby={reason}
             {...shared}
         >
             {inside}
@@ -189,6 +202,7 @@ const Layer = ({assets, id, label, open, sections, onSelect}: LayerProps): React
         >
             {sections.map((section, place) => {
                 const head = `${uid}-${place}`;
+                const note = `${head}-note`;
 
                 return (
                     <div
@@ -208,6 +222,7 @@ const Layer = ({assets, id, label, open, sections, onSelect}: LayerProps): React
                                 item={item}
                                 kind={section.kind}
                                 stop={item.key === stop}
+                                reason={section.note && item.disabled && !item.checked ? note : undefined}
                                 onFocus={() => setVisited(item.key)}
                                 onSelect={() => {
                                     if (!item.disabled) {
@@ -216,6 +231,9 @@ const Layer = ({assets, id, label, open, sections, onSelect}: LayerProps): React
                                 }}
                             />
                         ))}
+                        {section.note
+                            ? <div className="enrol-apply-kit-menu-note" id={note} role="presentation">{section.note}</div>
+                            : null}
                     </div>
                 );
             })}
@@ -252,7 +270,7 @@ export const ChoiceMenu = ({groups, actions = [], ...rest}: ChoiceMenuProps): Re
     <Layer
         {...rest}
         sections={[
-            ...groups.map(({label, items}) => ({label, kind: 'menuitemcheckbox' as const, items})),
+            ...groups.map((group) => ({...group, kind: 'menuitemcheckbox' as const})),
             {kind: 'menuitem' as const, items: actions},
         ].filter((section) => section.items.length > 0)}
         onSelect={(item) => item.onSelect?.()}

@@ -95,6 +95,7 @@ const filterChips = /* @__PURE__ */ __name(({ assets, facets = [], values, onFac
   }))),
   ...extraChips.map((chip) => ({ ...chip, key: `extra-${chip.key}` }))
 ], "filterChips");
+const favouriteChips = /* @__PURE__ */ __name(({ assets, favourites }) => favourites?.pressed ? [{ key: "favourites", text: assets.strings.favourites, onRemove: favourites.onToggle }] : [], "favouriteChips");
 const searchChips = /* @__PURE__ */ __name(({ assets, search }) => {
   const text = search?.value.trim() ?? "";
   return search && text !== "" && text.length >= search.min ? [{
@@ -109,19 +110,19 @@ const searchChips = /* @__PURE__ */ __name(({ assets, search }) => {
   }] : [];
 }, "searchChips");
 const FilterBar = /* @__PURE__ */ __name((props) => {
-  const { id, assets, count, onFacets, scope, facets = [], search } = props;
+  const { id, assets, count, onFacets, scope, favourites, facets = [], search } = props;
   const root = useRef(null);
   const filters = useRef(null);
   const narrow = useNarrow(root, props.narrow);
   const open = useLayer(id, root);
   const { layer, setLayer, closeLayer } = open;
-  const { searching, openSearch, closeSearch, leaveSearch, escape, button, input } = useSearch(
+  const { searching, openSearch, closeSearch, dropSearch, leaveSearch, keepSearch, escape, button, input } = useSearch(
     root,
     search?.value,
     useCallback(() => setLayer(null), [setLayer])
   );
   const inforce = filterChips(props);
-  const chips = searching ? inforce : [...inforce, ...searchChips(props)];
+  const chips = [...favouriteChips(props), ...inforce, ...searching ? [] : searchChips(props)];
   const haspanel = facets.length > 0 || Boolean(props.panelNote);
   const sheet = narrow && layer === "filters";
   const panel = haspanel ? /* @__PURE__ */ jsxDEV(
@@ -143,7 +144,7 @@ const FilterBar = /* @__PURE__ */ __name((props) => {
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-      lineNumber: 186,
+      lineNumber: 196,
       columnNumber: 9
     }
   ) : null;
@@ -160,19 +161,19 @@ const FilterBar = /* @__PURE__ */ __name((props) => {
       children: [
         scope ? /* @__PURE__ */ jsxDEV(Segmented, { ...scope }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-          lineNumber: 212,
+          lineNumber: 222,
           columnNumber: 22
         }) : null,
         /* @__PURE__ */ jsxDEV("span", { className: "enrol-apply-kit-bar-spacer" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-          lineNumber: 213,
+          lineNumber: 223,
           columnNumber: 13
         }),
         /* @__PURE__ */ jsxDEV("div", { className: "enrol-apply-kit-bar-controls", children: [
           /* @__PURE__ */ jsxDEV("div", { className: "enrol-apply-kit-bar-cluster", children: [
             /* @__PURE__ */ jsxDEV(Count, { assets, count, words: props.words, narrow }, void 0, false, {
               fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-              lineNumber: 216,
+              lineNumber: 226,
               columnNumber: 21
             }),
             /* @__PURE__ */ jsxDEV(
@@ -180,9 +181,12 @@ const FilterBar = /* @__PURE__ */ __name((props) => {
               {
                 id,
                 assets,
+                favourites,
+                organise: props.organise,
                 columns: props.columns,
                 view: props.view,
                 downloads: props.downloads ?? [],
+                downloadsHeld: props.downloadsHeld ?? false,
                 inforce: haspanel ? inforce.length : null,
                 filters,
                 ...open
@@ -191,25 +195,28 @@ const FilterBar = /* @__PURE__ */ __name((props) => {
               false,
               {
                 fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-                lineNumber: 217,
+                lineNumber: 227,
                 columnNumber: 21
               }
             )
           ] }, void 0, true, {
             fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-            lineNumber: 215,
+            lineNumber: 225,
             columnNumber: 17
           }),
           search ? /* @__PURE__ */ jsxDEV("div", { className: "enrol-apply-kit-capsule enrol-apply-kit-search", children: /* @__PURE__ */ jsxDEV(
             SearchField,
             {
               assets,
+              id: `${id}-suggestions`,
               search,
               open: searching,
               narrow,
               onOpen: openSearch,
               onEscape: closeSearch,
+              onClose: dropSearch,
               onLeave: leaveSearch,
+              onReturn: keepSearch,
               button,
               input
             },
@@ -217,18 +224,18 @@ const FilterBar = /* @__PURE__ */ __name((props) => {
             false,
             {
               fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-              lineNumber: 230,
+              lineNumber: 243,
               columnNumber: 25
             }
           ) }, void 0, false, {
             fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-            lineNumber: 229,
+            lineNumber: 242,
             columnNumber: 21
           }) : null,
           sheet ? createPortal(panel, root.current?.closest(".modal, dialog") ?? document.body) : panel
         ] }, void 0, true, {
           fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-          lineNumber: 214,
+          lineNumber: 224,
           columnNumber: 13
         }),
         /* @__PURE__ */ jsxDEV(
@@ -244,7 +251,7 @@ const FilterBar = /* @__PURE__ */ __name((props) => {
           false,
           {
             fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-            lineNumber: 247,
+            lineNumber: 263,
             columnNumber: 13
           }
         )
@@ -254,7 +261,7 @@ const FilterBar = /* @__PURE__ */ __name((props) => {
     true,
     {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/FilterBar.tsx",
-      lineNumber: 202,
+      lineNumber: 212,
       columnNumber: 9
     }
   );

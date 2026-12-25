@@ -32,24 +32,24 @@ const menuKeys = /* @__PURE__ */ __name((event) => {
     items[places[event.key]].focus();
   }
 }, "menuKeys");
-const Item = /* @__PURE__ */ __name(({ assets, item, kind, stop, onFocus, onSelect }) => {
+const Item = /* @__PURE__ */ __name(({ assets, item, kind, stop, reason, onFocus, onSelect }) => {
   const inside = /* @__PURE__ */ jsxDEV(Fragment, { children: [
     kind === "menuitemcheckbox" ? /* @__PURE__ */ jsxDEV("span", { className: "enrol-apply-kit-box", "aria-hidden": "true", children: /* @__PURE__ */ jsxDEV(Icon, { assets, name: "tick" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 118,
+      lineNumber: 130,
       columnNumber: 74
     }) }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 118,
+      lineNumber: 130,
       columnNumber: 17
     }) : /* @__PURE__ */ jsxDEV(Icon, { assets, name: item.icon ?? "" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 119,
+      lineNumber: 131,
       columnNumber: 17
     }),
     /* @__PURE__ */ jsxDEV("span", { className: "enrol-apply-kit-menu-label", children: item.label }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 120,
+      lineNumber: 132,
       columnNumber: 13
     }),
     item.hint ? /* @__PURE__ */ jsxDEV(Fragment, { children: [
@@ -64,23 +64,23 @@ const Item = /* @__PURE__ */ __name(({ assets, item, kind, stop, onFocus, onSele
         false,
         {
           fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-          lineNumber: 124,
+          lineNumber: 136,
           columnNumber: 21
         }
       )
     ] }, void 0, true, {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 122,
+      lineNumber: 134,
       columnNumber: 17
     }) : null,
     kind === "menuitemradio" ? /* @__PURE__ */ jsxDEV(Icon, { assets, name: "tick", className: "enrol-apply-kit-tick" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 131,
+      lineNumber: 143,
       columnNumber: 41
     }) : null
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-    lineNumber: 116,
+    lineNumber: 128,
     columnNumber: 9
   });
   const shared = {
@@ -96,6 +96,7 @@ const Item = /* @__PURE__ */ __name(({ assets, item, kind, stop, onFocus, onSele
       type: "button",
       "aria-checked": kind === "menuitem" ? void 0 : Boolean(item.checked),
       "aria-disabled": item.disabled ? true : void 0,
+      "aria-describedby": reason,
       ...shared,
       children: inside
     },
@@ -103,14 +104,14 @@ const Item = /* @__PURE__ */ __name(({ assets, item, kind, stop, onFocus, onSele
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 143,
+      lineNumber: 155,
       columnNumber: 9
     }
   ) : (
     // Core underlines every link of a dark page but those of its own menus, which it knows by this class.
     /* @__PURE__ */ jsxDEV("a", { href: item.href, ...shared, className: `${shared.className} dropdown-item`, children: inside }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 153,
+      lineNumber: 166,
       columnNumber: 9
     })
   );
@@ -141,6 +142,7 @@ const Layer = /* @__PURE__ */ __name(({ assets, id, label, open, sections, onSel
       onKeyDown: menuKeys,
       children: sections.map((section, place) => {
         const head = `${uid}-${place}`;
+        const note = `${head}-note`;
         return /* @__PURE__ */ jsxDEV(
           "div",
           {
@@ -150,12 +152,12 @@ const Layer = /* @__PURE__ */ __name(({ assets, id, label, open, sections, onSel
             children: [
               place > 0 ? /* @__PURE__ */ jsxDEV("div", { className: "enrol-apply-kit-menu-sep", role: "separator" }, void 0, false, {
                 fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-                lineNumber: 200,
+                lineNumber: 214,
                 columnNumber: 38
               }) : null,
               section.label ? /* @__PURE__ */ jsxDEV("div", { className: "enrol-apply-kit-menu-head", id: head, role: "presentation", children: section.label }, void 0, false, {
                 fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-                lineNumber: 202,
+                lineNumber: 216,
                 columnNumber: 31
               }) : null,
               section.items.map((item) => /* @__PURE__ */ jsxDEV(
@@ -165,6 +167,7 @@ const Layer = /* @__PURE__ */ __name(({ assets, id, label, open, sections, onSel
                   item,
                   kind: section.kind,
                   stop: item.key === stop,
+                  reason: section.note && item.disabled && !item.checked ? note : void 0,
                   onFocus: () => setVisited(item.key),
                   onSelect: () => {
                     if (!item.disabled) {
@@ -176,17 +179,22 @@ const Layer = /* @__PURE__ */ __name(({ assets, id, label, open, sections, onSel
                 false,
                 {
                   fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-                  lineNumber: 205,
+                  lineNumber: 219,
                   columnNumber: 29
                 }
-              ))
+              )),
+              section.note ? /* @__PURE__ */ jsxDEV("div", { className: "enrol-apply-kit-menu-note", id: note, role: "presentation", children: section.note }, void 0, false, {
+                fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
+                lineNumber: 235,
+                columnNumber: 31
+              }) : null
             ]
           },
           head,
           true,
           {
             fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-            lineNumber: 194,
+            lineNumber: 208,
             columnNumber: 21
           }
         );
@@ -196,7 +204,7 @@ const Layer = /* @__PURE__ */ __name(({ assets, id, label, open, sections, onSel
     false,
     {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-      lineNumber: 181,
+      lineNumber: 194,
       columnNumber: 9
     }
   );
@@ -215,7 +223,7 @@ const Menu = /* @__PURE__ */ __name(({ sections, onClose, ...rest }) => /* @__PU
   false,
   {
     fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-    lineNumber: 233,
+    lineNumber: 251,
     columnNumber: 5
   }
 ), "Menu");
@@ -224,7 +232,7 @@ const ChoiceMenu = /* @__PURE__ */ __name(({ groups, actions = [], ...rest }) =>
   {
     ...rest,
     sections: [
-      ...groups.map(({ label, items }) => ({ label, kind: "menuitemcheckbox", items })),
+      ...groups.map((group) => ({ ...group, kind: "menuitemcheckbox" })),
       { kind: "menuitem", items: actions }
     ].filter((section) => section.items.length > 0),
     onSelect: (item) => item.onSelect?.()
@@ -233,7 +241,7 @@ const ChoiceMenu = /* @__PURE__ */ __name(({ groups, actions = [], ...rest }) =>
   false,
   {
     fileName: "public/enrol/apply/js/esm/src/dimensionskit/Menu.tsx",
-    lineNumber: 252,
+    lineNumber: 270,
     columnNumber: 5
   }
 ), "ChoiceMenu");

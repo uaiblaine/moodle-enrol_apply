@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The bar's open search no longer closes under who comes back to it** (2026112510), in the queues and in the report:
+  a press elsewhere folds it a moment later, and the fold ran although the reader was already in the field again.
+- **In a menu of the bar a label no longer runs under its hint** (2026112510): on the narrowest phones "Automatic" touched
+  "Cards on a narrow screen" in the View menu.
 - **A filter set to "is not equal to" in the report's table view is no longer shown as its opposite** (2026112509): the
   bar named the one option the list leaves out, and marked it in the panel. It is now shown by the filter's name, and
   removed from there.

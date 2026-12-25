@@ -27,7 +27,7 @@
  */
 
 export {ChoiceMenu, Menu} from './Menu';
-export type {MenuItem, MenuSection} from './Menu';
+export type {ChoiceGroup, MenuItem, MenuSection} from './Menu';
 export {Chips} from './Chips';
 export {Counter} from './Counter';
 export {FilterBar} from './FilterBar';

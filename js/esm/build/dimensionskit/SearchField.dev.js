@@ -1,11 +1,12 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
-import { jsxDEV } from "react/jsx-dev-runtime";
+import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
 /**
  * The search in place: a button that opens into a field, and the eraser that empties the field and keeps it open.
  *
  * Its owner decides when it folds, since that moves what is around it; Escape alone folds it at once from here, the
- * text staying in force, and gives the keyboard back to the button.
+ * text staying in force, and gives the keyboard back to the button. Where the surface offers suggestions the field is
+ * the combobox of the list under it.
  *
  * Generated copy of local_dimensionskit: change it there and run mdl kit sync, never here.
  *
@@ -16,18 +17,24 @@ import { jsxDEV } from "react/jsx-dev-runtime";
 import { useEffect, useRef } from "react";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
+import { SuggestionList } from "./SuggestionList";
+import { useSuggestions } from "./useSuggestions";
 const SearchField = /* @__PURE__ */ __name(({
   assets,
+  id,
   search,
   open,
   narrow = false,
   onOpen,
   onEscape,
+  onClose,
   onLeave,
+  onReturn,
   button,
   input
 }) => {
   const wasopen = useRef(open);
+  const { offer, listed, active, typed, show, hide, choose, keys } = useSuggestions(search, open, onClose);
   useEffect(() => {
     if (open && !wasopen.current) {
       input.current?.focus();
@@ -37,27 +44,36 @@ const SearchField = /* @__PURE__ */ __name(({
   if (!open) {
     return /* @__PURE__ */ jsxDEV(IconButton, { assets, icon: "search", label: search.placeholder, onClick: onOpen, ref: button }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
-      lineNumber: 66,
+      lineNumber: 76,
       columnNumber: 16
     });
   }
-  return /* @__PURE__ */ jsxDEV(
+  const combobox = search.suggestions ? {
+    role: "combobox ",
+    "aria-autocomplete": "list",
+    "aria-expanded": listed,
+    "aria-controls": id,
+    "aria-activedescendant": active >= 0 ? `${id}-${active}` : void 0
+  } : {};
+  const box = /* @__PURE__ */ jsxDEV(
     "span",
     {
       className: "enrol-apply-kit-search-field",
+      onFocus: onReturn,
       onBlur: (event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
+          hide();
           onLeave(event.relatedTarget);
         }
       },
       children: [
         search.busy && search.value.trim().length >= search.min ? /* @__PURE__ */ jsxDEV("span", { className: "enrol-apply-kit-spin", "aria-hidden": "true" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
-          lineNumber: 79,
+          lineNumber: 102,
           columnNumber: 19
         }) : /* @__PURE__ */ jsxDEV(Icon, { assets, name: "search" }, void 0, false, {
           fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
-          lineNumber: 80,
+          lineNumber: 103,
           columnNumber: 19
         }),
         /* @__PURE__ */ jsxDEV(
@@ -69,9 +85,15 @@ const SearchField = /* @__PURE__ */ __name(({
             "aria-label": search.placeholder,
             placeholder: narrow && search.short ? search.short : search.placeholder,
             autoComplete: "off",
+            ...combobox,
             value: search.value,
-            onChange: (event) => search.onChange(event.target.value),
+            onClick: show,
+            onChange: (event) => {
+              show();
+              search.onChange(event.target.value);
+            },
             onKeyDown: (event) => {
+              keys(event);
               if (event.key === "Escape") {
                 event.preventDefault();
                 onEscape();
@@ -82,7 +104,7 @@ const SearchField = /* @__PURE__ */ __name(({
           false,
           {
             fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
-            lineNumber: 81,
+            lineNumber: 104,
             columnNumber: 13
           }
         ),
@@ -96,11 +118,12 @@ const SearchField = /* @__PURE__ */ __name(({
             onMouseDown: (event) => event.preventDefault(),
             onClick: () => {
               search.onChange("");
+              show();
               input.current?.focus();
             },
             children: /* @__PURE__ */ jsxDEV(Icon, { assets, name: "eraser" }, void 0, false, {
               fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
-              lineNumber: 110,
+              lineNumber: 140,
               columnNumber: 21
             })
           },
@@ -108,7 +131,7 @@ const SearchField = /* @__PURE__ */ __name(({
           false,
           {
             fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
-            lineNumber: 99,
+            lineNumber: 128,
             columnNumber: 17
           }
         ) : null
@@ -118,10 +141,37 @@ const SearchField = /* @__PURE__ */ __name(({
     true,
     {
       fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
-      lineNumber: 70,
+      lineNumber: 90,
       columnNumber: 9
     }
   );
+  return /* @__PURE__ */ jsxDEV(Fragment, { children: [
+    box,
+    listed ? /* @__PURE__ */ jsxDEV(
+      SuggestionList,
+      {
+        assets,
+        id,
+        label: search.placeholder,
+        offer,
+        itemsLabel: search.suggestions?.itemsLabel,
+        typed,
+        active,
+        onChoose: choose
+      },
+      void 0,
+      false,
+      {
+        fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
+        lineNumber: 150,
+        columnNumber: 17
+      }
+    ) : null
+  ] }, void 0, true, {
+    fileName: "public/enrol/apply/js/esm/src/dimensionskit/SearchField.tsx",
+    lineNumber: 147,
+    columnNumber: 9
+  });
 }, "SearchField");
 export {
   SearchField

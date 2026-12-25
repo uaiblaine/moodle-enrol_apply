@@ -136,6 +136,16 @@ const filterChips = ({assets, facets = [], values, onFacets, extraChips = []}: F
 ];
 
 /**
+ * The star's chip, while it is pressed. It is no filter of the panel's, so Filters does not count it.
+ *
+ * @param {object} props The bar's props.
+ * @returns {Array} The chip, or none.
+ */
+const favouriteChips = ({assets, favourites}: FilterBarProps): Chip[] => (
+    favourites?.pressed ? [{key: 'favourites', text: assets.strings.favourites, onRemove: favourites.onToggle}] : []
+);
+
+/**
  * The search's chip, for a text in force: one long enough to search.
  *
  * @param {object} props The bar's props.
@@ -165,13 +175,13 @@ const searchChips = ({assets, search}: FilterBarProps): Chip[] => {
  * @returns {object} The bar.
  */
 export const FilterBar = (props: FilterBarProps): ReactElement => {
-    const {id, assets, count, onFacets, scope, facets = [], search} = props;
+    const {id, assets, count, onFacets, scope, favourites, facets = [], search} = props;
     const root = useRef<HTMLDivElement | null>(null);
     const filters = useRef<HTMLButtonElement | null>(null);
     const narrow = useNarrow(root, props.narrow);
     const open = useLayer(id, root);
     const {layer, setLayer, closeLayer} = open;
-    const {searching, openSearch, closeSearch, leaveSearch, escape, button, input} = useSearch(
+    const {searching, openSearch, closeSearch, dropSearch, leaveSearch, keepSearch, escape, button, input} = useSearch(
         root,
         search?.value,
         useCallback(() => setLayer(null), [setLayer]),
@@ -179,7 +189,7 @@ export const FilterBar = (props: FilterBarProps): ReactElement => {
 
     const inforce = filterChips(props);
     // The open field says its own text; a chip beside it would say it twice.
-    const chips = searching ? inforce : [...inforce, ...searchChips(props)];
+    const chips = [...favouriteChips(props), ...inforce, ...(searching ? [] : searchChips(props))];
     const haspanel = facets.length > 0 || Boolean(props.panelNote);
     const sheet = narrow && layer === 'filters';
     const panel = haspanel ? (
@@ -217,9 +227,12 @@ export const FilterBar = (props: FilterBarProps): ReactElement => {
                     <Capsule
                         id={id}
                         assets={assets}
+                        favourites={favourites}
+                        organise={props.organise}
                         columns={props.columns}
                         view={props.view}
                         downloads={props.downloads ?? []}
+                        downloadsHeld={props.downloadsHeld ?? false}
                         inforce={haspanel ? inforce.length : null}
                         filters={filters}
                         {...open}
@@ -229,12 +242,15 @@ export const FilterBar = (props: FilterBarProps): ReactElement => {
                     <div className="enrol-apply-kit-capsule enrol-apply-kit-search">
                         <SearchField
                             assets={assets}
+                            id={`${id}-suggestions`}
                             search={search}
                             open={searching}
                             narrow={narrow}
                             onOpen={openSearch}
                             onEscape={closeSearch}
+                            onClose={dropSearch}
                             onLeave={leaveSearch}
+                            onReturn={keepSearch}
                             button={button}
                             input={input}
                         />

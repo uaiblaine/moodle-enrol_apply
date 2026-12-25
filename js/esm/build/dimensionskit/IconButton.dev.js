@@ -23,6 +23,7 @@ const IconButton = /* @__PURE__ */ __name(({
   popup,
   expanded,
   controls,
+  held = false,
   onClick,
   onKeyDown,
   ref
@@ -37,23 +38,24 @@ const IconButton = /* @__PURE__ */ __name(({
     "aria-haspopup": popup,
     "aria-expanded": expanded,
     "aria-controls": controls,
+    "aria-disabled": held || void 0,
     ref,
-    onClick,
-    onKeyDown,
+    onClick: held ? void 0 : onClick,
+    onKeyDown: held ? void 0 : onKeyDown,
     children: [
       /* @__PURE__ */ jsxDEV(Icon, { assets, name: icon }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/dimensionskit/IconButton.tsx",
-        lineNumber: 75,
+        lineNumber: 78,
         columnNumber: 9
       }),
       chevron ? /* @__PURE__ */ jsxDEV(Icon, { assets, name: "chevron", className: "enrol-apply-kit-chevron" }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/dimensionskit/IconButton.tsx",
-        lineNumber: 76,
+        lineNumber: 79,
         columnNumber: 20
       }) : null,
       /* @__PURE__ */ jsxDEV(Counter, { value: badge, loud: true }, void 0, false, {
         fileName: "public/enrol/apply/js/esm/src/dimensionskit/IconButton.tsx",
-        lineNumber: 77,
+        lineNumber: 80,
         columnNumber: 9
       })
     ]
@@ -62,7 +64,7 @@ const IconButton = /* @__PURE__ */ __name(({
   true,
   {
     fileName: "public/enrol/apply/js/esm/src/dimensionskit/IconButton.tsx",
-    lineNumber: 62,
+    lineNumber: 64,
     columnNumber: 5
   }
 ), "IconButton");

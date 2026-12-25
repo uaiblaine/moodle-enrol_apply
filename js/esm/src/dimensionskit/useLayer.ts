@@ -26,7 +26,7 @@
 import {useCallback, useEffect, useState} from 'react';
 import type {RefObject} from 'react';
 
-export type LayerName = 'filters' | 'columns' | 'view' | 'download';
+export type LayerName = 'filters' | 'organise' | 'columns' | 'view' | 'download';
 
 export type OpenLayer = {
     layer: LayerName | null,

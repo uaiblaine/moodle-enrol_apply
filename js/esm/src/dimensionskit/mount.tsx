@@ -29,18 +29,22 @@
 
 import {createRoot} from 'react-dom/client';
 import {FilterBar} from './FilterBar';
-import type {Columns, FacetValues, FilterBarProps, Scope, Search, View} from './types';
+import type {Columns, FacetValues, Favourites, FilterBarProps, OrganiseGroup, Scope, Search, Suggestions, View} from './types';
 
 /** The attribute that carries the data. */
 const ATTRIBUTE = 'data-enrol-apply-kit-props';
 
 /** The bar's props without a function in them: what JSON can carry. A slot given as null is not drawn. */
 export type BarData = Pick<FilterBarProps, 'id' | 'label' | 'assets' | 'words' | 'count' | 'facets' | 'values' | 'downloads'
-    | 'narrow'> & {
+    | 'downloadsHeld' | 'narrow'> & {
     scope?: Omit<Scope, 'onChange'> | null,
-    columns?: Pick<Columns, 'catalogue' | 'shown' | 'sets' | 'isDefault' | 'hasWidths'> | null,
+    favourites?: Omit<Favourites, 'onToggle'> | null,
+    organise?: {group?: Omit<OrganiseGroup, 'onChange'>, sort?: Omit<OrganiseGroup, 'onChange'>} | null,
+    columns?: Pick<Columns, 'catalogue' | 'shown' | 'sets' | 'isDefault' | 'hasWidths' | 'limit'> | null,
     view?: Omit<View, 'onChange'> | null,
-    search?: Omit<Search, 'onChange'> | null,
+    search?: Omit<Search, 'onChange' | 'suggestions'> & {
+        suggestions?: Omit<Suggestions, 'onFilter' | 'onItem'>,
+    } | null,
     extraChips?: {key: string, text: string}[],
 };
 
@@ -50,12 +54,17 @@ export type BarCallbacks = {
     onClearAll: () => void,
     onClearFilters?: () => void,
     onScope?: (value: string) => void,
+    onFavourites?: () => void,
+    onGroup?: (value: string) => void,
+    onSort?: (value: string) => void,
     onColumns?: (shown: string[]) => void,
     onColumnSet?: (name: string) => void,
     onDefaultColumns?: () => void,
     onResetWidths?: () => void,
     onView?: (value: string) => void,
     onSearch?: (value: string) => void,
+    onSuggestedFilter?: (key: string) => void,
+    onSuggestedItem?: (key: string) => void,
     onRemoveChip?: (key: string) => void,
 };
 
@@ -72,7 +81,8 @@ export type BarHandle = {
  * @param {object} callbacks The callbacks.
  * @returns {object} The props.
  */
-const toProps = ({scope, columns, view, search, extraChips, ...data}: BarData, callbacks: BarCallbacks): FilterBarProps => ({
+const toProps = ({scope, favourites, organise, columns, view, search, extraChips, ...data}: BarData,
+        callbacks: BarCallbacks): FilterBarProps => ({
     ...data,
     onFacets: callbacks.onFacets,
     onClearAll: callbacks.onClearAll,
@@ -86,6 +96,37 @@ const toProps = ({scope, columns, view, search, extraChips, ...data}: BarData, c
          * @returns {void}
          */
         onChange: (value) => callbacks.onScope?.(value),
+    } : undefined,
+    favourites: favourites ? {
+        ...favourites,
+        /**
+         * Say the star was pressed.
+         *
+         * @returns {void}
+         */
+        onToggle: () => callbacks.onFavourites?.(),
+    } : undefined,
+    organise: organise ? {
+        group: organise.group && {
+            ...organise.group,
+            /**
+             * Hand over how the list is grouped.
+             *
+             * @param {string} value The choice.
+             * @returns {void}
+             */
+            onChange: (value) => callbacks.onGroup?.(value),
+        },
+        sort: organise.sort && {
+            ...organise.sort,
+            /**
+             * Hand over the order.
+             *
+             * @param {string} value The choice.
+             * @returns {void}
+             */
+            onChange: (value) => callbacks.onSort?.(value),
+        },
     } : undefined,
     columns: columns ? {
         ...columns,
@@ -124,6 +165,23 @@ const toProps = ({scope, columns, view, search, extraChips, ...data}: BarData, c
          * @returns {void}
          */
         onChange: (value) => callbacks.onSearch?.(value),
+        suggestions: search.suggestions ? {
+            ...search.suggestions,
+            /**
+             * Hand over the filter chosen.
+             *
+             * @param {string} key The filter.
+             * @returns {void}
+             */
+            onFilter: (key) => callbacks.onSuggestedFilter?.(key),
+            /**
+             * Hand over the item chosen.
+             *
+             * @param {string} key The item.
+             * @returns {void}
+             */
+            onItem: (key) => callbacks.onSuggestedItem?.(key),
+        } : undefined,
     } : undefined,
     extraChips: extraChips?.map((chip) => ({
         ...chip,

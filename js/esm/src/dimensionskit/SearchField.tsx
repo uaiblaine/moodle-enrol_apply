@@ -17,7 +17,8 @@
  * The search in place: a button that opens into a field, and the eraser that empties the field and keeps it open.
  *
  * Its owner decides when it folds, since that moves what is around it; Escape alone folds it at once from here, the
- * text staying in force, and gives the keyboard back to the button.
+ * text staying in force, and gives the keyboard back to the button. Where the surface offers suggestions the field is
+ * the combobox of the list under it.
  *
  * Generated copy of local_dimensionskit: change it there and run mdl kit sync, never here.
  *
@@ -30,18 +31,26 @@ import {useEffect, useRef} from 'react';
 import type {FocusEvent, ReactElement, RefObject} from 'react';
 import {Icon} from './Icon';
 import {IconButton} from './IconButton';
+import {SuggestionList} from './SuggestionList';
 import type {BarAssets, Search} from './types';
+import {useSuggestions} from './useSuggestions';
 
 type SearchFieldProps = {
     assets: BarAssets,
+    /** The id of the list of suggestions. */
+    id: string,
     search: Search,
     open: boolean,
     /** Whether the short placeholder is drawn; the name keeps the whole one. */
     narrow?: boolean,
     onOpen: () => void,
     onEscape: () => void,
+    /** An item of the suggestions was chosen: fold, and leave the focus to the surface. */
+    onClose: () => void,
     /** The focus left the field and its eraser, for this element or, when null, for nothing on the page. */
     onLeave: (next: Element | null) => void,
+    /** The focus is in the field, or in its eraser: a fold that waits for an earlier press is not owed any more. */
+    onReturn?: () => void,
     button: RefObject<HTMLButtonElement | null>,
     input: RefObject<HTMLInputElement | null>,
 };
@@ -52,9 +61,10 @@ type SearchFieldProps = {
  * @param {object} props See SearchFieldProps.
  * @returns {object} The control.
  */
-export const SearchField = ({assets, search, open, narrow = false, onOpen, onEscape, onLeave, button,
-        input}: SearchFieldProps): ReactElement => {
+export const SearchField = ({assets, id, search, open, narrow = false, onOpen, onEscape, onClose, onLeave,
+        onReturn, button, input}: SearchFieldProps): ReactElement => {
     const wasopen = useRef(open);
+    const {offer, listed, active, typed, show, hide, choose, keys} = useSuggestions(search, open, onClose);
     useEffect(() => {
         if (open && !wasopen.current) {
             input.current?.focus();
@@ -66,11 +76,24 @@ export const SearchField = ({assets, search, open, narrow = false, onOpen, onEsc
         return <IconButton assets={assets} icon="search" label={search.placeholder} onClick={onOpen} ref={button} />;
     }
 
-    return (
+    // The space at the end is meant: theme_boost/aria drives every [role="combobox"] with keys and presses of its own,
+    // and does not match this value, which a browser reads as the same role.
+    const combobox = search.suggestions ? {
+        role: 'combobox ',
+        'aria-autocomplete': 'list' as const,
+        'aria-expanded': listed,
+        'aria-controls': id,
+        'aria-activedescendant': active >= 0 ? `${id}-${active}` : undefined,
+    } : {};
+
+    const box = (
         <span
             className="enrol-apply-kit-search-field"
+            onFocus={onReturn}
             onBlur={(event: FocusEvent<HTMLSpanElement>) => {
                 if (!event.currentTarget.contains(event.relatedTarget)) {
+                    // It lies over the page and moves nothing, so it does not wait for the click.
+                    hide();
                     onLeave(event.relatedTarget);
                 }
             }}
@@ -85,9 +108,15 @@ export const SearchField = ({assets, search, open, narrow = false, onOpen, onEsc
                 aria-label={search.placeholder}
                 placeholder={narrow && search.short ? search.short : search.placeholder}
                 autoComplete="off"
+                {...combobox}
                 value={search.value}
-                onChange={(event) => search.onChange(event.target.value)}
+                onClick={show}
+                onChange={(event) => {
+                    show();
+                    search.onChange(event.target.value);
+                }}
                 onKeyDown={(event) => {
+                    keys(event);
                     if (event.key === 'Escape') {
                         // The browser would empty a search field on this key.
                         event.preventDefault();
@@ -104,6 +133,7 @@ export const SearchField = ({assets, search, open, narrow = false, onOpen, onEsc
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
                         search.onChange('');
+                        show();
                         input.current?.focus();
                     }}
                 >
@@ -111,5 +141,23 @@ export const SearchField = ({assets, search, open, narrow = false, onOpen, onEsc
                 </button>
             ) : null}
         </span>
+    );
+
+    return (
+        <>
+            {box}
+            {listed ? (
+                <SuggestionList
+                    assets={assets}
+                    id={id}
+                    label={search.placeholder}
+                    offer={offer}
+                    itemsLabel={search.suggestions?.itemsLabel}
+                    typed={typed}
+                    active={active}
+                    onChoose={choose}
+                />
+            ) : null}
+        </>
     );
 };

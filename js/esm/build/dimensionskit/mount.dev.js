@@ -17,7 +17,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
 import { createRoot } from "react-dom/client";
 import { FilterBar } from "./FilterBar";
 const ATTRIBUTE = "data-enrol-apply-kit-props";
-const toProps = /* @__PURE__ */ __name(({ scope, columns, view, search, extraChips, ...data }, callbacks) => ({
+const toProps = /* @__PURE__ */ __name(({ scope, favourites, organise, columns, view, search, extraChips, ...data }, callbacks) => ({
   ...data,
   onFacets: callbacks.onFacets,
   onClearAll: callbacks.onClearAll,
@@ -31,6 +31,37 @@ const toProps = /* @__PURE__ */ __name(({ scope, columns, view, search, extraChi
      * @returns {void}
      */
     onChange: /* @__PURE__ */ __name((value) => callbacks.onScope?.(value), "onChange")
+  } : void 0,
+  favourites: favourites ? {
+    ...favourites,
+    /**
+     * Say the star was pressed.
+     *
+     * @returns {void}
+     */
+    onToggle: /* @__PURE__ */ __name(() => callbacks.onFavourites?.(), "onToggle")
+  } : void 0,
+  organise: organise ? {
+    group: organise.group && {
+      ...organise.group,
+      /**
+       * Hand over how the list is grouped.
+       *
+       * @param {string} value The choice.
+       * @returns {void}
+       */
+      onChange: /* @__PURE__ */ __name((value) => callbacks.onGroup?.(value), "onChange")
+    },
+    sort: organise.sort && {
+      ...organise.sort,
+      /**
+       * Hand over the order.
+       *
+       * @param {string} value The choice.
+       * @returns {void}
+       */
+      onChange: /* @__PURE__ */ __name((value) => callbacks.onSort?.(value), "onChange")
+    }
   } : void 0,
   columns: columns ? {
     ...columns,
@@ -68,7 +99,24 @@ const toProps = /* @__PURE__ */ __name(({ scope, columns, view, search, extraChi
      * @param {string} value The text.
      * @returns {void}
      */
-    onChange: /* @__PURE__ */ __name((value) => callbacks.onSearch?.(value), "onChange")
+    onChange: /* @__PURE__ */ __name((value) => callbacks.onSearch?.(value), "onChange"),
+    suggestions: search.suggestions ? {
+      ...search.suggestions,
+      /**
+       * Hand over the filter chosen.
+       *
+       * @param {string} key The filter.
+       * @returns {void}
+       */
+      onFilter: /* @__PURE__ */ __name((key) => callbacks.onSuggestedFilter?.(key), "onFilter"),
+      /**
+       * Hand over the item chosen.
+       *
+       * @param {string} key The item.
+       * @returns {void}
+       */
+      onItem: /* @__PURE__ */ __name((key) => callbacks.onSuggestedItem?.(key), "onItem")
+    } : void 0
   } : void 0,
   extraChips: extraChips?.map((chip) => ({
     ...chip,
@@ -85,7 +133,7 @@ const mount = /* @__PURE__ */ __name((element, callbacks) => {
   const root = createRoot(element);
   const draw = /* @__PURE__ */ __name(() => root.render(/* @__PURE__ */ jsxDEV(FilterBar, { ...toProps(data, callbacks) }, void 0, false, {
     fileName: "public/enrol/apply/js/esm/src/dimensionskit/mount.tsx",
-    lineNumber: 154,
+    lineNumber: 212,
     columnNumber: 42
   })), "draw");
   draw();
