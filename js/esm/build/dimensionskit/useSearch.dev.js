@@ -42,6 +42,10 @@ const useSearch = /* @__PURE__ */ __name((root, text, closeLayers) => {
     refocus.current = true;
     setOpen(false);
   }, "closeSearch");
+  const dropSearch = /* @__PURE__ */ __name(() => {
+    forget();
+    setOpen(false);
+  }, "dropSearch");
   useEffect(() => {
     if (refocus.current) {
       refocus.current = false;
@@ -85,7 +89,7 @@ const useSearch = /* @__PURE__ */ __name((root, text, closeLayers) => {
       closeSearch();
     }
   }, "escape");
-  return { searching, openSearch, closeSearch, leaveSearch, escape, button, input };
+  return { searching, openSearch, closeSearch, dropSearch, leaveSearch, keepSearch: forget, escape, button, input };
 }, "useSearch");
 export {
   useSearch

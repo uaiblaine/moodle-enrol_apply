@@ -46,6 +46,8 @@ export type IconButtonProps = {
     popup?: 'menu' | 'dialog',
     expanded?: boolean,
     controls?: string,
+    /** It has nothing to do for now: it keeps its place, its name and the tab stop, and a press does nothing. */
+    held?: boolean,
     onClick: MouseEventHandler<HTMLButtonElement>,
     onKeyDown?: KeyboardEventHandler<HTMLButtonElement>,
     ref?: Ref<HTMLButtonElement>,
@@ -57,8 +59,8 @@ export type IconButtonProps = {
  * @param {object} props See IconButtonProps.
  * @returns {object} The button.
  */
-export const IconButton = ({assets, icon, label, tip, chevron = false, badge, pressed, popup, expanded, controls, onClick,
-        onKeyDown, ref}: IconButtonProps): ReactElement => (
+export const IconButton = ({assets, icon, label, tip, chevron = false, badge, pressed, popup, expanded, controls,
+        held = false, onClick, onKeyDown, ref}: IconButtonProps): ReactElement => (
     <button
         type="button"
         className="enrol-apply-kit-iconbtn"
@@ -68,9 +70,10 @@ export const IconButton = ({assets, icon, label, tip, chevron = false, badge, pr
         aria-haspopup={popup}
         aria-expanded={expanded}
         aria-controls={controls}
+        aria-disabled={held || undefined}
         ref={ref}
-        onClick={onClick}
-        onKeyDown={onKeyDown}
+        onClick={held ? undefined : onClick}
+        onKeyDown={held ? undefined : onKeyDown}
     >
         <Icon assets={assets} name={icon} />
         {chevron ? <Icon assets={assets} name="chevron" className="enrol-apply-kit-chevron" /> : null}

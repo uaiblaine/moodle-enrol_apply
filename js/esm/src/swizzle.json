@@ -55,6 +55,10 @@
     "eject": "prohibited",
     "wrap": "prohibited"
   },
+  "dimensionskit/SuggestionList": {
+    "eject": "prohibited",
+    "wrap": "prohibited"
+  },
   "queue/Bar": {
     "eject": "prohibited",
     "wrap": "prohibited"

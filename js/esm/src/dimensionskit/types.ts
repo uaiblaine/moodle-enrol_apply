@@ -32,14 +32,15 @@ import type {ReactNode} from 'react';
 /** The words the server sends in the page's language; assets::export() names each one. */
 export type StringKey =
     'allgroupings' | 'alwaysshown' | 'any' | 'cards' | 'clearall' | 'clearfilters' | 'cleartext' | 'columns' | 'columnsets'
-    | 'count' | 'defaultcolumns' | 'download' | 'facetchip' | 'filters' | 'filtersinforce' | 'grouping' | 'list' | 'more'
-    | 'moregrouping' | 'new' | 'nomatch' | 'removefilter' | 'resetwidths' | 'searchchip' | 'searchoptions' | 'show'
-    | 'showcount' | 'table' | 'view' | 'viewauto' | 'viewautohint';
+    | 'count' | 'defaultcolumns' | 'download' | 'facetchip' | 'favourites' | 'favouritescount' | 'filters' | 'filtersinforce'
+    | 'groupby' | 'grouping' | 'list' | 'more' | 'moregrouping' | 'new' | 'nomatch' | 'organise' | 'removefilter'
+    | 'resetwidths' | 'searchchip' | 'searchoptions' | 'show' | 'showcount' | 'sortby' | 'startfilter' | 'table' | 'view'
+    | 'viewauto' | 'viewautohint';
 
 /** The icons the parts draw; assets::export() renders each one. */
 export type IconKey =
-    'auto' | 'cards' | 'chevron' | 'columns' | 'download' | 'eraser' | 'filter' | 'list' | 'remove' | 'reset' | 'search'
-    | 'table' | 'tick';
+    'auto' | 'cards' | 'chevron' | 'columns' | 'download' | 'eraser' | 'filter' | 'list' | 'organise' | 'remove' | 'reset'
+    | 'search' | 'star' | 'staron' | 'table' | 'tick';
 
 /**
  * What assets::export() answers. A surface adds icons of its own under keys of its own, rendered the same way, and
@@ -80,6 +81,14 @@ export interface Scope {
     value: string;
     cells: Cell[];
     onChange(value: string): void;
+}
+
+/** The reader's favourites alone: a toggle of its own, beside the scope and the facets and never one of them. */
+export interface Favourites {
+    pressed: boolean;
+    /** How many items it would keep; said in its name. */
+    count?: number;
+    onToggle(): void;
 }
 
 /** One option of a facet; without a count it is "not counted", which is not zero. */
@@ -132,6 +141,15 @@ export interface Column {
     isnew?: boolean;
 }
 
+/** How many of the columns that can be turned off may be shown at once. */
+export interface ColumnLimit {
+    /** With as few as this shown, none of them can be turned off. */
+    least?: number;
+    /** With as many as this shown, no other can be turned on, and the note says why. */
+    most: number;
+    note: string;
+}
+
 export interface Columns {
     catalogue: Column[];
     shown: string[];
@@ -141,12 +159,33 @@ export interface Columns {
     isDefault?: boolean;
     /** Whether the reader has changed a width: without it "Reset column widths" has nothing to do. */
     hasWidths?: boolean;
+    limit?: ColumnLimit;
     /** The columns shown now, in the catalogue's order, the fixed ones included. */
     onChange(shown: string[]): void;
     onSet?(name: string): void;
     onDefault(): void;
     /** Absent: the menu has no "Reset column widths". */
     onResetWidths?(): void;
+}
+
+/** One choice of a group of the Organise menu; icon is a key of the assets' icons. */
+export interface OrganiseChoice {
+    value: string;
+    label: string;
+    icon: string;
+}
+
+/** One independent choice of the Organise menu: how the list is grouped, or its order. */
+export interface OrganiseGroup {
+    value: string;
+    choices: OrganiseChoice[];
+    onChange(value: string): void;
+}
+
+/** How the list is grouped and its order. Choosing in one never changes the other; a group that is absent is not drawn. */
+export interface Organise {
+    group?: OrganiseGroup;
+    sort?: OrganiseGroup;
 }
 
 /** A link of a menu; icon is a key of the assets' icons. */
@@ -180,6 +219,34 @@ export interface View {
     onChange(value: string): void;
 }
 
+/** A filter or an item the open search offers. */
+export interface Suggestion {
+    /** Unique among the filters, or among the items. */
+    key: string;
+    label: string;
+    /** The group a filter belongs to, which a typed text matches too. */
+    group?: string;
+    /** What the filter would keep with no text typed; one that would keep nothing is not offered. */
+    count?: number;
+}
+
+/**
+ * What the open search offers. The surface hands every candidate over and the bar chooses among them: with no text the
+ * filters that keep most, then whatever a typed text matches, word starts first.
+ */
+export interface Suggestions {
+    /** Every filter not in force yet. */
+    filters: Suggestion[];
+    /** The items a text may name, in the list's order. */
+    items?: Suggestion[];
+    /** The heading over the items. */
+    itemsLabel?: string;
+    /** A filter was chosen: the text has been emptied, and the search stays open for the next one. */
+    onFilter(key: string): void;
+    /** An item was chosen: the search has closed, its text staying in force. */
+    onItem?(key: string): void;
+}
+
 export interface Search {
     value: string;
     /** The fewest characters that search; a shorter text is not in force and makes no chip. */
@@ -190,6 +257,8 @@ export interface Search {
     short?: string;
     /** Whether an answer is on its way. */
     busy?: boolean;
+    /** Absent: a plain text filter, with no list under the field. */
+    suggestions?: Suggestions;
     onChange(value: string): void;
 }
 
@@ -202,12 +271,17 @@ export interface FilterBarProps {
     words: SurfaceWords;
     count: BarCount;
     scope?: Scope;
+    /** Absent while the reader has no favourite to keep. */
+    favourites?: Favourites;
     facets?: Facet[];
     values: FacetValues;
     onFacets(next: FacetValues): void;
+    organise?: Organise;
     columns?: Columns;
     view?: View;
     downloads?: Link[];
+    /** The list cannot be downloaded for now (it is not what the bar says): the button keeps its place and opens nothing. */
+    downloadsHeld?: boolean;
     search?: Search;
     extraChips?: Chip[];
     /** At the end of the chips row, which it keeps drawn with no chip. */

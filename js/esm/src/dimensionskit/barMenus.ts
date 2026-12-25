@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * What the bar's three menus hold, from the props a surface gives: Columns, View and Download.
+ * What the bar's four menus hold, from the props a surface gives: Organise, Columns, View and Download.
  *
  * Generated copy of local_dimensionskit: change it there and run mdl kit sync, never here.
  *
@@ -23,8 +23,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import type {MenuItem, MenuSection} from './Menu';
-import type {BarAssets, Columns, Link, View, ViewChoice} from './types';
+import type {ChoiceGroup, MenuItem, MenuSection} from './Menu';
+import type {BarAssets, Columns, Link, Organise, OrganiseGroup, View, ViewChoice} from './types';
 
 /**
  * A menu's links, each with its icon.
@@ -39,6 +39,41 @@ export const linkItems = (links: Link[], icon: string): MenuItem[] => links.map(
     icon: link.icon ?? icon,
     href: link.href,
 }));
+
+/**
+ * The Organise menu: how the list is grouped, then its order, each under its heading.
+ *
+ * @param {object} assets The bar's words.
+ * @param {object} organise The surface's choices.
+ * @returns {Array} The sections.
+ */
+export const organiseSections = ({strings}: BarAssets, organise: Organise): MenuSection[] => {
+    /**
+     * One group of the menu, with the choice in force ticked.
+     *
+     * @param {string} label The heading.
+     * @param {object} group The choices.
+     * @returns {object} The section, empty for a group the surface does not have.
+     */
+    const section = (label: string, group?: OrganiseGroup): MenuSection => ({
+        label,
+        choices: true,
+        items: (group?.choices ?? []).map((choice) => ({
+            key: `${label}-${choice.value}`,
+            label: choice.label,
+            icon: choice.icon,
+            checked: choice.value === group?.value,
+            /**
+             * Hand over the choice.
+             *
+             * @returns {void}
+             */
+            onSelect: () => group?.onChange(choice.value),
+        })),
+    });
+
+    return [section(strings.groupby, organise.group), section(strings.sortby, organise.sort)];
+};
 
 /**
  * The views in the menu's order, "Automatic" first where the surface offers it, each with its words.
@@ -95,14 +130,19 @@ export const viewSections = (assets: BarAssets, view: View): MenuSection[] => {
 };
 
 /**
- * The Columns menu's check boxes: the surface's sets under their heading, then the catalogue.
+ * The Columns menu's check boxes: the surface's sets under their heading, then the catalogue, and the surface's note
+ * while no other column can be shown.
  *
  * @param {object} assets The bar's words.
  * @param {object} columns The surface's columns.
  * @returns {Array} The groups.
  */
-export const columnGroups = ({strings}: BarAssets, columns: Columns): {label?: string, items: MenuItem[]}[] => {
+export const columnGroups = ({strings}: BarAssets, columns: Columns): ChoiceGroup[] => {
+    const {limit} = columns;
     const shown = new Set(columns.shown);
+    const optional = columns.catalogue.filter((column) => !column.fixed && shown.has(column.key)).length;
+    const full = limit !== undefined && optional >= limit.most;
+    const fewest = optional <= (limit?.least ?? 0);
     /**
      * Turn one column on or off.
      *
@@ -133,13 +173,14 @@ export const columnGroups = ({strings}: BarAssets, columns: Columns): {label?: s
             })),
         },
         {
+            note: full ? limit.note : undefined,
             items: columns.catalogue.map((column) => ({
                 key: `column-${column.key}`,
                 label: column.label,
                 hint: column.hint ?? (column.fixed && strings.alwaysshown || column.isnew && strings.new || undefined),
                 marked: column.isnew && !column.hint && !column.fixed,
                 checked: column.fixed || shown.has(column.key),
-                disabled: column.fixed,
+                disabled: column.fixed || (shown.has(column.key) ? fewest : full),
                 /**
                  * Turn the column on or off.
                  *

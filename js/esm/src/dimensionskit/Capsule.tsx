@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The bar's capsule of icon buttons: Filters, then Columns, View and Download, each menu under its own button.
+ * The bar's capsule of icon buttons: the favourites star, Filters, then Organise, Columns, View and Download, each menu
+ * under its own button.
  *
  * Generated copy of local_dimensionskit: change it there and run mdl kit sync, never here.
  *
@@ -24,15 +25,16 @@
  */
 
 import type {ReactElement, ReactNode, Ref} from 'react';
-import {columnActions, columnGroups, linkItems, viewChoices, viewSections} from './barMenus';
+import {columnActions, columnGroups, linkItems, organiseSections, viewChoices, viewSections} from './barMenus';
 import {IconButton} from './IconButton';
 import {ChoiceMenu, Menu} from './Menu';
 import {fill, num} from './str';
 import type {FilterBarProps} from './types';
 import type {LayerName, OpenLayer} from './useLayer';
 
-type CapsuleProps = Pick<FilterBarProps, 'id' | 'assets' | 'columns' | 'view'> & OpenLayer & {
+type CapsuleProps = Pick<FilterBarProps, 'id' | 'assets' | 'favourites' | 'organise' | 'columns' | 'view'> & OpenLayer & {
     downloads: NonNullable<FilterBarProps['downloads']>,
+    downloadsHeld: boolean,
     /** The number of filters in force; null for a bar without a panel, which has no Filters. */
     inforce: number | null,
     filters: Ref<HTMLButtonElement>,
@@ -44,10 +46,11 @@ type CapsuleProps = Pick<FilterBarProps, 'id' | 'assets' | 'columns' | 'view'> &
  * @param {object} props See CapsuleProps.
  * @returns {object|null} The capsule, or nothing for a bar with none of its buttons.
  */
-export const Capsule = ({id, assets, columns, view, downloads, inforce, filters, layer, setLayer,
-        closeLayer}: CapsuleProps): ReactElement | null => {
+export const Capsule = ({id, assets, favourites, organise, columns, view, downloads, downloadsHeld, inforce, filters, layer,
+        setLayer, closeLayer}: CapsuleProps): ReactElement | null => {
     const {strings} = assets;
-    if (inforce === null && !columns && !view && downloads.length === 0) {
+    const hasdownloads = downloads.length > 0 || downloadsHeld;
+    if (inforce === null && !hasdownloads && ![favourites, organise, columns, view].some(Boolean)) {
         return null;
     }
 
@@ -55,11 +58,12 @@ export const Capsule = ({id, assets, columns, view, downloads, inforce, filters,
      * A button of the capsule that opens a layer, and the layer.
      *
      * @param {string} name The layer.
-     * @param {object} button The button's icon and name, and its count.
+     * @param {object} button The button's icon and name, its count, and whether it is held.
      * @param {object} drawn The layer, for a menu, which hangs under its button.
      * @returns {object} The two.
      */
-    const opener = (name: LayerName, button: {icon: string, label: string, badge?: number}, drawn?: ReactNode): ReactElement => {
+    const opener = (name: LayerName, button: {icon: string, label: string, badge?: number, held?: boolean},
+            drawn?: ReactNode): ReactElement => {
         const ismenu = drawn !== undefined;
 
         return (
@@ -69,7 +73,7 @@ export const Capsule = ({id, assets, columns, view, downloads, inforce, filters,
                     {...button}
                     chevron={ismenu}
                     popup={ismenu ? 'menu' : 'dialog'}
-                    expanded={layer === name}
+                    expanded={layer === name && !button.held}
                     controls={`${id}-${name}`}
                     onClick={() => setLayer(layer === name ? null : name)}
                     onKeyDown={(event) => {
@@ -97,11 +101,26 @@ export const Capsule = ({id, assets, columns, view, downloads, inforce, filters,
 
     return (
         <div className="enrol-apply-kit-capsule">
+            {favourites ? (
+                <IconButton
+                    assets={assets}
+                    icon={favourites.pressed ? 'staron' : 'star'}
+                    label={favourites.count === undefined
+                        ? strings.favourites
+                        : fill(strings.favouritescount, num(favourites.count))}
+                    tip={strings.favourites}
+                    pressed={favourites.pressed}
+                    onClick={favourites.onToggle}
+                />
+            ) : null}
             {inforce === null ? null : opener('filters', {
                 icon: 'filter',
                 label: inforce > 0 ? fill(strings.filtersinforce, num(inforce)) : strings.filters,
                 badge: inforce,
             })}
+            {organise ? opener('organise', {icon: 'organise', label: strings.organise}, (
+                <Menu {...menu('organise', strings.organise)} sections={organiseSections(assets, organise)} onClose={closeLayer} />
+            )) : null}
             {columns ? opener('columns', {icon: 'columns', label: strings.columns}, (
                 <ChoiceMenu
                     {...menu('columns', strings.columns)}
@@ -115,9 +134,10 @@ export const Capsule = ({id, assets, columns, view, downloads, inforce, filters,
             }, (
                 <Menu {...menu('view', strings.view)} sections={viewSections(assets, view)} onClose={closeLayer} />
             )) : null}
-            {downloads.length > 0 ? opener('download', {icon: 'download', label: strings.download}, (
+            {hasdownloads ? opener('download', {icon: 'download', label: strings.download, held: downloadsHeld}, (
                 <Menu
                     {...menu('download', strings.download)}
+                    open={layer === 'download' && !downloadsHeld}
                     sections={[{items: linkItems(downloads, 'download')}]}
                     onClose={closeLayer}
                 />
