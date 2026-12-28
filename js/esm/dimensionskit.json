@@ -2,39 +2,41 @@
   "component": "enrol_apply",
   "kit": {
     "release": "0.1",
-    "version": 2026100505,
-    "commit": "b9ebc939b05e7a34b8af8f598d0545ed210729ea",
+    "version": 2026100506,
+    "commit": "6823f4e945201ae1bdc61175b3fc11aa568d0df6",
     "dirty": false
   },
   "files": {
     "classes/local/dimensionskit/assets.php": "f26ab4fa990e1a8f9634371572daf68b506de95c",
-    "js/esm/src/dimensionskit/Capsule.tsx": "acb08216b710a0d72ad0bb521667d80cf46268fb",
+    "js/esm/src/dimensionskit/Capsule.tsx": "9409cb1b7f3f2d762219b25bcb3eee448591e73f",
     "js/esm/src/dimensionskit/Chips.tsx": "439ba302b1f37d74c26349b6bd892712cb768bdd",
     "js/esm/src/dimensionskit/Counter.tsx": "16279a8260b4c9c54a33baab7f9a956ee42e5a65",
-    "js/esm/src/dimensionskit/FilterBar.tsx": "7220284497a55a90255a273fcb65a98af09f6b17",
-    "js/esm/src/dimensionskit/FilterPanel.tsx": "9386150ffa891a583e3907e08d8c23337f3f85c2",
+    "js/esm/src/dimensionskit/FilterBar.tsx": "6ef6701029ad75f88a7c5bc83f220cc31d35d739",
+    "js/esm/src/dimensionskit/FilterPanel.tsx": "63539c9ccffebcf8dd1c234f5c2ddd73e2c5e38b",
     "js/esm/src/dimensionskit/Icon.tsx": "6473f51554d9839e1374e59e8cdfc46d4826cffe",
-    "js/esm/src/dimensionskit/IconButton.tsx": "101bf75974f70ddcdef32a4dde20de8bbeb4c94b",
-    "js/esm/src/dimensionskit/Menu.tsx": "1b154392c9a4bf8e33124ac4a70c3442fda6dba6",
-    "js/esm/src/dimensionskit/SearchField.tsx": "c571ec35eb0e072477f4e6318e43664c3dadfca5",
-    "js/esm/src/dimensionskit/Segmented.tsx": "f15d43c45e986073842ed6a139892ca3aab8f16b",
-    "js/esm/src/dimensionskit/SuggestionList.tsx": "98f24c9fd70e807f109264bb1dbadc5c59190b30",
-    "js/esm/src/dimensionskit/barMenus.ts": "257496446eff0dac9579831d2a721bc0ceb13950",
+    "js/esm/src/dimensionskit/IconButton.tsx": "afe1ed8e910ae024647eb67fd32fc326677080a0",
+    "js/esm/src/dimensionskit/Menu.tsx": "58bd42c02af285b9ec20ceee92a42b3a2243cbaa",
+    "js/esm/src/dimensionskit/SearchField.tsx": "b0694855fdd403ab5c1d34610581d1c4d155d300",
+    "js/esm/src/dimensionskit/Segmented.tsx": "cfda5ba54e722efe0fccdf837f164bfc9bc18c0a",
+    "js/esm/src/dimensionskit/SuggestionList.tsx": "b69919ee88493bb198a3e1c2de3141b11a8c3352",
+    "js/esm/src/dimensionskit/barMenus.ts": "51d10c520e03a9124e4eaa8164614c6cc406eeff",
     "js/esm/src/dimensionskit/focus.ts": "54c2b27225572d5c8cb20207246659f9a9478249",
     "js/esm/src/dimensionskit/index.ts": "95e697aeba8505b63555a02c6b2041cac3a2bd38",
-    "js/esm/src/dimensionskit/mount.tsx": "c33f75350b78dea50afd7267145ff6bd8ab76d72",
+    "js/esm/src/dimensionskit/mount.tsx": "96bcba2446aea22d7c7164ad7db15244e733fb55",
     "js/esm/src/dimensionskit/pending.ts": "5346c5017270cfdfcb34700e43c315e12ad36f6a",
+    "js/esm/src/dimensionskit/preview.ts": "71742383d39edbd094fda1c47a473b59673b532f",
     "js/esm/src/dimensionskit/str.ts": "09221c3d1c7087ec40967530fdaf9f15f26f4a4b",
     "js/esm/src/dimensionskit/suggest.ts": "5ee636cb3e6ba6b6cd487609e962fd251f2a2e2b",
-    "js/esm/src/dimensionskit/types.ts": "0f4fab56b3c0ddb550602ed1a553e08d4fb06aec",
-    "js/esm/src/dimensionskit/useLayer.ts": "091c94bafc5e5a242ca2e7e8f3e498219114fdc6",
+    "js/esm/src/dimensionskit/types.ts": "df96e18b821edff9896f2042d3ed646d47c648df",
+    "js/esm/src/dimensionskit/useLayer.ts": "652e0d58a51aa6438c855dc487e295fb0a0cb08b",
     "js/esm/src/dimensionskit/usePress.ts": "14e54d11873ab93fcb86b795ae07557317042802",
     "js/esm/src/dimensionskit/useSearch.ts": "0c45e78a0fc130a2dbaf4ff0876ee12cf5898129",
-    "js/esm/src/dimensionskit/useSuggestions.ts": "3d87ec4fd77ee4c271ae07baeceed5f1f3a248bd"
+    "js/esm/src/dimensionskit/useSuggestions.ts": "3d87ec4fd77ee4c271ae07baeceed5f1f3a248bd",
+    "js/esm/src/dimensionskit/useTips.ts": "ab097a174c7394c1c1b3c71280ae568263982ec6"
   },
   "css": {
     "file": "styles.css",
-    "sha1": "822c9b508159d8c36cc878454a80d87d70e9ab1c"
+    "sha1": "07b5f2ce462901c324f6f4ddf7111510effaa73d"
   },
   "strings": {
     "en": {
