@@ -22,6 +22,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The filter bar in a narrow column, and three smaller repairs** (2026112511), from the family's kit 2026100506. In a narrow column of a wide window (a block drawer,
+  a side column) Filters opened a sheet across the whole window: the panel now hangs under the controls, as wide as the
+  bar, and is a sheet on a narrow screen only. A bar whose controls do not fit beside a long scope takes its narrow form
+  instead of wrapping. Escape puts a button's tooltip away until the reader comes to a button again. A filter with no value
+  to offer no longer draws its heading, and the edges are thicker where the system asks for more contrast.
 - **The bar's open search no longer closes under who comes back to it** (2026112510), in the queues and in the report:
   a press elsewhere folds it a moment later, and the fold ran although the reader was already in the field again.
 - **In a menu of the bar a label no longer runs under its hint** (2026112510): on the narrowest phones "Automatic" touched
