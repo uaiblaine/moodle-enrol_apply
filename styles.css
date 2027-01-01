@@ -3076,6 +3076,7 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     --enrol-apply-kit-motion-base: var(--dimensions-motion-base, 250ms);
     --enrol-apply-kit-motion-ease: var(--dimensions-motion-ease, cubic-bezier(.4, 0, .2, 1));
     --enrol-apply-kit-bar-inner: 2rem;
+    --enrol-apply-kit-menu-least: min(13.75rem, 100%);
 }
 
 /* The dark mode's shadows, the only values of the kit's own that it must undo. */
@@ -3596,7 +3597,7 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     box-shadow: var(--enrol-apply-kit-elevation-md);
     color: var(--enrol-apply-kit-ink);
     inset-inline-end: 0;
-    max-height: 70vh;
+    max-height: var(--enrol-apply-kit-room, 70vh);
     position: absolute;
     top: calc(100% + 0.375rem);
     z-index: 20;
@@ -3927,8 +3928,10 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     position: static;
 }
 
+/* At least its usual width, or the line's in a column narrower than that: a minimum wins over a maximum. */
 .enrol-apply-kit-bar--narrow .enrol-apply-kit-menu {
     max-width: 100%;
+    min-width: var(--enrol-apply-kit-menu-least);
 }
 
 /* The line's width, which in a side column is less than the list's and the panel's own. */
@@ -3961,6 +3964,7 @@ body.jsenabled .enrol_apply-rview .enrol_apply-rview-preload + .enrol_apply-rvie
     bottom: 0;
     inset-inline: 0;
     max-height: 80vh;
+    min-width: 0;
     position: fixed;
     top: auto;
     width: auto;

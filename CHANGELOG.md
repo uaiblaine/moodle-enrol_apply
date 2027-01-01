@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Fixed
+
+- **The filter bar is the family's kit 2026100508** (2026112512). A menu, a panel or a download whose button goes away or is held
+  while it is open is closed: it took the page's next Escape and came back open by itself. A filter whose values all list
+  nothing says so, instead of an empty panel. On a phone a panel left open inside a dialogue opens in it and not behind
+  it, and in a narrow column a menu keeps to the column. A menu's link leads to web addresses alone, and one that is off
+  leads nowhere and says why. The search no longer stays open for good after a press the page never saw end.
+  An open panel or menu ends inside the window, a press outside gives the keyboard back to the button it came from, and `/`
+  pressed in a dialogue opens no search behind it.
+
 ### Security
 
 - **A refused applicant no longer sees the course on the refusal** (2026112504). `apply.php` set the
