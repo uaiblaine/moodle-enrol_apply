@@ -26,8 +26,8 @@
  * them (a holder of enrol/apply:choosedecision) or the summary of what an approval gives, then the
  * message to the applicant and the note for the record, which every decision posts. The sheet's commit
  * button is the confirmation, worded as the table's ("Cancel 2"); Back, the close button and Escape close
- * it without posting anything, and so does a press outside while no field holds typed text or a
- * non-default choice (core's modal does not hide a dialogue that holds a form either).
+ * it without posting anything. A press outside never does, whether anything was typed or not (core's modal
+ * does not hide a dialogue that holds a form either).
  *
  * Bootstrap's modal markup, drawn by React rather than by Bootstrap's script, so Moodle's dialogue
  * locator finds it by its title. The focus moves to the title when the dialog opens and stays inside it
@@ -220,19 +220,6 @@ const Choosers = ({id, offer, groups, setGroups, roleid, setRoleid}: ChooserProp
 );
 
 /**
- * Whether anything typed or chosen would be lost by a press on the backdrop.
- *
- * @param {Array} texts The text boxes' values.
- * @param {string} roleid The chosen role.
- * @param {Array} groups The chosen groups.
- * @param {Array} initial The groups chosen when the sheet opened.
- * @returns {boolean} True when the sheet holds input.
- */
-const holdsInput = (texts: string[], roleid: string, groups: string[], initial: string[]): boolean =>
-    texts.some((text) => text !== '') || roleid !== '0'
-    || groups.length !== initial.length || groups.some((group) => !initial.includes(group));
-
-/**
  * Keep the focus inside the dialog: Tab from the last item goes to the first, Shift+Tab from the first to
  * the last, and either from the title enters the cycle.
  *
@@ -275,10 +262,9 @@ export const Sheet = ({labels, decision, rows, offer, onClose, onCommit}: SheetP
     const [message, setMessage] = useState('');
     const [messages, setMessages] = useState<Record<number, string>>({});
     const [note, setNote] = useState('');
-    const [initialGroups] = useState<string[]>(
+    const [groups, setGroups] = useState<string[]>(
         () => (offer.groups?.options ?? []).filter((group) => group.selected).map((group) => String(group.id))
     );
-    const [groups, setGroups] = useState<string[]>(initialGroups);
     const [roleid, setRoleid] = useState('0');
     const [sending, setSending] = useState(false);
 
@@ -336,22 +322,10 @@ export const Sheet = ({labels, decision, rows, offer, onClose, onCommit}: SheetP
         });
     };
 
-    // Typed text or a non-default choice: a press on the backdrop must not throw it away.
-    const dirty = holdsInput([message, note, ...Object.values(messages)], roleid, groups, initialGroups);
-
     return (
         <>
             <div className="modal-backdrop show" />
-            <div
-                className="modal show d-block enrol_apply-qview-sheet"
-                role="presentation"
-                onMouseDown={(event) => {
-                    // A press on the dimmed page closes the dialog unless it holds input, as core's modals do.
-                    if (event.target === event.currentTarget && !sending && !dirty) {
-                        onClose();
-                    }
-                }}
-            >
+            <div className="modal show d-block enrol_apply-qview-sheet" role="presentation">
                 <div className="modal-dialog modal-lg modal-dialog-scrollable">
                     <div
                         className="modal-content"

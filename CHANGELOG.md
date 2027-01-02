@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Changed
+
+- **The decision sheet no longer closes by a press outside** (2026112513), with nothing typed in it either. It closed while its
+  fields were empty and stayed once one held something, so the same press did two things. Escape, the cross and Back close it.
+
 ### Fixed
 
 - **The filter bar is the family's kit 2026100508** (2026112512). A menu, a panel or a download whose button goes away or is held

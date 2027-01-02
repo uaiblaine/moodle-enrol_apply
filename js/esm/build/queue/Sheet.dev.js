@@ -14,8 +14,8 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * them (a holder of enrol/apply:choosedecision) or the summary of what an approval gives, then the
  * message to the applicant and the note for the record, which every decision posts. The sheet's commit
  * button is the confirmation, worded as the table's ("Cancel 2"); Back, the close button and Escape close
- * it without posting anything, and so does a press outside while no field holds typed text or a
- * non-default choice (core's modal does not hide a dialogue that holds a form either).
+ * it without posting anything. A press outside never does, whether anything was typed or not (core's modal
+ * does not hide a dialogue that holds a form either).
  *
  * Bootstrap's modal markup, drawn by React rather than by Bootstrap's script, so Moodle's dialogue
  * locator finds it by its title. The focus moves to the title when the dialog opens and stays inside it
@@ -229,7 +229,6 @@ const Choosers = /* @__PURE__ */ __name(({ id, offer, groups, setGroups, roleid,
   lineNumber: 168,
   columnNumber: 5
 }), "Choosers");
-const holdsInput = /* @__PURE__ */ __name((texts, roleid, groups, initial) => texts.some((text) => text !== "") || roleid !== "0" || groups.length !== initial.length || groups.some((group) => !initial.includes(group)), "holdsInput");
 const wrapFocus = /* @__PURE__ */ __name((event, dialog, heading) => {
   if (!dialog) {
     return;
@@ -257,10 +256,9 @@ const Sheet = /* @__PURE__ */ __name(({ labels, decision, rows, offer, onClose, 
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState({});
   const [note, setNote] = useState("");
-  const [initialGroups] = useState(
+  const [groups, setGroups] = useState(
     () => (offer.groups?.options ?? []).filter((group) => group.selected).map((group) => String(group.id))
   );
-  const [groups, setGroups] = useState(initialGroups);
   const [roleid, setRoleid] = useState("0");
   const [sending, setSending] = useState(false);
   const [title, commit] = wording(labels, decision, rows.length);
@@ -299,210 +297,194 @@ const Sheet = /* @__PURE__ */ __name(({ labels, decision, rows, offer, onClose, 
       roleid: choosers && offer.roles ? Number(roleid) : null
     });
   }, "submit");
-  const dirty = holdsInput([message, note, ...Object.values(messages)], roleid, groups, initialGroups);
   return /* @__PURE__ */ jsxDEV(Fragment, { children: [
     /* @__PURE__ */ jsxDEV("div", { className: "modal-backdrop show" }, void 0, false, {
       fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-      lineNumber: 344,
+      lineNumber: 327,
       columnNumber: 13
     }),
-    /* @__PURE__ */ jsxDEV(
+    /* @__PURE__ */ jsxDEV("div", { className: "modal show d-block enrol_apply-qview-sheet", role: "presentation", children: /* @__PURE__ */ jsxDEV("div", { className: "modal-dialog modal-lg modal-dialog-scrollable", children: /* @__PURE__ */ jsxDEV(
       "div",
       {
-        className: "modal show d-block enrol_apply-qview-sheet",
-        role: "presentation",
-        onMouseDown: (event) => {
-          if (event.target === event.currentTarget && !sending && !dirty) {
-            onClose();
-          }
-        },
-        children: /* @__PURE__ */ jsxDEV("div", { className: "modal-dialog modal-lg modal-dialog-scrollable", children: /* @__PURE__ */ jsxDEV(
-          "div",
-          {
-            className: "modal-content",
-            role: "dialog",
-            "aria-modal": "true",
-            "aria-labelledby": `${id}-title`,
-            tabIndex: -1,
-            ref: dialog,
-            onKeyDown: keydown,
-            "data-region": "enrol_apply-sheet",
-            children: [
-              /* @__PURE__ */ jsxDEV("div", { className: "modal-header", children: [
-                /* @__PURE__ */ jsxDEV("h5", { className: "modal-title", id: `${id}-title`, tabIndex: -1, ref: heading, children: title }, void 0, false, {
-                  fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                  lineNumber: 367,
-                  columnNumber: 29
-                }),
-                /* @__PURE__ */ jsxDEV(
-                  "button",
-                  {
-                    type: "button",
-                    className: "btn-close",
-                    "aria-label": labels.close,
-                    onClick: onClose,
-                    disabled: sending
-                  },
-                  void 0,
-                  false,
-                  {
-                    fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                    lineNumber: 368,
-                    columnNumber: 29
-                  }
-                )
-              ] }, void 0, true, {
+        className: "modal-content",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": `${id}-title`,
+        tabIndex: -1,
+        ref: dialog,
+        onKeyDown: keydown,
+        "data-region": "enrol_apply-sheet",
+        children: [
+          /* @__PURE__ */ jsxDEV("div", { className: "modal-header", children: [
+            /* @__PURE__ */ jsxDEV("h5", { className: "modal-title", id: `${id}-title`, tabIndex: -1, ref: heading, children: title }, void 0, false, {
+              fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+              lineNumber: 341,
+              columnNumber: 29
+            }),
+            /* @__PURE__ */ jsxDEV(
+              "button",
+              {
+                type: "button",
+                className: "btn-close",
+                "aria-label": labels.close,
+                onClick: onClose,
+                disabled: sending
+              },
+              void 0,
+              false,
+              {
                 fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                lineNumber: 366,
-                columnNumber: 25
-              }),
-              /* @__PURE__ */ jsxDEV("div", { className: "modal-body", children: [
-                /* @__PURE__ */ jsxDEV(Notices, { labels, decision, offer }, void 0, false, {
-                  fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                  lineNumber: 377,
-                  columnNumber: 29
-                }),
-                spans ? /* @__PURE__ */ jsxDEV(
-                  SheetMethods,
-                  {
-                    labels,
-                    id,
-                    groups: methods,
-                    approval,
-                    messages,
-                    onMessage: (method, text) => setMessages((before) => ({ ...before, [method]: text }))
-                  },
-                  void 0,
-                  false,
-                  {
-                    fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                    lineNumber: 379,
-                    columnNumber: 33
-                  }
-                ) : /* @__PURE__ */ jsxDEV(Fragment, { children: [
-                  /* @__PURE__ */ jsxDEV(WhoList, { labels, rows }, void 0, false, {
-                    fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                    lineNumber: 389,
-                    columnNumber: 37
-                  }),
-                  approval ? /* @__PURE__ */ jsxDEV(
-                    Choosers,
-                    {
-                      id,
-                      offer,
-                      groups,
-                      setGroups,
-                      roleid,
-                      setRoleid
-                    },
-                    void 0,
-                    false,
-                    {
-                      fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                      lineNumber: 391,
-                      columnNumber: 41
-                    }
-                  ) : null,
-                  /* @__PURE__ */ jsxDEV(
-                    TextField,
-                    {
-                      id: `${id}-message`,
-                      label: offer.message.label,
-                      help: offer.message.help,
-                      value: message,
-                      last: false,
-                      onChange: setMessage
-                    },
-                    void 0,
-                    false,
-                    {
-                      fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                      lineNumber: 400,
-                      columnNumber: 37
-                    }
-                  )
-                ] }, void 0, true, {
-                  fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                  lineNumber: 388,
-                  columnNumber: 33
-                }),
-                /* @__PURE__ */ jsxDEV(
-                  TextField,
-                  {
-                    id: `${id}-note`,
-                    label: offer.note.label,
-                    help: offer.note.help,
-                    value: note,
-                    last: true,
-                    onChange: setNote
-                  },
-                  void 0,
-                  false,
-                  {
-                    fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                    lineNumber: 410,
-                    columnNumber: 29
-                  }
-                )
-              ] }, void 0, true, {
-                fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                lineNumber: 376,
-                columnNumber: 25
-              }),
-              /* @__PURE__ */ jsxDEV("div", { className: "modal-footer", children: [
-                /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-secondary", onClick: onClose, disabled: sending, children: labels.back }, void 0, false, {
-                  fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                  lineNumber: 420,
-                  columnNumber: 29
-                }),
-                /* @__PURE__ */ jsxDEV(
-                  "button",
-                  {
-                    type: "button",
-                    className: "btn " + (decision === "cancel" ? "btn-danger" : "btn-primary"),
-                    onClick: submit,
-                    disabled: sending,
-                    children: commit
-                  },
-                  void 0,
-                  false,
-                  {
-                    fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                    lineNumber: 423,
-                    columnNumber: 29
-                  }
-                )
-              ] }, void 0, true, {
-                fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-                lineNumber: 419,
-                columnNumber: 25
-              })
-            ]
-          },
-          void 0,
-          true,
-          {
+                lineNumber: 342,
+                columnNumber: 29
+              }
+            )
+          ] }, void 0, true, {
             fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-            lineNumber: 356,
-            columnNumber: 21
-          }
-        ) }, void 0, false, {
-          fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-          lineNumber: 355,
-          columnNumber: 17
-        })
+            lineNumber: 340,
+            columnNumber: 25
+          }),
+          /* @__PURE__ */ jsxDEV("div", { className: "modal-body", children: [
+            /* @__PURE__ */ jsxDEV(Notices, { labels, decision, offer }, void 0, false, {
+              fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+              lineNumber: 351,
+              columnNumber: 29
+            }),
+            spans ? /* @__PURE__ */ jsxDEV(
+              SheetMethods,
+              {
+                labels,
+                id,
+                groups: methods,
+                approval,
+                messages,
+                onMessage: (method, text) => setMessages((before) => ({ ...before, [method]: text }))
+              },
+              void 0,
+              false,
+              {
+                fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+                lineNumber: 353,
+                columnNumber: 33
+              }
+            ) : /* @__PURE__ */ jsxDEV(Fragment, { children: [
+              /* @__PURE__ */ jsxDEV(WhoList, { labels, rows }, void 0, false, {
+                fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+                lineNumber: 363,
+                columnNumber: 37
+              }),
+              approval ? /* @__PURE__ */ jsxDEV(
+                Choosers,
+                {
+                  id,
+                  offer,
+                  groups,
+                  setGroups,
+                  roleid,
+                  setRoleid
+                },
+                void 0,
+                false,
+                {
+                  fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+                  lineNumber: 365,
+                  columnNumber: 41
+                }
+              ) : null,
+              /* @__PURE__ */ jsxDEV(
+                TextField,
+                {
+                  id: `${id}-message`,
+                  label: offer.message.label,
+                  help: offer.message.help,
+                  value: message,
+                  last: false,
+                  onChange: setMessage
+                },
+                void 0,
+                false,
+                {
+                  fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+                  lineNumber: 374,
+                  columnNumber: 37
+                }
+              )
+            ] }, void 0, true, {
+              fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+              lineNumber: 362,
+              columnNumber: 33
+            }),
+            /* @__PURE__ */ jsxDEV(
+              TextField,
+              {
+                id: `${id}-note`,
+                label: offer.note.label,
+                help: offer.note.help,
+                value: note,
+                last: true,
+                onChange: setNote
+              },
+              void 0,
+              false,
+              {
+                fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+                lineNumber: 384,
+                columnNumber: 29
+              }
+            )
+          ] }, void 0, true, {
+            fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+            lineNumber: 350,
+            columnNumber: 25
+          }),
+          /* @__PURE__ */ jsxDEV("div", { className: "modal-footer", children: [
+            /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-secondary", onClick: onClose, disabled: sending, children: labels.back }, void 0, false, {
+              fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+              lineNumber: 394,
+              columnNumber: 29
+            }),
+            /* @__PURE__ */ jsxDEV(
+              "button",
+              {
+                type: "button",
+                className: "btn " + (decision === "cancel" ? "btn-danger" : "btn-primary"),
+                onClick: submit,
+                disabled: sending,
+                children: commit
+              },
+              void 0,
+              false,
+              {
+                fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+                lineNumber: 397,
+                columnNumber: 29
+              }
+            )
+          ] }, void 0, true, {
+            fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+            lineNumber: 393,
+            columnNumber: 25
+          })
+        ]
       },
       void 0,
-      false,
+      true,
       {
         fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-        lineNumber: 345,
-        columnNumber: 13
+        lineNumber: 330,
+        columnNumber: 21
       }
-    )
+    ) }, void 0, false, {
+      fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+      lineNumber: 329,
+      columnNumber: 17
+    }) }, void 0, false, {
+      fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
+      lineNumber: 328,
+      columnNumber: 13
+    })
   ] }, void 0, true, {
     fileName: "public/enrol/apply/js/esm/src/queue/Sheet.tsx",
-    lineNumber: 343,
+    lineNumber: 326,
     columnNumber: 9
   });
 }, "Sheet");
